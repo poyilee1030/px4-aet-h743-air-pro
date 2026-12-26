@@ -1,0 +1,42 @@
+# PX4 for 飛蛋 AET-H743-AIR-PRO
+
+把 PX4 v1.18.0 移植到 AeroEggTech（飛蛋）AET-H743-AIR-PRO 飛控。這是個人移植，不是飛蛋或 PX4 官方的產品。
+
+> **不能飛。** 目前還沒有任何 Air Pro 韌體在實機上跑過。
+
+## 目前進度
+
+| 項目 | 狀態 |
+|---|---|
+| 編譯環境可重建 | 只在一台 Ubuntu 24.04 上驗過 |
+| 參考板（Kakute H7、MicoAir743 v2）編譯 | 編譯過，兩次結果相同 |
+| Air Pro 板級設定 | 還沒開始 |
+| 實機 | 還沒測 |
+
+完整規劃在 [ROADMAP.md](ROADMAP.md)，每一步的教學頁從 [docs/index.html](docs/index.html) 開始（下載後用瀏覽器開）。
+
+## 編譯
+
+需要 Ubuntu 24.04，約 5 GB 空間。
+
+```bash
+git clone https://github.com/poyilee1030/px4-aet-h743-air-pro
+cd px4-aet-h743-air-pro
+scripts/setup.sh                                  # 裝套件、下載 PX4，可重複執行
+scripts/build.sh holybro_kakuteh7_bootloader      # 先編一個小的，確認環境可用
+```
+
+產物在 `.work/out/<目標>/`。
+
+## 內容
+
+| 路徑 | 做什麼 |
+|---|---|
+| `boards/` | 板級設定，編譯時疊到 PX4 上 |
+| `scripts/` | 建環境、編譯、量基線、產生教學頁 |
+| `tests/` | 檢查腳本自己的行為 |
+| `docs/baseline.md` | 每一步量到的數字與踩過的坑，只追加 |
+
+## 授權
+
+BSD-3-Clause。腳位資料參考 ArduPilot 的公開定義，只取事實，沒有複製程式碼。

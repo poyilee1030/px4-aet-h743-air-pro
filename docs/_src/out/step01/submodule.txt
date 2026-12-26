@@ -1,0 +1,11 @@
+$ cd src/lib/heatshrink/heatshrink
+$ git rm -rqf .    # 模擬下載中斷：檔案全部不見
+$ cd - > /dev/null
+$ git submodule status src/lib/heatshrink/heatshrink
+ 052e6de72f67f1777198bce98f3de62f7f3c16a0 src/lib/heatshrink/heatshrink (heads/main)
+$ ls src/lib/heatshrink/heatshrink | wc -l
+0
+$ git -C src/lib/heatshrink/heatshrink status --short | head -3
+D  .gitignore
+D  .travis.yml
+D  CONTRIBUTING.md

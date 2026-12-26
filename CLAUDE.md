@@ -1,0 +1,32 @@
+# 給 agent 和新 session 的入口
+
+把 PX4 v1.18.0 移植到飛蛋 AET-H743-AIR-PRO。先讀 `ROADMAP.md`（規則在第 5 節），再讀 `docs/baseline.md` 最後一段。
+
+## 指令（都在 repo 根目錄執行）
+
+| 要做的事 | 指令 | 時間 |
+|---|---|---|
+| 建環境、補齊缺的東西 | `scripts/setup.sh` | 第一次約 2 分鐘，之後約 10 秒 |
+| 編譯一個目標 | `scripts/build.sh <廠商>_<板子>_default` | 約 2 分鐘 |
+| 和基線比對 | `scripts/baseline.sh` | 約 9 分鐘 |
+| 檢查腳本自己的行為 | `tests/test_scripts.sh` | 約 1.5 分鐘 |
+| 產生教學頁 | `python3 scripts/build_book.py` | 1 秒 |
+| 檢查教學頁 | `python3 scripts/build_book.py --check && python3 scripts/check_book.py docs` | 1 秒 |
+
+- `WORK_DIR`：PX4 原始碼和產物放哪裡，預設 `.work/`。
+- `BUILD_TIMEOUT`：每個目標最多編幾秒，預設 1500。
+- 版本只寫在 `scripts/env.sh`。不要在別處再寫一次。
+
+## 慣例
+
+- 一個 Step = 一個 branch（`step-N`）= 一個 PR，標題 `step-N: <一句話目標>`，用 merge commit 合併。
+- 不 fork PX4，也不直接改 `.work/px4`：每次編譯都會還原。要改的東西放 `boards/`。
+- `docs/baseline.md` 只在最後面追加，不改舊數字。
+- `docs/*.html` 是產生的，要改就改 `docs/_src/`。實跑輸出錄在 `docs/_src/out/`，不准手寫。
+- 每章第一行的 `rev`：PR 進行中是 `null`，合併後用一個只改 docs 的 commit 填入合併 commit。
+- 對外一律寫清楚驗證程度：「只編譯過」、「實機通過」、「還沒測」。
+- 腳位資料來自 ArduPilot（GPLv3）：只取事實，不複製它的程式碼或文字。
+
+## 正在執行中的腳本不要改
+
+bash 是邊跑邊讀檔。`baseline.sh` 跑到一半時改 `build.sh`，後半段會讀到錯位的內容。

@@ -1,0 +1,4 @@
+[04:36:45] 開始 holybro_kakuteh7_bootloader
+[04:37:21] 完成 holybro_kakuteh7_bootloader（36 秒）
+     42128  f66a5dcccbebf25b  holybro_kakuteh7_bootloader.bin
+     54287  8ca602dc64507367  holybro_kakuteh7_bootloader.px4
