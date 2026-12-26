@@ -6,7 +6,7 @@
 腳位對了，不代表感測器會動：驅動可能沒有啟動、掛錯匯流排、方向錯了，或根本沒編進去。
 這些寫錯都不會有編譯錯誤，開機時也只是印一行「找不到指令」。所以從 .elf 把腳本解出來逐行比：
   1. 規格上該執行的，有沒有執行、參數對不對
-  2. 腳本多做的事，規格上有沒有
+  2. 腳本多做的事，規格上有沒有。放在 if 裡的，條件也要和規格相同
   3. 用到的指令和參數，韌體裡是不是真的有
 IMU 的方向不寫死編號：規格寫 ArduPilot 的方向，由 rotation.py 換算成 PX4 的 -R。
 結束碼：0 = 全部符合；1 = 有不符合；2 = 檔案或參數有問題。
@@ -29,27 +29,37 @@ SCRIPTS = {'defaults': 'rc.board_defaults', 'sensors': 'rc.board_sensors', 'extr
            'mavlink': 'rc.board_mavlink'}
 
 
+PARAM = re.compile(r'[A-Z0-9_]+')  # 參數全大寫，指令全小寫
+
+
 def load_spec(path):
     rows = list(csv.DictReader(Path(path).read_text(encoding='utf-8').splitlines()))
     for r in rows:
         r['step'] = int(r['step'])
+        r['until'] = int(r['until'] or 999)
         if r['script'] not in SCRIPTS:
             fwpins.die(f'{path}: 沒有「{r["script"]}」這種腳本')
+        if r['when'] and not PARAM.fullmatch(r['name']):
+            fwpins.die(f'{path}: {r["name"]} 是指令，when 目前只支援參數')
     return rows
 
 
 def parse(text):
-    """回傳 [(指令, [參數...], 是不是在 if 裡面)]。控制字拿掉，if 後面的判斷式一定會執行。"""
-    out, depth = [], 0
+    """回傳 [(指令, [參數...], 條件)]。條件是外面那層 if 寫的判斷式，不在 if 裡就是空字串。"""
+    out, conds = [], []
     for line in (text or '').splitlines():
         words = re.sub(r'\s+#.*$', '', line.strip()).split()
-        inside = depth > 0
-        depth += words[:1] == ['if']
-        depth -= words[:1] == ['fi']
+        cond = ' 而且 '.join(conds)
+        if words[:1] == ['if']:
+            conds.append(' '.join(words[1:]))
+        elif words[:1] == ['else'] and conds:
+            conds[-1] = cond = f'不是（{conds[-1]}）'
+        elif words[:1] == ['fi'] and conds:
+            conds.pop()
         while words and words[0] in ('if', 'then', 'else', '!'):
             words = words[1:]
-        if words and not words[0].startswith('#') and words[0] != 'fi':
-            out.append((words[0], words[1:], inside))
+        if words and not words[0].startswith('#') and words[0] not in ('fi', '['):  # 「[」是判斷式，不是指令
+            out.append((words[0], words[1:], cond))
     return out
 
 
@@ -99,16 +109,17 @@ def number(s):
 def check(scripts, commands, has_param, spec, step, px4_dir):
     """scripts: {'defaults': 內容...}；commands: 韌體認得的指令；has_param: 查參數在不在。"""
     bad = []
-    want = [r for r in spec if r['step'] <= step]
+    want = [r for r in spec if r['step'] <= step <= r['until']]
     params, started = {}, {}
     for kind, text in scripts.items():
-        for cmd, args, inside in parse(text):
-            if inside:  # 規格寫的都是「一定要做」。放在條件裡就可能不做，從這裡看不出來
+        for cmd, args, cond in parse(text):
+            # 規格沒有寫條件的，都是「一定要做」。放在條件裡就可能不做。
+            if cond and not (cmd == 'param' and any(r['name'] == args[1] and r['when'] == cond for r in want if len(args) > 1)):
                 bad.append(f'{SCRIPTS[kind]}: 「{cmd} {" ".join(args)}」放在 if 裡面，不一定會執行')
             if cmd == 'param' and args[:1] == ['set-default'] and len(args) == 3:
                 if args[1] in params:
                     bad.append(f'{args[1]} 設了兩次')
-                params[args[1]] = (kind, args[2])
+                params[args[1]] = (kind, args[2], cond)
             elif cmd == 'param' and args[:1] != ['compare'] and args[:1] != ['greater']:
                 bad.append(f'{SCRIPTS[kind]}: 「param {" ".join(args)}」不是 set-default，會蓋掉使用者的設定')
             elif cmd != 'param':
@@ -118,12 +129,14 @@ def check(scripts, commands, has_param, spec, step, px4_dir):
 
     for r in want:
         name = r['name']
-        if re.fullmatch(r'[A-Z0-9_]+', name):  # 參數
-            kind, val = params.pop(name, (None, None))
+        if PARAM.fullmatch(name):
+            kind, val, cond = params.pop(name, (None, None, ''))
             if kind is None:
                 bad.append(f'{name}: 應設成 {r["expect"]}，腳本裡沒有')
             elif kind != r['script'] or number(val) != number(r['expect']):
                 bad.append(f'{name}: 應在 {SCRIPTS[r["script"]]} 設成 {r["expect"]}，韌體在 {SCRIPTS[kind]} 設成 {val}')
+            if kind and cond != r['when']:
+                bad.append(f'{name}: 應該{"在「" + r["when"] + "」時才設" if r["when"] else "一定要設"}，韌體{"在「" + cond + "」時才設" if cond else "一定會設"}')
             if not has_param(name):
                 bad.append(f'{name}: 韌體裡沒有這個參數，設了也沒有用')
             continue
@@ -145,7 +158,7 @@ def check(scripts, commands, has_param, spec, step, px4_dir):
     for name, runs in started.items():
         for kind, args in runs:
             bad.append(f'{SCRIPTS[kind]}: 多執行了「{name} {" ".join(args)}」，規格表沒有')
-    for name, (kind, val) in params.items():
+    for name, (kind, val, _) in params.items():
         bad.append(f'{SCRIPTS[kind]}: 多設了 {name}={val}，規格表沒有')
     return bad, want
 

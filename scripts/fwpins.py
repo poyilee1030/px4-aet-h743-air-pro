@@ -151,7 +151,7 @@ def trace(body, elf):
             alive = False
             continue
 
-        m = re.search(r'\(([0-9a-f]+) <', args) if base == 'ldr' and '[pc' in args else None
+        m = re.search(r'(?:\(|@ )([0-9a-f]+) <', args) if base == 'ldr' and '[pc' in args else None
         if m and dst:
             reg[dst] = elf.word(int(m.group(1), 16))
         elif base in ('mov', 'movs', 'movw') and dst and re.fullmatch(r'#-?\d+', a[1]):
@@ -174,6 +174,24 @@ def trace(body, elf):
         if dst and reg.get(dst) is not None:
             consts.append(reg[dst])
     return calls, consts, touched
+
+
+def clip(body, elf):
+    """找「超過上限就改用上限」這種寫法（cmp 之後接 movcs 或 movhi），回傳那個上限。"""
+    val = {}
+    for k, (_, op, args) in enumerate(body):
+        a = [x.strip() for x in args.split('@')[0].split(',')]
+        m = re.search(r'(?:\(|@ )([0-9a-f]+) <', args) if op.startswith('ldr') and '[pc' in args else None
+        if m:
+            val[a[0]] = elf.word(int(m.group(1), 16))
+        elif op == 'movt':  # 高 16 位，要和前面 movw 給的低 16 位合起來
+            val[a[0]] = val[a[0]] | int(a[-1][1:]) << 16 if val.get(a[0]) is not None else None
+        elif op.startswith('mov') and re.fullmatch(r'#\d+', a[-1]):
+            val[a[0]] = int(a[-1][1:])
+        elif op.startswith('cmp') and len(a) == 2 and val.get(a[1]) is not None:
+            if any(o.startswith(('movcs', 'movhi')) and [x.strip() for x in r.split(',')] == a for _, o, r in body[k + 1:k + 4]):
+                return val[a[1]]
+    return None
 
 
 GDB = r'''
@@ -222,6 +240,10 @@ for n in range(1, 7):
     if s is not None:
         f = [x.name for x in s.type.fields()]
         o['spi_dma'][n] = [int(s['rxch']), int(s['txch'])] if 'rxch' in f else None
+o['spi_clock'] = {}
+for n in range(1, 7):
+    s = g('g_spi%ddev' % n)
+    if s is not None: o['spi_clock'][n] = int(s['spiclock'])
 o['optimized_out'] = opt
 print('@@' + json.dumps(o))
 '''
@@ -264,9 +286,12 @@ def extract(elf_path):
                          r'px4_gpio_init|board_on_reset|dshot|up_set_|up_rs485|board_control_spi|stm32_spiinitialize')
     t['tone_ch'] = None  # 蜂鳴器程式打開的是計時器的第幾個通道
     t['low'] = {'count': 0, 'by': []}  # 「輸出拉低」做幾支腳、誰會呼叫它
+    t['sd_limit'] = None  # 儲存晶片的時脈上限（Hz）
     t['adc_mask'] = None  # board_adc 真的會去讀的類比通道，一個位元代表一個通道
     for name, body in functions(elf_path):
         calls, consts, touched = trace(body, elf)
+        if name.startswith('mmcsd_') and t['sd_limit'] is None:
+            t['sd_limit'] = clip(body, elf)
         if name.startswith('ToneAlarmInterface::'):  # 開通道的寫法：讀 CCER（位移 32）、設一個位元、寫回去
             text = '\n'.join(f'{op} {a.split("@")[0].strip()}' for _, op, a in body)
             m = re.search(r'orr\S* (\w+), \w+, #(\d+)\nstr\S* \1, \[\w+, #32\]', text)

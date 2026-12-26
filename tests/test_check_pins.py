@@ -241,6 +241,22 @@ class CatchesMistakes(unittest.TestCase):
         f = self.fw(); f['low']['by'].append(['stm32_boardinitialize', 4])  # 多呼叫一次沒有關係
         self.assertEqual([b for b in self.new(f) if '拉低' in b], [])
 
+    def test_storage_limit_in_two_halves(self):
+        # 同一個常數，編譯器可能從記憶體讀，也可能分兩次塞進暫存器。
+        tail = [(8, 'cmp', 'r1, r3'), (10, 'it', 'cs'), (12, 'movcs', 'r1, r3')]
+        self.assertEqual(fwpins.clip([(0, 'movw', 'r3, #38528'), (4, 'movt', 'r3, #152')] + tail, None), 10_000_000)
+        self.assertEqual(fwpins.clip([(0, 'mov.w', 'r3, #400')] + tail, None), 400)
+        self.assertIsNone(fwpins.clip([(4, 'movt', 'r3, #152')] + tail, None))
+
+    def test_storage_clock(self):
+        # 來源 96 MHz 只能除以 2 的次方，所以上限 10 MHz 實際跑 6 MHz。
+        f = self.fw()
+        f['spi'] = [{'bus': 3, 'external': False, 'devices': [{'cs': 0, 'drdy': 0, 'devid': 0x10000, 'type': 0}]}]
+        f['spi_clock'] = {'3': 96_000_000}
+        for limit, real in ((10_000_000, 6_000_000), (5_000_000, 3_000_000), (2_500_000, 1_500_000), (12_000_000, 12_000_000)):
+            f['sd_limit'] = limit
+            self.assertEqual(check_pins.sd_clock(f), (limit, real))
+
     def test_too_many_outputs(self):
         f = self.fw(); f['channels'].append(dict(f['channels'][0]))
         self.one(self.new(f), '9 路輸出')

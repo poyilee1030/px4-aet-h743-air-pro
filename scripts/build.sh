@@ -3,6 +3,7 @@
 #
 # 用法: scripts/build.sh <目標>...        例: scripts/build.sh holybro_kakuteh7_default
 # 每個目標都從空的 build 目錄開始編，產物放到 $OUT_DIR/<目標>/，最後印出大小與 SHA-256。
+# 環境變數 SD_CLOCK_HZ：改掉 Air Pro 儲存晶片的時脈上限（Hz）再編，用來準備比較慢的版本。
 # 結束碼 0 = 全部編成；1 = 有任何一個失敗；124 = 逾時（BUILD_TIMEOUT 秒，預設 1500）。
 set -euo pipefail
 # shellcheck source=scripts/env.sh
@@ -11,6 +12,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 (($# > 0)) || die "用法: $0 <目標>..."
 [[ -x "$VENV_DIR/bin/python" && -d "$PX4_DIR/.git" ]] || die "環境還沒建好，先跑 scripts/setup.sh"
 [[ "$(git -C "$PX4_DIR" rev-parse HEAD)" == "$PX4_COMMIT" ]] || die "PX4 不在釘住的 commit"
+
+[[ -z "${SD_CLOCK_HZ:-}" || "$SD_CLOCK_HZ" =~ ^[1-9][0-9]+$ ]] || die "SD_CLOCK_HZ 要是正整數（Hz）"
 
 check_gcc
 
@@ -40,6 +43,12 @@ restore_px4() {
 prepare_tree() {
 	restore_px4
 	rsync -a "$REPO_ROOT/boards/" "$PX4_DIR/boards/"
+	# 只改疊上去的那一份，repo 裡的不動。找不到剛好一行就停，免得以為改了其實沒改。
+	if [[ -n "${SD_CLOCK_HZ:-}" ]]; then
+		local f="$PX4_DIR/boards/aeroeggtech/h743-air-pro/nuttx-config/nsh/defconfig"
+		(($(grep -c '^CONFIG_MMCSD_SPICLOCK=' "$f") == 1)) || die "defconfig 裡沒有剛好一行 CONFIG_MMCSD_SPICLOCK"
+		sed -i "s/^CONFIG_MMCSD_SPICLOCK=.*/CONFIG_MMCSD_SPICLOCK=$SD_CLOCK_HZ/" "$f"
+	fi
 }
 
 # restore_px4 管不到 submodule 裡面。有人在那裡改過東西就停下，不替他丟掉。
