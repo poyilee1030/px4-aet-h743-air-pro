@@ -39,8 +39,6 @@ def load_spec(path):
         r['until'] = int(r['until'] or 999)
         if r['script'] not in SCRIPTS:
             fwpins.die(f'{path}: 沒有「{r["script"]}」這種腳本')
-        if r['when'] and not PARAM.fullmatch(r['name']):
-            fwpins.die(f'{path}: {r["name"]} 是指令，when 目前只支援參數')
     return rows
 
 
@@ -114,7 +112,8 @@ def check(scripts, commands, has_param, spec, step, px4_dir):
     for kind, text in scripts.items():
         for cmd, args, cond in parse(text):
             # 規格沒有寫條件的，都是「一定要做」。放在條件裡就可能不做。
-            if cond and not (cmd == 'param' and any(r['name'] == args[1] and r['when'] == cond for r in want if len(args) > 1)):
+            name = args[1] if cmd == 'param' and len(args) > 1 else cmd
+            if cond and not any(r['name'] == name and r['when'] == cond for r in want):
                 bad.append(f'{SCRIPTS[kind]}: 「{cmd} {" ".join(args)}」放在 if 裡面，不一定會執行')
             if cmd == 'param' and args[:1] == ['set-default'] and len(args) == 3:
                 if args[1] in params:
@@ -123,7 +122,7 @@ def check(scripts, commands, has_param, spec, step, px4_dir):
             elif cmd == 'param' and args[:1] != ['compare'] and args[:1] != ['greater']:
                 bad.append(f'{SCRIPTS[kind]}: 「param {" ".join(args)}」不是 set-default，會蓋掉使用者的設定')
             elif cmd != 'param':
-                started.setdefault(cmd, []).append((kind, args))
+                started.setdefault(cmd, []).append((kind, args, cond))
                 if cmd not in commands:
                     bad.append(f'{SCRIPTS[kind]}: 會執行 {cmd}，但它沒有編進這個韌體')
 
@@ -149,14 +148,16 @@ def check(scripts, commands, has_param, spec, step, px4_dir):
         hit = [x for x in runs if x[0] == r['script'] and opts(x[1]) == args]
         if hit:
             runs.remove(hit[0])
+            if hit[0][2] != r['when']:
+                bad.append(f'{name}: 應該{"在「" + r["when"] + "」時才啟動" if r["when"] else "一定要啟動"}，韌體{"在「" + hit[0][2] + "」時才啟動" if hit[0][2] else "一定會啟動"}')
         else:
             show = ' '.join(('-' + k + ('' if v is True else ' ' + v)) for k, v in args.items() if k) + ' ' + ' '.join(args[''])
-            now = '；'.join(' '.join(a) for _, a in runs) or '沒有執行'
+            now = '；'.join(' '.join(a) for _, a, _ in runs) or '沒有執行'
             bad.append(f'{name}: 應為「{show.strip()}」，韌體是「{now}」')
             if len(runs) == 1:
                 runs.clear()  # 已經報過一次，不再當成多出來的
     for name, runs in started.items():
-        for kind, args in runs:
+        for kind, args, _ in runs:
             bad.append(f'{SCRIPTS[kind]}: 多執行了「{name} {" ".join(args)}」，規格表沒有')
     for name, (kind, val, _) in params.items():
         bad.append(f'{SCRIPTS[kind]}: 多設了 {name}={val}，規格表沒有')

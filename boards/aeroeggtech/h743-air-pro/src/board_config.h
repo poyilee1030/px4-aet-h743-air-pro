@@ -116,10 +116,21 @@
  * 所以改成固定回答「USB 插著」：PX4 只略過 5V 的電壓檢查，電池檢查照常。和 usb.c 的回答一致。 */
 #define BOARD_ADC_USB_CONNECTED        (true)
 
+/* CAN：收發兩支腳要由板子自己設定（board.h 的 GPIO_CAN1_RX、GPIO_CAN1_TX），PX4 的 CAN 驅動不會做。
+ * 靜音腳接到收發器，低電位才會正常收發。 */
+#define GPIO_CAN1_SILENT   /* PD3 */  (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTD|GPIO_PIN3)
+
+/* 類比相機切換：低電位選相機 1。PX4 沒有對應的功能，要換就在主控台打 gpio write D11 1。 */
+#define GPIO_CAMERA_SWITCH /* PD11 */ (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTD|GPIO_PIN11)
+
 /* 開機最早期就要設定好的腳。 */
 #define PX4_GPIO_INIT_LIST { \
 		PX4_ADC_GPIO, \
 		GPIO_TONE_ALARM_IDLE, \
+		GPIO_CAN1_RX, \
+		GPIO_CAN1_TX, \
+		GPIO_CAN1_SILENT, \
+		GPIO_CAMERA_SWITCH, \
 	}
 
 #define BOARD_DMA_ALLOC_POOL_SIZE  5120

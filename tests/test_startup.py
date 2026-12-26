@@ -134,6 +134,16 @@ class CheckStartup(unittest.TestCase):
         self.one(self.run_check('bmi270 -s -b 4 -R 10 start\n', 'if param compare X 1\nthen\nbmi270 -s -b 4 -R 10 start\nfi\n'),
                  'bmi270', '不一定會執行')
 
+    def test_condition_on_a_command(self):
+        # 字幕晶片只有在參數不是 0 的時候才啟動。
+        spec = [r for r in self.SPEC if r['name'] == 'atxxxx']
+        def run(text):
+            return cs.check({'extras': text}, {'atxxxx'}, lambda n: True, spec, 8, PX4)[0]
+        good = 'if ! param compare OSD_ATXXXX_CFG 0\nthen\n\tatxxxx -s -b 2 start\nfi\n'
+        self.assertEqual(run(good), [])
+        self.one(run('atxxxx -s -b 2 start\n'), 'atxxxx', '一定會啟動')
+        self.one(run(good.replace('CFG 0', 'CFG 1')), 'atxxxx', 'CFG 1')
+
     def test_supply_breaker_is_rejected(self):
         # 這個開關在 PX4 v1.18 會連低電壓警告一起關掉。
         self.one(self.run_check(new='param set-default CBRK_SUPPLY_CHK 894281\n', where='defaults'), 'CBRK_SUPPLY_CHK')

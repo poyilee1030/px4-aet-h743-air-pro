@@ -41,7 +41,7 @@ figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:
 details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
 </style></head>
 <body>
-<nav class="bar top"><a href="step06.html">← Step 6：十路輸出和蜂鳴器</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 7</span>
+<nav class="bar top"><a href="step06.html">← Step 6：十路輸出和蜂鳴器</a><a href="index.html">↑ 目錄</a><a href="step08.html">Step 8：遙控、GPS、數傳、CAN、圖傳 →</a></nav><main><span class="badge">Step 7</span>
 <h1>這顆儲存晶片可能不會動，先想好退路</h1>
 <p class="lead">飛行紀錄要有地方存。這塊板子沒有 SD 卡插槽，而是焊了一顆儲存晶片。PX4 官方支援的飛控裡，很少有這種接法，所以這是整個移植最可能失敗的地方。這一章把它接上，同時確定：<b>它不動，飛控也要能開機。</b></p>
 
@@ -134,5 +134,5 @@ $ SD_CLOCK_HZ=2500000 scripts/verify.sh 7 | grep -E '儲存時脈|全部通過'
 <details><summary>儲存晶片壞了，已經校正好的羅盤和加速度計會不見嗎？</summary><p>不會。參數存在 MCU 內部 flash 的最後 128 KB，和這顆晶片無關。</p></details>
 <details><summary>上限設 12 MHz 會怎樣？</summary><p>96 除以 8 剛好是 12，所以實際就是 12 MHz，比 10 MHz 的版本快一倍。穩定之後可以試。</p></details>
 <details><summary>為什麼 SYS_DM_BACKEND 不乾脆一直放記憶體？</summary><p>因為重開機後任務會消失。有儲存的時候，留著比較好。</p></details>
-</main><nav class="bar bot"><a href="step06.html">← Step 6：十路輸出和蜂鳴器</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</main><nav class="bar bot"><a href="step06.html">← Step 6：十路輸出和蜂鳴器</a><a href="index.html">↑ 目錄</a><a href="step08.html">Step 8：遙控、GPS、數傳、CAN、圖傳 →</a></nav>
 </body></html>

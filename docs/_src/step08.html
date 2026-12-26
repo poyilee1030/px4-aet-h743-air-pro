@@ -1,0 +1,91 @@
+{"title": "Step 8：遙控、GPS、數傳、CAN、圖傳", "summary": "把五個序列埠、CAN、外接羅盤、字幕晶片接上對應的功能，補齊飛行需要的程式。核對工具和自審抓到三個編譯器不會講的錯。", "rev": null}
+<span class="badge">Step 8</span>
+<h1>外殼上的每個插座，各接到什麼程式</h1>
+<p class="lead">這一章接上所有對外的插座：遙控、GPS、數傳、調參、圖傳、CAN，再補齊多旋翼要用的飛行控制程式。做完之後，韌體的功能就齊了，剩下的都要靠實機驗證。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s1">8.1</a></td><td><code>…/default.px4board</code></td><td>插座對應到 PX4 的哪個名稱、編進哪些程式</td></tr>
+<tr><td><a href="#s2">8.2</a></td><td><code>…/src/board_config.h</code></td><td>CAN 的腳、CAN 靜音腳、相機切換</td></tr>
+<tr><td><a href="#s3">8.3</a></td><td><code>…/nuttx-config/nsh/defconfig</code></td><td>打開五個序列埠、外接 I2C、字幕晶片的 SPI</td></tr>
+<tr><td><a href="#s4">8.4</a></td><td><code>…/init/rc.board_defaults</code></td><td>遙控協定、圖傳字幕的預設值</td></tr>
+<tr><td><a href="#s4">8.4</a></td><td class="new"><code>…/init/rc.board_extras</code></td><td>啟動類比字幕晶片</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">晶片叫它 USART3，NuttX 叫它 /dev/ttyS2，PX4 叫它 RC，外殼寫「遙控」。四個名字都要對到同一個插座。</b></p>
+<p>這一章只做到<b>編譯過、核對過</b>。每個插座能不能通，要到 Step 13 接上真的設備才知道。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>序列埠（UART）</b></td><td>一條送、一條收的通訊線</td><td>遙控、GPS、數傳、圖傳都用它</td></tr>
+<tr><td><b>ELRS、CRSF</b></td><td>ELRS 是你的遙控系統。它的接收機用 CRSF 這種協定和飛控講話</td><td>飛控要設成 CRSF 才聽得懂</td></tr>
+<tr><td><b>MAVLink</b></td><td>飛控和 QGroundControl 之間的協定</td><td>數傳那個插座預設就講它</td></tr>
+<tr><td><b>CAN</b></td><td>兩條線、可以串很多設備的匯流排</td><td>接 CAN 版的 GPS 或電調</td></tr>
+<tr><td><b>OSD</b></td><td>把高度、電壓這些字疊在影像上</td><td>板上有一顆做類比影像字幕的晶片</td></tr>
+</table></div>
+
+<h2 id="s1">8.1 default.px4board 怎麼把插座對到功能</h2>
+<h3>先看：五個插座的四個名字</h3>
+<table>
+<tr><th>外殼標示</th><th>晶片</th><th>NuttX</th><th>PX4</th><th>預設在做什麼</th></tr>
+<tr><td>數傳</td><td>USART1</td><td>/dev/ttyS0</td><td>TEL1</td><td>MAVLink，57600</td></tr>
+<tr><td>GPS</td><td>USART2</td><td>/dev/ttyS1</td><td>GPS1</td><td>自動偵測 GPS</td></tr>
+<tr><td>遙控</td><td>USART3</td><td>/dev/ttyS2</td><td>RC</td><td>ELRS（CRSF），會回傳遙測</td></tr>
+<tr><td>調參</td><td>UART4</td><td>/dev/ttyS3</td><td>TEL2</td><td>沒有啟用。要用就把 <code>MAV_1_CONFIG</code> 設成 TELEM 2</td></tr>
+<tr><td>圖傳</td><td>UART5</td><td>/dev/ttyS4</td><td>TEL3</td><td>MSP 協定，送字幕資料給數位圖傳</td></tr>
+</table>
+@@L boards/aeroeggtech/h743-air-pro/default.px4board 3 9 7,9 遙控的序列埠，以及 CAN 用的計時器@@
+<p>NuttX 的編號不是固定的，它照「打開了哪幾個序列埠」依序編號。少打開一個，後面的全部往前移。核對工具從韌體的序列埠表讀順序，所以會抓到。</p>
+
+<h2 id="s2">8.2 check_pins.py 抓到了什麼</h2>
+<h3>先跑一次：第一次編譯成功的韌體</h3>
+@@O step08/red.txt 編譯成功，但 CAN 完全不會動。第三項是後來決定不做的類比 RSSI@@
+<p><b>原本以為</b>把 CAN 的程式編進去，它就會自己設定要用的腳。像 SPI、I2C、序列埠都是這樣。CAN 不是：PX4 的 CAN 程式不碰腳位，要板子自己在開機清單裡設定。少了這兩行，CAN 設備不會出現，也不會有錯誤訊息。</p>
+@@L boards/aeroeggtech/h743-air-pro/src/board_config.h 126 134 130-132 開機時把兩支 CAN 腳交給 CAN 電路，靜音腳拉低@@
+<p>另外兩個錯是讀 PX4 的程式才發現的，核對工具抓不到：</p>
+<table>
+<tr><th>原本以為</th><th>實際上</th><th>現在怎麼做</th></tr>
+<tr><td>遙控用 <code>rc_input</code> 就好，它也支援 CRSF</td><td>它會收搖桿資料，但把訊號強度和連線品質丟掉，畫面上永遠是未知</td><td>改用專門的 <code>crsf_rc</code></td></tr>
+<tr><td><code>OSD_ATXXXX_CFG</code> 設 0，字幕驅動就不會啟動</td><td>驅動只認得 1 和 2，設 0 照樣啟動</td><td>由開機腳本先判斷</td></tr>
+</table>
+<p>修好之後再跑：</p>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 8</pre></figure>
+@@O step08/verify.txt TIM6 給 CAN 用，沒有和第 7 到 10 路的 TIM5 撞在一起@@
+
+<h2 id="s3">8.3 defconfig 怎麼打開序列埠</h2>
+<h3>先看：每個序列埠的速率和緩衝區</h3>
+@@L boards/aeroeggtech/h743-air-pro/nuttx-config/nsh/defconfig 228 236 229 緩衝區大小照參考板設@@
+<p>韌體從 49% 長到 86%，大部分是飛行控制和 CAN 的程式。固定翼、垂直起降、車、船的程式都沒有編進去，因為這台是多旋翼。</p>
+
+<h2 id="s4">8.4 rc.board_defaults 設了哪些預設值</h2>
+@@L boards/aeroeggtech/h743-air-pro/init/rc.board_defaults 22 31 24,25,28,31 都可以在 QGroundControl 裡改@@
+<table>
+<tr><th>你的情況</th><th>要改什麼</th></tr>
+<tr><td>換成 SBUS 接收機</td><td><code>RC_CRSF_PRT_CFG</code> 改成 0，<code>RC_SBUS_PRT_CFG</code> 改成 300</td></tr>
+<tr><td>類比攝影機是 PAL</td><td><code>OSD_ATXXXX_CFG</code> 改成 2</td></tr>
+<tr><td>完全不用類比圖傳</td><td><code>OSD_ATXXXX_CFG</code> 改成 0</td></tr>
+<tr><td>接了 CAN 設備</td><td><code>UAVCAN_ENABLE</code> 改成 2（感測器）或 3（感測器和電調）</td></tr>
+<tr><td>要切到相機 2</td><td>在 QGroundControl 的主控台打 <code>gpio write D11 1</code></td></tr>
+</table>
+<div class="note"><h3>沒有接羅盤，就不能解鎖</h3>
+<p>這塊板子上沒有羅盤，要靠外接的，通常和 GPS 做在一起。接上之後不用設定，PX4 會自己找到。完全沒有羅盤的話，PX4 會擋住解鎖，要把 <code>SYS_HAS_MAG</code> 改成 0。預設留著 1，是因為羅盤掉了還能起飛，在定點模式會很危險。</p></div>
+
+<h2 id="s5">8.5 常見錯誤</h2>
+<div class="err">
+<div><h3>接收機的 TX 接到飛控的 TX</h3><p>後果：完全沒有遙控訊號，沒有錯誤訊息。</p><p>正解：交叉接，接收機 TX 接飛控 RX。</p></div>
+<div><h3>接收機輸出設成 SBUS，飛控設成 CRSF</h3><p>後果：一樣是沒有訊號。</p><p>正解：兩邊都用 CRSF。</p></div>
+<div><h3>兩個人用同一個計時器</h3><p>後果：CAN 預設用 TIM5，和第 7–10 路輸出互搶，一啟用 CAN，那四路就不正常。</p><p>正解：<code>CONFIG_BOARD_UAVCAN_TIMER_OVERRIDE=6</code>。</p></div>
+<div><h3>改了參數沒有重開機</h3><p>後果：序列埠、CAN、字幕晶片的參數只在開機時讀。</p><p>正解：改完重開機。</p></div>
+</div>
+
+<h2 id="s6">8.6 小結與下一步</h2>
+<p>到這裡，規格表裡這一版要用的 54 支腳全部接上，韌體功能齊全，也還在大小限制內。</p>
+<p>這一章的限制：<b class="no">沒有上過實機</b>。規格表是照 ArduPilot 還沒合併的定義和外殼照片整理的，和實際的線路是不是完全相同，只有接上設備才知道。</p>
+<p>下一章把這些打包成一份測試韌體，並寫出拆槳測試的步驟。</p>
+<details><summary>關掉「調參」那個序列埠，遙控會受影響嗎？</summary><p>不會。遙控是第 3 個（ttyS2），調參在它後面。但圖傳會從 ttyS4 變成 ttyS3，對應的設定就要跟著改。</p></details>
+<details><summary>類比 RSSI 你用得到嗎？</summary><p>用不到。ELRS 的訊號強度走 CRSF，和搖桿資料在同一條線上。所以那支腳這一版不碰。</p></details>
+<details><summary>為什麼不設 UAVCAN_ENABLE 的預設值？</summary><p>不知道你有沒有 CAN 設備。沒有的時候啟用，只會多花 CPU。</p></details>

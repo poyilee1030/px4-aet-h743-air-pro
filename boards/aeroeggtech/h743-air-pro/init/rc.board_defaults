@@ -18,3 +18,14 @@ param set-default BAT1_A_PER_V 40.0
 param set-default BAT2_SOURCE 0
 param set-default BAT2_V_DIV 11.0
 param set-default BAT2_A_PER_V 40.0
+
+# 遙控：ELRS 用 CRSF 協定，接在 RC 這個序列埠（代號 300），並把飛行資料傳回遙控器。
+# 換成 SBUS 接收機時，把 RC_CRSF_PRT_CFG 改成 0、RC_SBUS_PRT_CFG 改成 300。
+param set-default RC_CRSF_PRT_CFG 300
+param set-default RC_CRSF_TEL_EN 1
+
+# 類比字幕預設 NTSC。攝影機是 PAL 就改成 2，不用類比圖傳就改成 0。
+param set-default OSD_ATXXXX_CFG 1
+
+# 數位圖傳（UART5，外殼標示的圖傳插座）：用 MSP 協定送出字幕資料。
+param set-default MSP_OSD_CONFIG 103
