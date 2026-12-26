@@ -38,10 +38,10 @@
 <rect x="260" y="200" width="190" height="80" rx="8" class="s-box" style="stroke:var(--hw)"/><text class="s-lbl" x="355" y="232" text-anchor="middle" font-weight="700">PX4 試著格式化</text><text class="s-sm" x="355" y="258" text-anchor="middle">FAT32，這顆太小</text>
 <rect x="650" y="200" width="230" height="80" rx="8" class="s-box" style="stroke:var(--board)"/><text class="s-lbl" x="765" y="232" text-anchor="middle" font-weight="700">改用記憶體，照樣開機</text><text class="s-sm" x="765" y="258" text-anchor="middle">沒有飛行紀錄</text>
 <g stroke="var(--mut)" stroke-width="2"><line x1="212" y1="70" x2="254" y2="70" marker-end="url(#g1)"/><line x1="452" y1="70" x2="644" y2="70" marker-end="url(#g1)"/><line x1="355" y1="112" x2="355" y2="194" marker-end="url(#g1)"/><line x1="452" y1="240" x2="644" y2="240" marker-end="url(#g1)"/></g>
-<text class="s-sm" x="548" y="56" text-anchor="middle">掛上了</text><text class="s-sm" x="365" y="158">掛不上</text><text class="s-sm" x="548" y="226" text-anchor="middle">一定失敗</text>
+<text class="s-sm" x="548" y="56" text-anchor="middle">掛上了</text><text class="s-sm" x="365" y="158">掛不上</text><text class="s-sm" x="548" y="226" text-anchor="middle">推算會失敗</text>
 </svg><figcaption>圖 7.1 — 兩條路都會走到開機完成，差別是有沒有飛行紀錄。</figcaption></figure>
 @@L boards/aeroeggtech/h743-air-pro/src/init.c 138 146 141,143 晶片沒有回應，這裡一樣會繼續往下走@@
-<h3>為什麼「試著格式化」一定失敗</h3>
+<h3>為什麼「試著格式化」會失敗</h3>
 <p><b>原本以為</b>空白的晶片 PX4 會自己格式化好。開機腳本寫死用 FAT32，而 FAT32 至少要 65,524 個格子（叢集）。這顆晶片只有 128 MB，NuttX 的格式化程式最多切出約 8,000 個，所以每次都會放棄。這是讀程式推算的，還沒有在板子上看過。</p>
 <p>所以晶片是空白的，或檔案系統壞掉時，要自己格式化一次。在 QGroundControl 的主控台打：</p>
 <figure class="cmd"><figcaption>在飛控的主控台執行（<b>晶片裡的檔案會全部消失</b>，做完要重開機）</figcaption><pre>mkfatfs -F 16 /dev/mmcsd0</pre></figure>
@@ -60,7 +60,7 @@ SD_CLOCK_HZ=2500000 scripts/verify.sh 7      # 上限 2.5 MHz</pre></figure>
 <h3>先看：腳本多了一個條件</h3>
 @@L boards/aeroeggtech/h743-air-pro/init/rc.board_defaults 6 12 8-11 只有掛載失敗時才會設@@
 <p>如果不這樣做，任務資料的程式找不到檔案就會啟動失敗，連帶上傳航點也不能用。</p>
-<p>上一次的核對工具看到 <code>if</code> 就說不符，因為「不一定會執行」。這一步讓規格表多兩欄：<code>when</code> 寫條件，<code>until</code> 寫這條規格到第幾步為止。條件也要一字不差才算符合。</p>
+<p>上一版的核對工具看到 <code>if</code> 就說不符，因為「不一定會執行」。這一步讓規格表多兩欄：<code>when</code> 寫條件，<code>until</code> 寫這條規格到第幾步為止。條件也要一字不差才算符合。</p>
 <table>
 <tr><th>什麼東西</th><th>晶片正常</th><th>晶片不動</th></tr>
 <tr><td>參數（校正值、調參）</td><td>晶片內部 flash</td><td class="ok">一樣，不受影響</td></tr>

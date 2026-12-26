@@ -41,7 +41,7 @@ figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:
 details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
 </style></head>
 <body>
-<nav class="bar top"><a href="step05.html">← Step 5：陀螺儀、氣壓計、電池</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 6</span>
+<nav class="bar top"><a href="step05.html">← Step 5：陀螺儀、氣壓計、電池</a><a href="index.html">↑ 目錄</a><a href="step07.html">Step 7：板載儲存與飛行紀錄 →</a></nav><main><span class="badge">Step 6</span>
 <h1>十路輸出，以及它們什麼時候必須安靜</h1>
 <p class="lead">這一章把外殼上的 M1 到 M10 接上 PX4，再接上蜂鳴器。輸出接錯順序，起飛就翻；輸出在不該動的時候動，更危險。所以這一章一半在講「怎麼輸出」，一半在講「怎麼確定它安靜」。</p>
 
@@ -198,5 +198,5 @@ bootloader 0x08000000 到 0x08009abf     39,616 bytes，用掉 30.2%
 <details><summary>為什麼 M4 和 M1 不在同一組？</summary><p>板子的線路決定的。M4 的腳是 PD12，它只能由 TIM4 產生，而 M1 的 PC6 接到 TIM8。</p></details>
 <details><summary>把 timer_config.cpp 的第一行和第二行對調，會發生什麼事？</summary><p>編譯會過。核對工具會說輸出 1 應為 PC6、韌體是 PC7。沒有核對就裝機的話，馬達 1 和 2 會互換。</p></details>
 <details><summary>為什麼開機時「第一件事」這麼重要？</summary><p>前面每多做一件事，輸出腳就多一段時間沒有人管。</p></details>
-</main><nav class="bar bot"><a href="step05.html">← Step 5：陀螺儀、氣壓計、電池</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</main><nav class="bar bot"><a href="step05.html">← Step 5：陀螺儀、氣壓計、電池</a><a href="index.html">↑ 目錄</a><a href="step07.html">Step 7：板載儲存與飛行紀錄 →</a></nav>
 </body></html>
