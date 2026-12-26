@@ -22,6 +22,7 @@
 | 檢查教學頁 | `python3 scripts/build_book.py --check && python3 scripts/check_book.py docs` | 1 秒 |
 
 - `WORK_DIR`：PX4 原始碼和產物放哪裡，預設 `.work/`。
+- `SD_CLOCK_HZ`：儲存晶片的時脈上限（Hz），不設就是 10000000。實際時脈是 96 MHz 除以 2 的次方，核對工具會印出來。
 - `BUILD_TIMEOUT`：每個目標最多編幾秒，預設 1500。
 - 版本只寫在 `scripts/env.sh`。不要在別處再寫一次。
 
@@ -41,4 +42,4 @@
 
 ## 正在執行中的腳本不要改
 
-bash 是邊跑邊讀檔。`baseline.sh` 跑到一半時改 `build.sh`，後半段會讀到錯位的內容。
+bash 是邊跑邊讀檔。`baseline.sh` 跑到一半時改 `build.sh`，後半段會讀到錯位的內容。要同時改和跑，先 `git archive HEAD | tar x -C <別的資料夾>`，從那裡跑。

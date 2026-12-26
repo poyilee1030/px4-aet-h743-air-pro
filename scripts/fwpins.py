@@ -184,10 +184,10 @@ def clip(body, elf):
         m = re.search(r'(?:\(|@ )([0-9a-f]+) <', args) if op.startswith('ldr') and '[pc' in args else None
         if m:
             val[a[0]] = elf.word(int(m.group(1), 16))
-        elif op.startswith('movw') or op.startswith('mov') and re.fullmatch(r'#\d+', a[-1]):
+        elif op == 'movt':  # 高 16 位，要和前面 movw 給的低 16 位合起來
+            val[a[0]] = val[a[0]] | int(a[-1][1:]) << 16 if val.get(a[0]) is not None else None
+        elif op.startswith('mov') and re.fullmatch(r'#\d+', a[-1]):
             val[a[0]] = int(a[-1][1:])
-        elif op == 'movt' and val.get(a[0]) is not None:
-            val[a[0]] |= int(a[-1][1:]) << 16
         elif op.startswith('cmp') and len(a) == 2 and val.get(a[1]) is not None:
             if any(o.startswith(('movcs', 'movhi')) and [x.strip() for x in r.split(',')] == a for _, o, r in body[k + 1:k + 4]):
                 return val[a[1]]
