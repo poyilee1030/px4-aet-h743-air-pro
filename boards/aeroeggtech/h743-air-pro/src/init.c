@@ -45,8 +45,11 @@
 
 #include <nuttx/config.h>
 #include <nuttx/board.h>
+#include <nuttx/mmcsd.h>
+#include <nuttx/spi/spi.h>
 #include <arch/board/board.h>
 #include "arm_internal.h"
+#include "stm32_spi.h"
 
 #include <drivers/drv_hrt.h>
 #include <drivers/drv_board_led.h>
@@ -129,6 +132,16 @@ __EXPORT int board_app_initialize(uintptr_t arg)
 
 	if (result != OK) {
 		syslog(LOG_ERR, "[boot] FAILED to init params in FLASH %d\n", result);
+		led_on(LED_RED);
+	}
+
+	/* 板上的儲存晶片（SD NAND，當成 SD 卡用），接在 SPI3。
+	 * 晶片沒有回應時這裡照樣回傳 OK，只是之後掛載會失敗，由開機腳本改用不靠儲存的設定。
+	 * 所以儲存壞了只會讓開機慢幾秒，不會擋住開機。 */
+	struct spi_dev_s *spi = stm32_spibus_initialize(CONFIG_NSH_MMCSDSPIPORTNO);
+
+	if (spi == NULL || mmcsd_spislotinitialize(CONFIG_NSH_MMCSDMINOR, CONFIG_NSH_MMCSDSLOTNO, spi) != OK) {
+		syslog(LOG_ERR, "[boot] FAILED to set up storage on SPI%d\n", CONFIG_NSH_MMCSDSPIPORTNO);
 		led_on(LED_RED);
 	}
 
