@@ -11,7 +11,9 @@
   3. 計時器和 DMA 有沒有兩個人搶同一個
 結束碼：0 = 全部符合；1 = 有不符合；2 = 檔案或參數有問題。
 """
+import argparse
 import csv
+import os
 import re
 import sys
 from pathlib import Path
@@ -96,16 +98,19 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
                 bad.append(f'{pin}: {p["where"]} 設成 {show(p)}，{why}')
 
     # 腳位對了還不夠：同一支 CS 要掛在對的匯流排、配對的驅動，輸出編號和序列埠順序也要對。
-    spi = {(fwpins.decode(d['cs'])['pin']): (b['bus'], d) for b in fw['spi'] for d in b['devices']}
+    spi = {}
+    for b in fw['spi']:
+        for d in b['devices']:
+            spi.setdefault(fwpins.decode(d['cs'])['pin'], []).append((b['bus'], d))
     for pin, r in want.items():
         kind, _, val = r['expect'].partition('=')
         if kind == 'spi':
             bus, dev = val.split(':')
-            b, d = spi.get(pin, (None, {}))
-            # SD 卡的裝置編號是 NuttX 定義的 SPIDEV_MMCSD(0)，不是 PX4 的驅動代號。
-            ok = b == int(bus) and (d['devid'] == 0x10000 if dev == 'mmcsd' else d['type'] == int(dev, 16))
-            if not ok:
-                bad.append(f'{pin} {r["use"]}: 應在 SPI{bus} 配 {dev}，韌體是 SPI{b} 配 {d.get("type", 0):#x}')
+            # 同一支 CS 可以掛好幾個裝置，每一個都要對。
+            for b, d in spi.get(pin, [(None, {'type': 0, 'devid': 0})]):
+                # SD 卡的裝置編號是 NuttX 定義的 SPIDEV_MMCSD(0)，不是 PX4 的驅動代號。
+                if b != int(bus) or (d['devid'] != 0x10000 if dev == 'mmcsd' else d['type'] != int(dev, 16)):
+                    bad.append(f'{pin} {r["use"]}: 應在 SPI{bus} 配 {dev}，韌體是 SPI{b} 配 {d["type"]:#x}')
         elif kind == 'i2c':
             bus, ext = val.split(':')
             if {'bus': int(bus), 'external': ext == 'ext'} not in fw['i2c']:
@@ -122,6 +127,12 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
                 bad.append(f'/dev/ttyS{val} 應為 {r["func"][:-3]}，韌體的順序是 {order}')
         elif kind == 'led' and not bootloader and pin not in {fwpins.decode(v)['pin'] for v in fw['led']}:
             bad.append(f'{pin} {r["use"]}: 不在 LED 表裡')
+        elif kind == 'tone' and [int(r['func'][3]), '蜂鳴器'] not in [list(x) for x in fw['timer_use']]:
+            bad.append(f'{pin} {r["use"]}: 腳接到 {r["func"][:4]}，但蜂鳴器程式沒有用這個計時器')
+        elif kind not in ('', 'spi', 'i2c', 'out', 'tty', 'led', 'tone'):
+            bad.append(f'規格表 {pin}: 看不懂 expect「{r["expect"]}」')
+    if any(r['func'].startswith('CAN') for r in want.values()) and 'CAN' not in [w for _, w in fw['timer_use']]:
+        bad.append('規格有 CAN，但找不到它用哪個計時器，衝突檢查不可信')
 
     users = {}
     for t, who in fw['timer_use']:
@@ -132,38 +143,37 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
     # H7 的 DMA1、DMA2 各有 8 條通道，DMAMUX 讓任何周邊都能接到任何一條，所以只要數量不超過就行。
     # 雙向 DShot 還要另外借通道來收轉速，每個計時器先多算一條。
     dma = {1: 0, 2: 0}
-    for m in [m for v in fw['spi_dma'].values() if v for m in v if m] + [t['dma_map_up'] for t in fw['timers'] if t['dma_map_up']] * 2:
-        dma[m >> 8] += 1
+    for m in [m for v in fw['spi_dma'].values() if v for m in v if m] + [m for v in fw['uart_dma'].values() for m in v] \
+            + [t['dma_map_up'] for t in fw['timers'] if t['dma_map_up']] * 2:
+        dma[m >> 8] = dma.get(m >> 8, 0) + 1
     fw['dma_use'] = dma
     for k, n in dma.items():
         if n > 8:
             bad.append(f'DMA{k} 需要 {n} 條通道，只有 8 條')
-    if not bootloader:
-        if not any('HRT' in w for w in users.values()):
-            bad.append('找不到 HRT 用哪個計時器，衝突檢查不可信')
-        extra = sorted(set(fw['unknown']) - set(GENERIC))
-        if extra:
-            bad.append(f'這些函式會設腳位，但追不到是哪一支: {extra}')
+    if not bootloader and not any('HRT' in w for w in users.values()):
+        bad.append('找不到 HRT 用哪個計時器，衝突檢查不可信')
+    extra = sorted(set(fw['unknown']) - set(GENERIC))
+    if extra:
+        bad.append(f'這些函式會設腳位，但追不到是哪一支: {extra}')
+    for x in fw['optimized_out']:
+        bad.append(f'資料表 {x} 被編譯器最佳化掉，讀不到裡面的腳位')
     return list(dict.fromkeys(bad)), want, got
 
 
 def main():
-    a = sys.argv[1:]
-    spec = fwpins.ROOT / 'docs/pins.csv'
-    if '--spec' in a:
-        i = a.index('--spec'); spec = Path(a[i + 1]); del a[i:i + 2]
-    boot = '--bootloader' in a
-    if boot:
-        a.remove('--bootloader')
-    step = None
-    if '--step' in a:
-        i = a.index('--step'); step = int(a[i + 1]); del a[i:i + 2]
-    if len(a) != 1 or boot == (step is not None) or not Path(a[0]).is_file() or not spec.is_file():
-        fwpins.die('用法: check_pins.py <elf> (--step N | --bootloader) [--spec csv]')
-    import os
+    p = argparse.ArgumentParser(description='核對韌體的腳位設定和規格表是否相同')  # 參數不對時結束碼是 2
+    p.add_argument('elf', type=Path)
+    what = p.add_mutually_exclusive_group(required=True)
+    what.add_argument('--step', type=int, help='韌體做到第幾步')
+    what.add_argument('--bootloader', action='store_true')
+    p.add_argument('--spec', type=Path, default=fwpins.ROOT / 'docs/pins.csv')
+    a = p.parse_args()
+    for f in (a.elf, a.spec):
+        if not f.is_file():
+            fwpins.die(f'找不到 {f}')
     work = Path(os.environ.get('WORK_DIR', fwpins.ROOT / '.work'))
-    fw = fwpins.extract(a[0])
-    bad, want, got = check(fw, load_spec(spec), step, boot, pin_functions(work / 'px4'))
+    fw = fwpins.extract(a.elf)
+    bad, want, got = check(fw, load_spec(a.spec), a.step, a.bootloader, pin_functions(work / 'px4'))
     for b in bad:
         print('不符  ' + b)
     print(f'規格要求 {len(want)} 支腳，韌體動到 {len(got)} 支，DMA 通道 {fw["dma_use"][1]}+{fw["dma_use"][2]}')

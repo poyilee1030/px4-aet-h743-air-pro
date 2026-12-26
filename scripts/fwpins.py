@@ -25,6 +25,10 @@ TIM_BASE = {0x40010000: 1, 0x40000000: 2, 0x40000400: 3, 0x40000800: 4, 0x40000C
             0x40014000: 15, 0x40014400: 16, 0x40014800: 17}
 
 
+# 直接碰計時器暫存器的函式，各屬於哪個功能。
+OWNERS = ((r'^hrt_', 'HRT'), (r'^ToneAlarmInterface::', '蜂鳴器'), (r'^uavcan_stm32h7::', 'CAN'))
+
+
 def die(msg):
     print(f'錯誤: {msg}', file=sys.stderr)
     sys.exit(2)
@@ -96,11 +100,32 @@ def functions(elf_path):
 def trace(body, elf):
     """照順序走一遍函式，記住每個暫存器目前是不是已知常數，遇到呼叫就回報。
 
-    沒有處理分支，所以追不到的時候要當成「不知道」，不能猜：
-    任何看不懂的指令寫到某個暫存器，就把那個暫存器清掉。
+    追不到的時候要當成「不知道」，不能猜：
+      - 看不懂的指令寫到某個暫存器，就把那個暫存器清掉。
+      - 兩條路匯合的地方，只留下兩條路都同意的值。迴圈的開頭看不到後面會改什麼，全部清掉。
+      - 跳走之後的那一行，如果沒有人跳過來，就當成什麼都不知道。
     """
-    reg, calls, consts, touched = {}, [], [], set()
+    here = {addr for addr, _, _ in body}
+    jumps = {}  # 位址 → 從這裡會跳去哪
     for addr, op, args in body:
+        m = re.search(r'\b([0-9a-f]+) <[^>]*>$', args.split('@')[0].strip())
+        if m and (op.startswith('b') or op.startswith('cb')) and int(m.group(1), 16) in here:
+            jumps[addr] = int(m.group(1), 16)
+    loops = {t for src, t in jumps.items() if t <= src}
+    waiting = {}  # 目標位址 → 跳過去的時候，各暫存器的值
+
+    reg, calls, consts, touched = {}, [], [], set()
+    alive = True  # 上一個指令會不會走到這裡
+    for addr, op, args in body:
+        if addr in loops:
+            reg = {}
+        elif addr in waiting:
+            states = waiting[addr] + ([reg] if alive else [])
+            reg = {r: v for r, v in states[0].items() if all(s.get(r, None) == v for s in states)}
+        elif not alive:
+            reg = {}
+        alive = True
+
         a = [x.strip() for x in args.split('@')[0].split(',')]
         base = op.split('.')[0]
         # 讀寫暫存器：真正的位址是「基底 + 位移」。編譯器常拿 0x40000000 當共用基底，
@@ -109,15 +134,23 @@ def trace(body, elf):
         if m and base[:3] in ('ldr', 'str') and reg.get(m.group(1)) is not None:
             touched.add(reg[m.group(1)] + int(m.group(2) or 0))
         dst = a[0] if re.fullmatch(r'r\d+|ip|lr', a[0]) else None
+
+        if addr in jumps:  # 函式裡面的分支
+            waiting.setdefault(jumps[addr], []).append(dict(reg))
+            alive = base != 'b'
+            continue
         if base in ('bl', 'b', 'blx') and '<' in args:
             m = re.search(r'<(.+?)(\+0x[0-9a-f]+)?>$', args)
-            if not m or m.group(2):  # 跳到函式中間是迴圈或分支，不是呼叫
-                continue
-            calls.append((addr, m.group(1), dict(reg)))
-            if base != 'b':
-                for r in ('r0', 'r1', 'r2', 'r3', 'ip', 'lr'):  # 呼叫後這些暫存器不保證保留
-                    reg.pop(r, None)
+            if m and not m.group(2):
+                calls.append((addr, m.group(1), dict(reg)))
+            alive = base != 'b'
+            for r in ('r0', 'r1', 'r2', 'r3', 'ip', 'lr'):  # 呼叫後這些暫存器不保證保留
+                reg.pop(r, None)
             continue
+        if base in ('bx', 'tbb', 'tbh') or (base in ('pop', 'ldmia', 'ldm', 'ldr', 'mov') and re.search(r'\bpc\b[,}]?', args.split('[')[0])):
+            alive = False
+            continue
+
         m = re.search(r'\(([0-9a-f]+) <', args) if base == 'ldr' and '[pc' in args else None
         if m and dst:
             reg[dst] = elf.word(int(m.group(1), 16))
@@ -125,13 +158,13 @@ def trace(body, elf):
             reg[dst] = int(a[1][1:]) & 0xFFFFFFFF
         elif base == 'movt' and dst and reg.get(dst) is not None:
             reg[dst] = (reg[dst] & 0xFFFF) | int(a[1][1:]) << 16
-        elif base in ('mov', 'movs') and dst and a[1] in reg:
+        elif base in ('mov', 'movs') and dst and len(a) == 2 and a[1] in reg:  # 三個運算元的是位移，不是複製
             reg[dst] = reg[a[1]]
         elif base in ('add', 'adds', 'sub', 'subs') and dst and len(a) == 3 and a[1] in reg \
                 and reg[a[1]] is not None and re.fullmatch(r'#\d+', a[2]):
             n = int(a[2][1:])
             reg[dst] = (reg[a[1]] + (n if base.startswith('add') else -n)) & 0xFFFFFFFF
-        elif base in ('str', 'strb', 'strh', 'cmp', 'tst', 'push', 'stmia', 'stmdb', 'stm', 'cbz', 'cbnz', 'it', 'nop'):
+        elif base in ('str', 'strb', 'strh', 'cmp', 'tst', 'push', 'stmia', 'stmdb', 'stm', 'it', 'nop'):
             pass
         elif base in ('ldmia', 'ldm', 'pop', 'ldrd'):
             for r in re.findall(r'\br\d+|ip|lr', args):
@@ -163,11 +196,15 @@ o['i2c_pins'] = {}
 for n in range(1, 5):
     c = g('stm32_i2c%d_config' % n)
     if c is not None: o['i2c_pins'][n] = [int(c['scl_pin']), int(c['sda_pin'])]
-o['uart'] = {}
+o['uart'], o['uart_dma'] = {}, {}
 for n in range(1, 9):
     for k in ('usart', 'uart'):
         u = g('g_%s%dpriv' % (k, n))
-        if u is not None: o['uart'][n] = [int(u['tx_gpio']), int(u['rx_gpio'])]
+        if u is None: continue
+        # 流量控制、RS-485 方向、DMA 這些欄位，要打開對應的設定才會存在。
+        f = {x.name for x in u.type.fields()}
+        o['uart'][n] = [int(u[k]) for k in ('tx_gpio', 'rx_gpio', 'rts_gpio', 'cts_gpio', 'rs485_dir_gpio') if k in f and int(u[k])]
+        o['uart_dma'][n] = [int(u[k]) for k in ('rxdma_channel', 'txdma_channel') if k in f and int(u[k])]
 u = g('g_uart_devs')
 o['uart_order'] = [] if u is None else [str(u[i]) for i in rng(u) if int(u[i])]
 t, c = g('io_timers'), g('timer_io_channels')
@@ -211,8 +248,9 @@ def extract(elf_path):
                 add(d['drdy'], f'SPI{b["bus"]} DRDY')
     for n, (scl, sda) in t['i2c_pins'].items():
         add(scl, f'I2C{n}'); add(sda, f'I2C{n}')
-    for n, (tx, rx) in t['uart'].items():
-        add(tx, f'UART{n}'); add(rx, f'UART{n}')
+    for n, ps in t['uart'].items():
+        for p in ps:
+            add(p, f'UART{n}')
     for i, c in enumerate(t['channels'], 1):
         add(c['gpio'], f'輸出 {i}')
     for v in t['led']:
@@ -239,12 +277,14 @@ def extract(elf_path):
                     die(f'{name}: 找不到 PX4_GPIO_INIT_LIST（候選 {len(src)} 個）')
                 for k in range(n):
                     add(elf.word(src[0] + 4 * k), 'PX4_GPIO_INIT_LIST')
-        for owner, pat in (('HRT', r'^hrt_init$|^hrt_tim_init'), ('蜂鳴器', r'^ToneAlarmInterface::(init|start_note)'),
-                           ('CAN', r'^uavcan_stm32h7::clock::init')):
-            if re.search(pat, name):
-                for c in touched:
-                    if c & ~0x3FF in TIM_BASE:
-                        timers.append((TIM_BASE[c & ~0x3FF], owner))
+        used = {TIM_BASE[c & ~0x3FF] for c in touched if c & ~0x3FF in TIM_BASE}
+        if used and not re.search(r'io_timer|up_pwm|dshot', name):  # 馬達輸出由資料表涵蓋
+            for pat, owner in OWNERS:
+                if re.search(pat, name):
+                    break
+            else:
+                owner = name  # 不認得的也要列出來，才看得到衝突
+            timers += [(t_, owner) for t_ in used]
     timers += [(TIM_BASE.get(x['base'], 0), '輸出') for x in t['timers']]
     t['timer_use'] = sorted(set(timers))
     for c in t['channels']:

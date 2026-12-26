@@ -115,19 +115,20 @@ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv</pre>
 $ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; echo 結束碼 $?
 不符  PE1: SPI4 DRDY 設成 輸入，規格表沒有這支腳
 不符  PC5 類比 RSSI: PX4_GPIO_INIT_LIST 又把它設成 輸入
-規格要求 43 支腳，韌體動到 44 支，DMA 通道 8+2
+不符  資料表 g_ledmap 被編譯器最佳化掉，讀不到裡面的腳位
+規格要求 43 支腳，韌體動到 44 支，DMA 通道 8+3
 計時器: TIM2 輸出、TIM3 輸出、TIM4 HRT、TIM5 輸出、TIM8 輸出
-結果: 2 項不符
+結果: 3 項不符
 結束碼 1</pre></figure>
-<p>43 支腳全部對上。多出來的 2 項都查過原因，不是工具壞掉：PX4 多設了一支陀螺儀的通知腳；RSSI 那支腳先設成類比、又被設成輸入。工具照樣列出來，由人決定要不要接受。</p>
+<p>43 支腳全部對上。多出來的 3 項都查過原因，不是工具壞掉：PX4 多設了一支陀螺儀的通知腳；RSSI 那支腳先設成類比、又被設成輸入；LED 只有一顆，編譯器把那張表省掉了。工具照樣列出來，由人決定要不要接受。</p>
 <p>同一份韌體，改拿 Air Pro 的規格去比，就應該一片紅：</p>
-<figure class="out"><figcaption>實跑輸出 — 節錄：70 項裡和輸出 1、氣壓計有關的幾行</figcaption><pre>$ python3 scripts/check_pins.py $elf --step 8 | grep -E '輸出 1:|氣壓計: 應|結果'
+<figure class="out"><figcaption>實跑輸出 — 節錄：73 項裡和輸出 1、氣壓計有關的幾行</figcaption><pre>$ python3 scripts/check_pins.py $elf --step 8 | grep -E '輸出 1:|氣壓計: 應|結果'
 不符  PB10 氣壓計: 應為 AF4 I2C2_SCL，韌體是 AF1
 不符  PB11 氣壓計: 應為 AF4 I2C2_SDA，韌體是 沒有設定
 不符  PC6 輸出 1: 應為 AF3 TIM8_CH1，韌體是 AF7
 不符  PC6 輸出 1: UART6 又把它設成 AF7
 不符  輸出 1: 應為 PC6 TIM8_CH1，韌體是 PB0 TIM3_CH3
-結果: 70 項不符</pre></figure>
+結果: 73 項不符</pre></figure>
 
 <h3>三個方向都要查</h3>
 <figure class="fig"><svg viewBox="0 0 900 300" role="img" aria-label="規格表和韌體的比對方向">
@@ -149,7 +150,7 @@ $ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; ec
 <text class="s-sm" x="430" y="232" text-anchor="middle">規格表自己有沒有抄錯</text>
 <text class="s-sm" x="780" y="284" text-anchor="middle">③ 計時器和 DMA 有沒有撞</text>
 </svg><figcaption>圖 2.1 — 只查 ① 的話，韌體多動了一支馬達腳也會通過。規格表也要被查，不然抄錯的規格會得到「全部符合」。</figcaption></figure>
-<figure class="src" data-rev="worktree"><figcaption>scripts/check_pins.py:77–96 — 先看該有的，再看多出來的</figcaption><pre><span class="l" data-n="77">    got = {}</span><span class="l" data-n="78">    for p in fw['pins']:</span><span class="l" data-n="79">        got.setdefault(p['pin'], []).append(p)</span><span class="l hl" data-n="80">    for pin, r in want.items():</span><span class="l hl" data-n="81">        if not any(same(p, r) for p in got.get(pin, [])):</span><span class="l" data-n="82">            now = '、'.join(sorted({show(p) for p in got.get(pin, [])})) or '沒有設定'</span><span class="l" data-n="83">            bad.append(f'{pin} {r["use"]}: 應為 {show(r)} {r["func"]}，韌體是 {now}')</span><span class="l" data-n="84">    for pin, ps in got.items():</span><span class="l" data-n="85">        for p in ps:</span><span class="l hl" data-n="86">            r = want.get(pin)</span><span class="l hl" data-n="87">            if r and same(p, r):</span><span class="l hl" data-n="88">                continue</span><span class="l" data-n="89"><em>            # bootloader 交棒前會把自己用過的腳還原成輸入，這是正常的。</em></span><span class="l" data-n="90">            if r and bootloader and p['mode'] == 'IN' and p['where'] == 'board_deinit':</span><span class="l" data-n="91">                continue</span><span class="l" data-n="92">            if r:</span><span class="l" data-n="93">                bad.append(f'{pin} {r["use"]}: {p["where"]} 又把它設成 {show(p)}')</span><span class="l" data-n="94">            else:</span><span class="l hl" data-n="95">                why = f'規格是 {by_pin[pin]["use"]}，這個版本不該動它' if pin in by_pin else '規格表沒有這支腳'</span><span class="l" data-n="96">                bad.append(f'{pin}: {p["where"]} 設成 {show(p)}，{why}')</span></pre></figure>
+<figure class="src" data-rev="worktree"><figcaption>scripts/check_pins.py:79–98 — 先看該有的，再看多出來的</figcaption><pre><span class="l" data-n="79">    got = {}</span><span class="l" data-n="80">    for p in fw['pins']:</span><span class="l" data-n="81">        got.setdefault(p['pin'], []).append(p)</span><span class="l hl" data-n="82">    for pin, r in want.items():</span><span class="l hl" data-n="83">        if not any(same(p, r) for p in got.get(pin, [])):</span><span class="l" data-n="84">            now = '、'.join(sorted({show(p) for p in got.get(pin, [])})) or '沒有設定'</span><span class="l" data-n="85">            bad.append(f'{pin} {r["use"]}: 應為 {show(r)} {r["func"]}，韌體是 {now}')</span><span class="l" data-n="86">    for pin, ps in got.items():</span><span class="l" data-n="87">        for p in ps:</span><span class="l hl" data-n="88">            r = want.get(pin)</span><span class="l hl" data-n="89">            if r and same(p, r):</span><span class="l hl" data-n="90">                continue</span><span class="l" data-n="91"><em>            # bootloader 交棒前會把自己用過的腳還原成輸入，這是正常的。</em></span><span class="l" data-n="92">            if r and bootloader and p['mode'] == 'IN' and p['where'] == 'board_deinit':</span><span class="l" data-n="93">                continue</span><span class="l" data-n="94">            if r:</span><span class="l" data-n="95">                bad.append(f'{pin} {r["use"]}: {p["where"]} 又把它設成 {show(p)}')</span><span class="l" data-n="96">            else:</span><span class="l hl" data-n="97">                why = f'規格是 {by_pin[pin]["use"]}，這個版本不該動它' if pin in by_pin else '規格表沒有這支腳'</span><span class="l" data-n="98">                bad.append(f'{pin}: {p["where"]} 設成 {show(p)}，{why}')</span></pre></figure>
 
 <h2 id="s4">2.4 fwpins.py 怎麼從 .elf 讀出腳位設定</h2>
 <h3>先跑一次</h3>
@@ -172,7 +173,7 @@ $ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; ec
 <tr><th></th><th>寫在資料表裡的</th><th>寫在程式裡的</th></tr>
 <tr><td>例子</td><td>SPI、I2C、序列埠、馬達輸出、LED</td><td>USB、CAN、蜂鳴器</td></tr>
 <tr><td>怎麼讀</td><td>請 gdb 照除錯資訊把陣列印出來</td><td>反組譯，找每一次呼叫 <code>stm32_configgpio()</code>，往回追它的參數是哪個數字</td></tr>
-<tr><td>追不到時</td><td>陣列被最佳化掉就回報</td><td>列為「追不到」。不猜，猜錯比沒查更糟</td></tr>
+<tr><td>追不到時</td><td>陣列被最佳化掉就列為不符</td><td>列為「追不到」。不猜，猜錯比沒查更糟</td></tr>
 </table>
 
 <h3>差點認錯計時器：TIM4 看起來像 TIM2</h3>
@@ -181,7 +182,12 @@ $ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; ec
  8152670:	mov.w	r3, #1073741824	@ 0x40000000
  815267c:	str.w	r2, [r3, #2048]	@ 0x800</pre></figure>
 <p><b>原本以為</b>看暫存器裡的位址就知道是哪個計時器：<code>0x40000000</code> 是 TIM2。但真正寫入的位址要加上中括號裡的位移，<code>0x40000000 + 2048</code> 也就是 <code>0x40000800</code>，那是 <b class="ok">TIM4</b>。編譯器為了省指令，拿整個區段的開頭當共用起點。</p>
-<figure class="src" data-rev="worktree"><figcaption>scripts/fwpins.py:106–110 — 位址要用「基底加位移」算</figcaption><pre><span class="l" data-n="106"><em>        # 讀寫暫存器：真正的位址是「基底 + 位移」。編譯器常拿 0x40000000 當共用基底，</em></span><span class="l" data-n="107"><em>        # 只看基底的話，TIM4（0x40000800）會被誤認成 TIM2（0x40000000）。</em></span><span class="l" data-n="108">        m = re.search(r'\[(r\d+|ip|lr)(?:, #(\d+))?\]', args)</span><span class="l" data-n="109">        if m and base[:3] in ('ldr', 'str') and reg.get(m.group(1)) is not None:</span><span class="l hl" data-n="110">            touched.add(reg[m.group(1)] + int(m.group(2) or 0))</span></pre></figure>
+<figure class="src" data-rev="worktree"><figcaption>scripts/fwpins.py:131–135 — 位址要用「基底加位移」算</figcaption><pre><span class="l" data-n="131"><em>        # 讀寫暫存器：真正的位址是「基底 + 位移」。編譯器常拿 0x40000000 當共用基底，</em></span><span class="l" data-n="132"><em>        # 只看基底的話，TIM4（0x40000800）會被誤認成 TIM2（0x40000000）。</em></span><span class="l" data-n="133">        m = re.search(r'\[(r\d+|ip|lr)(?:, #(\d+))?\]', args)</span><span class="l" data-n="134">        if m and base[:3] in ('ldr', 'str') and reg.get(m.group(1)) is not None:</span><span class="l hl" data-n="135">            touched.add(reg[m.group(1)] + int(m.group(2) or 0))</span></pre></figure>
+
+<h3>追到一半遇到分岔，寧可說不知道</h3>
+<p>追參數就是從呼叫往前看：這個暫存器最後一次被設成什麼？程式有 <code>if</code> 的時候，「上一行」不一定會被執行。第一版直接照順序往下讀，把另一條路上的數字當成答案，會報出一支根本沒被設定的腳。</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/fwpins.py:119–127 — 兩條路匯合時，只留兩邊都同意的值</figcaption><pre><span class="l" data-n="119">    for addr, op, args in body:</span><span class="l hl" data-n="120">        if addr in loops:</span><span class="l hl" data-n="121">            reg = {}</span><span class="l" data-n="122">        elif addr in waiting:</span><span class="l" data-n="123">            states = waiting[addr] + ([reg] if alive else [])</span><span class="l hl" data-n="124">            reg = {r: v for r, v in states[0].items() if all(s.get(r, None) == v for s in states)}</span><span class="l" data-n="125">        elif not alive:</span><span class="l hl" data-n="126">            reg = {}</span><span class="l" data-n="127">        alive = True</span></pre></figure>
+<p>這是自審時才發現的，Kakute H7 剛好沒有踩到，所以 2.3 的比對看不出來。修正時先寫了幾行假的指令當考題，確認舊版會答錯。</p>
 
 <h3>抓到 PX4 的 bootloader 會誤動 PA0</h3>
 <p>拿 Kakute H7 的 bootloader 去讀，多出一支規格上沒有的 PA0。追進 PX4 的 bootloader：它想把 USB 電源偵測腳設成下拉輸入，寫法卻只留下「上下拉」那幾個位元，組別和編號都被清成 0，結果設定到 A 組第 0 支。</p>
@@ -195,26 +201,27 @@ $ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; ec
 <h2 id="s5">2.5 test_check_pins.py：誰來檢查檢查的人</h2>
 <h3>先跑一次</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；需要 2.3 編好的兩個目標）</figcaption><pre>python3 tests/test_check_pins.py</pre></figure>
-<figure class="out"><figcaption>實跑輸出 — 20 條，不到一秒</figcaption><pre>$ python3 tests/test_check_pins.py
-....................
+<figure class="out"><figcaption>實跑輸出 — 36 條</figcaption><pre>$ python3 tests/test_check_pins.py
+....................................
 ----------------------------------------------------------------------
-Ran 20 tests in 0.016s
+Ran 36 tests in 6.708s
 
 OK</pre></figure>
 <p>核對工具要是寫錯，永遠說「全部符合」，比沒有工具更危險。所以有兩道關卡：</p>
 <ol>
 <li><b>答案不能是自己出的。</b>Kakute H7 的規格來自 ArduPilot 對同一塊板子的定義，韌體來自 PX4。兩個互不相干的專案對得起來，才能說讀法是對的。</li>
-<li><b>每種錯都要抓得到。</b>從正確的結果出發，一次弄壞一件事：兩個馬達對調、CS 初始電位是 0、兩個功能搶一個計時器，等等。每一種都要冒出對應的錯誤。</li>
+<li><b>每種錯都要抓得到。</b>從正確的結果出發，一次弄壞一件事：兩個馬達對調、CS 初始電位是 0、兩個功能搶一個計時器、陌生的函式去碰馬達用的計時器，等等。每一種都要冒出對應的錯誤。</li>
 </ol>
 <p>也做過一次真的：把 Kakute H7 原始碼裡第 1、2 路輸出對調，重新編譯，再拿韌體來比。</p>
-<figure class="out"><figcaption>實跑輸出 — 對調之後，除了原本就有的 2 項，多出 2 項</figcaption><pre>$ python3 scripts/check_pins.py 對調後的韌體.elf --step 8 --spec tests/kakuteh7_pins.csv; echo 結束碼 $?
+<figure class="out"><figcaption>實跑輸出 — 對調之後，除了原本就有的 3 項，多出 2 項</figcaption><pre>$ python3 scripts/check_pins.py 對調後的韌體.elf --step 8 --spec tests/kakuteh7_pins.csv; echo 結束碼 $?
 不符  PE1: SPI4 DRDY 設成 輸入，規格表沒有這支腳
 不符  PC5 類比 RSSI: PX4_GPIO_INIT_LIST 又把它設成 輸入
 不符  輸出 1: 應為 PB0 TIM3_CH3，韌體是 PB1 TIM3_CH4
 不符  輸出 2: 應為 PB1 TIM3_CH4，韌體是 PB0 TIM3_CH3
-規格要求 43 支腳，韌體動到 44 支，DMA 通道 8+2
+不符  資料表 g_ledmap 被編譯器最佳化掉，讀不到裡面的腳位
+規格要求 43 支腳，韌體動到 44 支，DMA 通道 8+3
 計時器: TIM2 輸出、TIM3 輸出、TIM4 HRT、TIM5 輸出、TIM8 輸出
-結果: 4 項不符
+結果: 5 項不符
 結束碼 1</pre></figure>
 
 <h2 id="s6">2.6 常見錯誤</h2>

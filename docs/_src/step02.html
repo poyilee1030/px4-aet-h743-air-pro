@@ -70,9 +70,9 @@
 elf=.work/out/holybro_kakuteh7_default/holybro_kakuteh7_default.elf
 python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv</pre></figure>
 @@O step02/kakute.txt Kakute H7 的韌體，對照 Kakute H7 自己的規格@@
-<p>43 支腳全部對上。多出來的 2 項都查過原因，不是工具壞掉：PX4 多設了一支陀螺儀的通知腳；RSSI 那支腳先設成類比、又被設成輸入。工具照樣列出來，由人決定要不要接受。</p>
+<p>43 支腳全部對上。多出來的 3 項都查過原因，不是工具壞掉：PX4 多設了一支陀螺儀的通知腳；RSSI 那支腳先設成類比、又被設成輸入；LED 只有一顆，編譯器把那張表省掉了。工具照樣列出來，由人決定要不要接受。</p>
 <p>同一份韌體，改拿 Air Pro 的規格去比，就應該一片紅：</p>
-@@O step02/wrong.txt 節錄：70 項裡和輸出 1、氣壓計有關的幾行@@
+@@O step02/wrong.txt 節錄：73 項裡和輸出 1、氣壓計有關的幾行@@
 
 <h3>三個方向都要查</h3>
 <figure class="fig"><svg viewBox="0 0 900 300" role="img" aria-label="規格表和韌體的比對方向">
@@ -94,7 +94,7 @@ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv</pre>
 <text class="s-sm" x="430" y="232" text-anchor="middle">規格表自己有沒有抄錯</text>
 <text class="s-sm" x="780" y="284" text-anchor="middle">③ 計時器和 DMA 有沒有撞</text>
 </svg><figcaption>圖 2.1 — 只查 ① 的話，韌體多動了一支馬達腳也會通過。規格表也要被查，不然抄錯的規格會得到「全部符合」。</figcaption></figure>
-@@L scripts/check_pins.py 77 96 80-81,86-88,95 先看該有的，再看多出來的@@
+@@L scripts/check_pins.py 79 98 82-83,88-90,97 先看該有的，再看多出來的@@
 
 <h2 id="s4">2.4 fwpins.py 怎麼從 .elf 讀出腳位設定</h2>
 <h3>先跑一次</h3>
@@ -105,14 +105,19 @@ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv</pre>
 <tr><th></th><th>寫在資料表裡的</th><th>寫在程式裡的</th></tr>
 <tr><td>例子</td><td>SPI、I2C、序列埠、馬達輸出、LED</td><td>USB、CAN、蜂鳴器</td></tr>
 <tr><td>怎麼讀</td><td>請 gdb 照除錯資訊把陣列印出來</td><td>反組譯，找每一次呼叫 <code>stm32_configgpio()</code>，往回追它的參數是哪個數字</td></tr>
-<tr><td>追不到時</td><td>陣列被最佳化掉就回報</td><td>列為「追不到」。不猜，猜錯比沒查更糟</td></tr>
+<tr><td>追不到時</td><td>陣列被最佳化掉就列為不符</td><td>列為「追不到」。不猜，猜錯比沒查更糟</td></tr>
 </table>
 
 <h3>差點認錯計時器：TIM4 看起來像 TIM2</h3>
 <p>PX4 用一個計時器當系統時鐘，叫 HRT。Kakute H7 的 <code>board_config.h</code> 寫的是 4，旁邊的註解卻寫 timer3，所以要看韌體說什麼：</p>
 @@O step02/hrt.txt hrt_init() 裡的幾行指令@@
 <p><b>原本以為</b>看暫存器裡的位址就知道是哪個計時器：<code>0x40000000</code> 是 TIM2。但真正寫入的位址要加上中括號裡的位移，<code>0x40000000 + 2048</code> 也就是 <code>0x40000800</code>，那是 <b class="ok">TIM4</b>。編譯器為了省指令，拿整個區段的開頭當共用起點。</p>
-@@L scripts/fwpins.py 106 110 110 位址要用「基底加位移」算@@
+@@L scripts/fwpins.py 131 135 135 位址要用「基底加位移」算@@
+
+<h3>追到一半遇到分岔，寧可說不知道</h3>
+<p>追參數就是從呼叫往前看：這個暫存器最後一次被設成什麼？程式有 <code>if</code> 的時候，「上一行」不一定會被執行。第一版直接照順序往下讀，把另一條路上的數字當成答案，會報出一支根本沒被設定的腳。</p>
+@@L scripts/fwpins.py 119 127 120-121,124,126 兩條路匯合時，只留兩邊都同意的值@@
+<p>這是自審時才發現的，Kakute H7 剛好沒有踩到，所以 2.3 的比對看不出來。修正時先寫了幾行假的指令當考題，確認舊版會答錯。</p>
 
 <h3>抓到 PX4 的 bootloader 會誤動 PA0</h3>
 <p>拿 Kakute H7 的 bootloader 去讀，多出一支規格上沒有的 PA0。追進 PX4 的 bootloader：它想把 USB 電源偵測腳設成下拉輸入，寫法卻只留下「上下拉」那幾個位元，組別和編號都被清成 0，結果設定到 A 組第 0 支。</p>
@@ -126,14 +131,14 @@ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv</pre>
 <h2 id="s5">2.5 test_check_pins.py：誰來檢查檢查的人</h2>
 <h3>先跑一次</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；需要 2.3 編好的兩個目標）</figcaption><pre>python3 tests/test_check_pins.py</pre></figure>
-@@O step02/tests.txt 20 條，不到一秒@@
+@@O step02/tests.txt 36 條@@
 <p>核對工具要是寫錯，永遠說「全部符合」，比沒有工具更危險。所以有兩道關卡：</p>
 <ol>
 <li><b>答案不能是自己出的。</b>Kakute H7 的規格來自 ArduPilot 對同一塊板子的定義，韌體來自 PX4。兩個互不相干的專案對得起來，才能說讀法是對的。</li>
-<li><b>每種錯都要抓得到。</b>從正確的結果出發，一次弄壞一件事：兩個馬達對調、CS 初始電位是 0、兩個功能搶一個計時器，等等。每一種都要冒出對應的錯誤。</li>
+<li><b>每種錯都要抓得到。</b>從正確的結果出發，一次弄壞一件事：兩個馬達對調、CS 初始電位是 0、兩個功能搶一個計時器、陌生的函式去碰馬達用的計時器，等等。每一種都要冒出對應的錯誤。</li>
 </ol>
 <p>也做過一次真的：把 Kakute H7 原始碼裡第 1、2 路輸出對調，重新編譯，再拿韌體來比。</p>
-@@O step02/swapped.txt 對調之後，除了原本就有的 2 項，多出 2 項@@
+@@O step02/swapped.txt 對調之後，除了原本就有的 3 項，多出 2 項@@
 
 <h2 id="s6">2.6 常見錯誤</h2>
 <div class="err">
