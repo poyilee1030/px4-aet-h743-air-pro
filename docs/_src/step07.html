@@ -1,0 +1,83 @@
+{"title": "Step 7：板載儲存與飛行紀錄", "summary": "把板上的儲存晶片當成 SD 卡接上 PX4，並確保它壞掉時不會擋住開機。準備三種時脈的版本，從韌體裡讀得出差別。", "rev": null}
+<span class="badge">Step 7</span>
+<h1>這顆儲存晶片可能不會動，先想好退路</h1>
+<p class="lead">飛行紀錄要有地方存。這塊板子沒有 SD 卡插槽，而是焊了一顆儲存晶片。PX4 官方支援的飛控裡，很少有這種接法，所以這是整個移植最可能失敗的地方。這一章把它接上，同時確定：<b>它不動，飛控也要能開機。</b></p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s1">7.1</a></td><td><code>…/src/init.c、spi.cpp</code></td><td>開機時把晶片接成 <code>/dev/mmcsd0</code></td></tr>
+<tr><td><a href="#s2">7.2</a></td><td><code>scripts/build.sh、check_pins.py</code></td><td>編出三種時脈，並從韌體讀出實際時脈</td></tr>
+<tr><td><a href="#s3">7.3</a></td><td><code>…/init/rc.board_defaults</code></td><td>掛載失敗時自動改用記憶體</td></tr>
+<tr><td><a href="#s3">7.3</a></td><td><code>scripts/check_startup.py、docs/startup.csv</code></td><td>規格可以寫「在什麼條件下才設」</td></tr>
+<tr><td>—</td><td><code>…/default.px4board</code></td><td>編進飛行紀錄（logger）和儲存測速（sd_bench、sd_stress）</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">儲存晶片是「有更好，沒有也能開機」：參數存在晶片內部，任務資料會自動改放記憶體，只有飛行紀錄會少。</b></p>
+<p>這一章只做到<b>編譯過、核對過</b>。能不能真的讀寫，只有 Step 12 能回答。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>SD NAND</b></td><td>長得像一般晶片、焊在板子上，但講的是 SD 卡的語言</td><td>所以 PX4 可以把它當成 SD 卡用</td></tr>
+<tr><td><b>SPI 模式</b></td><td>SD 卡有兩種接法。常見的是 SDMMC，快；另一種是 SPI，慢但線少</td><td>這塊板子接的是 SPI</td></tr>
+<tr><td><b>掛載（mount）</b></td><td>把儲存裝置接到某個資料夾，之後才能存取檔案</td><td>PX4 掛在 <code>/fs/microsd</code></td></tr>
+<tr><td><b>ULog</b></td><td>PX4 的飛行紀錄檔，副檔名 <code>.ulg</code></td><td>查問題全靠它</td></tr>
+<tr><td><b>任務資料</b></td><td>航點、電子圍欄。PX4 裡管這件事的程式叫 dataman</td><td>平常也存在儲存晶片上</td></tr>
+</table></div>
+
+<h2 id="s1">7.1 init.c 怎麼把晶片接成 SD 卡</h2>
+<h3>先看：開機時會發生什麼事</h3>
+<figure class="fig"><svg viewBox="0 0 900 330" role="img" aria-label="開機時儲存晶片的流程與失敗時的退路">
+<defs><marker id="g1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--mut)"/></marker></defs>
+<rect x="20" y="30" width="190" height="80" rx="8" class="s-box" style="stroke:var(--board)"/><text class="s-lbl" x="115" y="62" text-anchor="middle" font-weight="700">init.c</text><text class="s-sm" x="115" y="88" text-anchor="middle">登記 /dev/mmcsd0</text>
+<rect x="260" y="30" width="190" height="80" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="355" y="62" text-anchor="middle" font-weight="700">rcS 試著掛載</text><text class="s-sm" x="355" y="88" text-anchor="middle">PX4 的開機腳本</text>
+<rect x="650" y="30" width="230" height="80" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="765" y="62" text-anchor="middle" font-weight="700">正常開機</text><text class="s-sm" x="765" y="88" text-anchor="middle">有飛行紀錄</text>
+<rect x="260" y="200" width="190" height="80" rx="8" class="s-box" style="stroke:var(--hw)"/><text class="s-lbl" x="355" y="232" text-anchor="middle" font-weight="700">自動格式化</text><text class="s-sm" x="355" y="258" text-anchor="middle">晶片裡的檔案會消失</text>
+<rect x="650" y="200" width="230" height="80" rx="8" class="s-box" style="stroke:var(--board)"/><text class="s-lbl" x="765" y="232" text-anchor="middle" font-weight="700">改用記憶體，照樣開機</text><text class="s-sm" x="765" y="258" text-anchor="middle">沒有飛行紀錄</text>
+<g stroke="var(--mut)" stroke-width="2"><line x1="212" y1="70" x2="254" y2="70" marker-end="url(#g1)"/><line x1="452" y1="70" x2="644" y2="70" marker-end="url(#g1)"/><line x1="355" y1="112" x2="355" y2="194" marker-end="url(#g1)"/><line x1="452" y1="240" x2="644" y2="240" marker-end="url(#g1)"/><line x1="452" y1="205" x2="644" y2="108" marker-end="url(#g1)"/></g>
+<text class="s-sm" x="548" y="56" text-anchor="middle">掛上了</text><text class="s-sm" x="365" y="158">掛不上</text><text class="s-sm" x="548" y="262" text-anchor="middle">還是不行</text><text class="s-sm" x="590" y="172">格式化後掛上了</text>
+</svg><figcaption>圖 7.1 — 三條路都會走到開機完成，差別只有紀錄和舊檔案。</figcaption></figure>
+@@L boards/aeroeggtech/h743-air-pro/src/init.c 138 146 141,143 晶片沒有回應，這裡一樣會繼續往下走@@
+<div class="note"><h3>第一次刷之前要知道</h3>
+<p>圖裡的「自動格式化」是 PX4 官方腳本的行為，不是我們加的。掛不上就會格式化，所以晶片裡如果有要留的 ArduPilot 紀錄，要先複製出來。</p></div>
+
+<h2 id="s2">7.2 build.sh 怎麼準備三種時脈</h2>
+<p>時脈越快，存得越快，也越容易讀錯。不知道這顆晶片在這塊板子上能跑多快，所以準備三個版本，實測時從快的試到慢的。</p>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；每個約 2 分鐘，只挑需要的）</figcaption><pre>scripts/verify.sh 7                          # 上限 10 MHz
+SD_CLOCK_HZ=5000000 scripts/verify.sh 7      # 上限 5 MHz
+SD_CLOCK_HZ=2500000 scripts/verify.sh 7      # 上限 2.5 MHz</pre></figure>
+@@O step07/clocks.txt 三個版本各自從韌體裡讀出來的時脈@@
+<p><b>原本以為</b>設 10 MHz 就會跑 10 MHz。SPI 的時脈是把 96 MHz 除以 2、4、8、16……得到的，超過上限的不能用，所以實際是 <b class="ok">6 MHz</b>。三個版本實際是 6、3、1.5 MHz。</p>
+<p>檢查工具怎麼知道？上限從機器碼裡「超過就改用上限」的那段讀，來源時脈從 SPI 的資料表讀，再照驅動的規則算。</p>
+
+<h2 id="s3">7.3 rc.board_defaults 怎麼在失敗時自動退回</h2>
+<h3>先看：腳本多了一個條件</h3>
+@@L boards/aeroeggtech/h743-air-pro/init/rc.board_defaults 6 12 8-11 只有掛載失敗時才會設@@
+<p>如果不這樣做，任務資料的程式找不到檔案就會啟動失敗，連帶上傳航點也不能用。</p>
+<p>上一次的核對工具看到 <code>if</code> 就說不符，因為「不一定會執行」。這一步讓規格表多兩欄：<code>when</code> 寫條件，<code>until</code> 寫這條規格到第幾步為止。條件也要一字不差才算符合。</p>
+<table>
+<tr><th>什麼東西</th><th>晶片正常</th><th>晶片不動</th></tr>
+<tr><td>參數（校正值、調參）</td><td>晶片內部 flash</td><td class="ok">一樣，不受影響</td></tr>
+<tr><td>任務、圍欄</td><td>儲存晶片</td><td>記憶體，重開機就消失</td></tr>
+<tr><td>飛行紀錄</td><td>儲存晶片</td><td class="no">不會存</td></tr>
+</table>
+<p>晶片一直不能用的話，還可以把參數 <code>SDLOG_BACKEND</code> 設成 2，紀錄改成經由 USB 或數傳送到電腦。數傳通常不夠快，只適合桌上測試。</p>
+
+<h2 id="s4">7.4 常見錯誤</h2>
+<div class="err">
+<div><h3>以為設 10 MHz 就是 10 MHz</h3><p>後果：拿 6 MHz 的測速結果去和規格書比，以為晶片壞了。</p><p>正解：看檢查結果的「實際」那個數字。</p></div>
+<div><h3>寫 -F 的格式化指令，用在有資料的晶片</h3><p>後果：舊紀錄全部消失。</p><p>正解：先把檔案複製到電腦。</p></div>
+<div><h3>改完 defconfig 沒有重新編譯</h3><p>後果：燒進去的還是舊時脈。</p><p>正解：用 <code>verify.sh</code>，它會核對韌體裡的上限和你要的是不是同一個。</p></div>
+<div><h3>正在跑 build.sh 時改它</h3><p>後果：最後印出 <code>n: command not found</code>。bash 是邊跑邊讀檔的。這一步真的踩到了。</p><p>正解：等跑完再改。</p></div>
+</div>
+
+<h2 id="s5">7.5 小結與下一步</h2>
+<p>儲存晶片接上了，三種時脈都編得出來、讀得出差別。它不動的時候，開機腳本會自動改用記憶體。</p>
+<p>這一章的限制：<b class="no">沒有上過實機</b>。這條匯流排也沒有用 DMA，寫紀錄時 CPU 要自己一個一個位元組搬，會不會拖慢飛控，也要到 Step 12 才量得到。</p>
+<p>下一章接上對外的插座：遙控、GPS、數傳、CAN、圖傳。</p>
+<details><summary>儲存晶片壞了，已經校正好的羅盤和加速度計會不見嗎？</summary><p>不會。參數存在 MCU 內部 flash 的最後 128 KB，和這顆晶片無關。</p></details>
+<details><summary>上限設 12 MHz 會怎樣？</summary><p>96 除以 8 剛好是 12，所以實際就是 12 MHz，比 10 MHz 的版本快一倍。穩定之後可以試。</p></details>
+<details><summary>為什麼 SYS_DM_BACKEND 不乾脆一直放記憶體？</summary><p>因為重開機後任務會消失。有儲存的時候，留著比較好。</p></details>

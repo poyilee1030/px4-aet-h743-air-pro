@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Step 6：十路輸出和蜂鳴器</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>:root{color-scheme:dark;--bg:#121512;--panel:#1a1f1b;--line:#323a33;--ink:#e6e9e1;--mut:#9ea99d;
+--host:#86b9f5;--px4:#c6a8f7;--board:#7fd592;--hw:#e8bd5a;--bad:#ff8d7e;--good:#7fd592;--key:#f0d58a}
+*{box-sizing:border-box}html{scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main,nav.bar{max-width:67.5rem;margin:0 auto;padding:0 1.25rem}
+nav.bar{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem;padding-bottom:1rem;font-size:15px}
+nav.bar.top{border-bottom:1px solid var(--line)}nav.bar.bot{border-top:1px solid var(--line);margin-top:4rem}
+a{color:var(--host);text-underline-offset:3px}.off{color:var(--mut)}
+h1{font-size:2.5rem;line-height:1.2;margin:.6rem 0 1rem;letter-spacing:.01em}
+h2{font-size:1.65rem;line-height:1.3;margin:3.6rem 0 1rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:2.2rem 0 .6rem}
+.badge{display:inline-block;background:var(--board);color:#0d140e;font-weight:700;border-radius:4px;padding:.05rem .6rem;margin-top:2.2rem}
+.lead{font-size:1.12rem}b.ok{color:var(--good)}b.no{color:var(--bad)}b.key{color:var(--key)}
+code,pre,.s-mono,.s-key{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-variant-ligatures:none}
+code{font-size:.88em;background:#232a24;border-radius:4px;padding:.08em .34em}
+table{border-collapse:collapse;width:100%;margin:1.1rem 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}td.new::after{content:"新增";color:var(--board);font-size:12.5px;margin-left:.5em}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;font-size:15px;color:var(--mut);margin:1rem 0}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.45em}
+.c-host{background:var(--host)}.c-px4{background:var(--px4)}.c-board{background:var(--board)}.c-hw{background:var(--hw)}
+.card,.note{background:var(--panel);border-radius:8px;padding:1rem 1.25rem;margin:1.3rem 0}
+.card h3,.note h3{margin-top:.2rem}.note.warn{outline:1px solid var(--bad)}
+.src,.cmd,.out{margin:1.2rem 0;border-radius:8px;overflow:hidden;background:#0c0f0c}
+.src figcaption,.cmd figcaption,.out figcaption{font-size:14px;padding:.4rem .9rem;color:var(--mut);background:var(--panel)}
+.cmd{border-left:4px solid var(--host)}.cmd figcaption{color:var(--host)}
+pre{margin:0;padding:.8rem .9rem;font-size:14px;line-height:1.6;overflow-x:auto}
+.src pre span.l{display:block;padding-left:3.6rem;position:relative}
+.src pre span.l::before{content:attr(data-n);position:absolute;left:0;width:2.8rem;text-align:right;color:#667066;user-select:none}
+.src pre span.hl{background:#24331f;box-shadow:inset 3px 0 var(--board)}.src pre em{font-style:normal;color:#93a58f}
+.out b.n,ol.n li::marker{color:var(--key)}
+figure.fig{margin:1.6rem 0;background:var(--panel);border-radius:8px;padding:1rem}
+figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:var(--mut);font-size:15px;margin-top:.6rem}
+.s-box{fill:#20271f;stroke:var(--line)}.s-lbl{font-size:13px;fill:var(--ink)}.s-sm{font-size:11.5px;fill:var(--mut)}
+.s-mono{font-size:11.5px;fill:var(--ink)}.s-key{font-size:12.5px;fill:var(--key)}
+.err{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.err>div{background:var(--panel);border-radius:8px;padding:.9rem 1.1rem}
+.err h3{margin:.1rem 0 .4rem;color:var(--bad)}.err p{margin:.35rem 0}
+details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
+</style></head>
+<body>
+<nav class="bar top"><a href="step05.html">← Step 5：陀螺儀、氣壓計、電池</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 6</span>
+<h1>十路輸出，以及它們什麼時候必須安靜</h1>
+<p class="lead">這一章把外殼上的 M1 到 M10 接上 PX4，再接上蜂鳴器。輸出接錯順序，起飛就翻；輸出在不該動的時候動，更危險。所以這一章一半在講「怎麼輸出」，一半在講「怎麼確定它安靜」。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s1">6.1</a></td><td class="new"><code>…/src/timer_config.cpp</code></td><td>第幾路輸出由哪個計時器產生</td></tr>
+<tr><td><a href="#s2">6.2</a></td><td><code>…/src/init.c</code></td><td>開機和重開機時先把輸出拉低</td></tr>
+<tr><td><a href="#s3">6.3</a></td><td><code>…/src/board_config.h</code></td><td>幾路輸出、幾個計時器、蜂鳴器用誰</td></tr>
+<tr><td><a href="#s4">6.4</a></td><td><code>scripts/fwpins.py、check_pins.py</code></td><td>核對輸出編號、計時器衝突、有沒有先拉低</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">同一個計時器的輸出綁在一起：1–3、4–6、7–10 三組，同一組只能用同一種協定。</b>接四軸的馬達時，這決定了你能不能混用。</p>
+<p>這一章只做到<b>編譯過、核對過</b>。馬達到底會不會轉、轉哪一顆，要等 Step 11 拆掉螺旋槳再測。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>電調（ESC）</b></td><td>接在飛控和馬達中間，照飛控的訊號供電給馬達</td><td>M1 到 M10 接的就是它</td></tr>
+<tr><td><b>PWM、DShot</b></td><td>飛控告訴電調「油門多大」的兩種訊號。PWM 用脈衝長短，DShot 用數位編碼</td><td>兩種都編進韌體，之後用參數選</td></tr>
+<tr><td><b>計時器、通道</b></td><td>晶片裡產生精準脈衝的電路，叫 TIM1、TIM2…。每個有最多 4 個通道，一個通道接一支腳</td><td>10 路輸出要用 3 個計時器</td></tr>
+<tr><td><b>解鎖（arm）</b></td><td>允許馬達轉動的狀態</td><td>解鎖之前，輸出必須保持安靜</td></tr>
+</table></div>
+
+<h2 id="s1">6.1 timer_config.cpp 怎麼決定第幾路輸出接哪支腳</h2>
+<h3>先看結果：核對工具讀到的韌體</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 6</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 計時器那一行列出每個計時器給誰用</figcaption><pre>$ scripts/verify.sh 6
+[13:10:26] 開始 aeroeggtech_h743-air-pro_bootloader
+[13:11:24] 完成 aeroeggtech_h743-air-pro_bootloader（58 秒）
+     39616  e4476738c707177e  aeroeggtech_h743-air-pro_bootloader.bin
+     51951  cf933eb931e06089  aeroeggtech_h743-air-pro_bootloader.px4
+[13:11:28] 開始 aeroeggtech_h743-air-pro_default
+[13:13:32] 完成 aeroeggtech_h743-air-pro_default（124 秒）
+    856636  b71162ea6805df3b  aeroeggtech_h743-air-pro_default.bin
+    839179  d5dc8e5776ad91e9  aeroeggtech_h743-air-pro_default.px4
+[13:13:33] 核對 bootloader 的腳位
+規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 全部符合
+[13:13:33] 核對韌體的腳位
+規格要求 30 支腳，韌體動到 30 支，DMA 通道 6+4
+計時器: TIM2 蜂鳴器、TIM3 HRT、TIM4 輸出、TIM5 輸出、TIM8 輸出
+結果: 全部符合
+[13:13:36] 核對韌體的開機腳本
+規格要求 10 項，腳本 2 個
+結果: 全部符合
+[13:13:36] 核對大小與位址
+bootloader 0x08000000 到 0x08009abf     39,616 bytes，用掉 30.2%
+韌體         0x08020000 到 0x080f123b    856,636 bytes，用掉 46.7%
+參數區      0x081e0000 之後沒有寫入任何東西
+[13:13:36] 第 6 步的檢查全部通過</pre></figure>
+
+<figure class="fig"><svg viewBox="0 0 900 330" role="img" aria-label="三個計時器分給十路輸出">
+<text class="s-lbl" x="110" y="28" text-anchor="middle" font-weight="700">計時器</text>
+<text class="s-lbl" x="560" y="28" text-anchor="middle" font-weight="700">外殼上的輸出編號</text>
+<rect x="20" y="45" width="180" height="60" rx="8" class="s-box" style="stroke:var(--board)"/>
+<text class="s-lbl" x="110" y="72" text-anchor="middle" font-weight="700">TIM8</text><text class="s-sm" x="110" y="93" text-anchor="middle">第一組</text>
+<rect x="20" y="120" width="180" height="60" rx="8" class="s-box" style="stroke:var(--board)"/>
+<text class="s-lbl" x="110" y="147" text-anchor="middle" font-weight="700">TIM4</text><text class="s-sm" x="110" y="168" text-anchor="middle">第二組</text>
+<rect x="20" y="195" width="180" height="60" rx="8" class="s-box" style="stroke:var(--board)"/>
+<text class="s-lbl" x="110" y="222" text-anchor="middle" font-weight="700">TIM5</text><text class="s-sm" x="110" y="243" text-anchor="middle">第三組</text>
+<g stroke="var(--mut)" stroke-width="2"><line x1="202" y1="75" x2="258" y2="75"/><line x1="202" y1="150" x2="258" y2="150"/><line x1="202" y1="225" x2="258" y2="225"/></g>
+<g class="s-box" style="stroke:var(--hw)"><rect x="260" y="45" width="140" height="60" rx="8"/><rect x="415" y="45" width="140" height="60" rx="8"/><rect x="570" y="45" width="140" height="60" rx="8"/><rect x="260" y="120" width="140" height="60" rx="8"/><rect x="415" y="120" width="140" height="60" rx="8"/><rect x="570" y="120" width="140" height="60" rx="8"/><rect x="260" y="195" width="140" height="60" rx="8"/><rect x="415" y="195" width="140" height="60" rx="8"/><rect x="570" y="195" width="140" height="60" rx="8"/><rect x="725" y="195" width="140" height="60" rx="8"/></g>
+<g class="s-lbl" text-anchor="middle" font-weight="700"><text x="330" y="72">M1</text><text x="485" y="72">M2</text><text x="640" y="72">M3</text><text x="330" y="147">M4</text><text x="485" y="147">M5</text><text x="640" y="147">M6</text><text x="330" y="222">M7</text><text x="485" y="222">M8</text><text x="640" y="222">M9</text><text x="795" y="222">M10</text></g>
+<g class="s-sm" text-anchor="middle"><text x="330" y="93">PC6</text><text x="485" y="93">PC7</text><text x="640" y="93">PC8</text><text x="330" y="168">PD12</text><text x="485" y="168">PD13</text><text x="640" y="168">PD14</text><text x="330" y="243">PA0</text><text x="485" y="243">PA1</text><text x="640" y="243">PA2</text><text x="795" y="243">PA3</text></g>
+<text class="s-sm" x="450" y="300" text-anchor="middle">同一列共用一個計時器：協定和更新率只能一起改</text>
+</svg><figcaption>圖 6.1 — 四軸接 M1 到 M4 時，會跨兩組。M4 要和 M1–M3 設成同一種協定。</figcaption></figure>
+
+<h3>程式只是把這張圖抄進去</h3>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/timer_config.cpp:45–62 — 陣列的順序就是輸出編號，強調的是每組的第一路</figcaption><pre><span class="l" data-n="45">constexpr io_timers_t io_timers[MAX_IO_TIMERS] = {</span><span class="l" data-n="46">	initIOTimer(Timer::Timer8, DMA{DMA::Index1}),</span><span class="l" data-n="47">	initIOTimer(Timer::Timer4, DMA{DMA::Index1}),</span><span class="l" data-n="48">	initIOTimer(Timer::Timer5, DMA{DMA::Index1}),</span><span class="l" data-n="49">};</span><span class="l" data-n="50"> </span><span class="l" data-n="51">constexpr timer_io_channels_t timer_io_channels[MAX_TIMER_IO_CHANNELS] = {</span><span class="l hl" data-n="52">	initIOTimerChannel(io_timers, {Timer::Timer8, Timer::Channel1}, {GPIO::PortC, GPIO::Pin6}),</span><span class="l" data-n="53">	initIOTimerChannel(io_timers, {Timer::Timer8, Timer::Channel2}, {GPIO::PortC, GPIO::Pin7}),</span><span class="l" data-n="54">	initIOTimerChannel(io_timers, {Timer::Timer8, Timer::Channel3}, {GPIO::PortC, GPIO::Pin8}),</span><span class="l hl" data-n="55">	initIOTimerChannel(io_timers, {Timer::Timer4, Timer::Channel1}, {GPIO::PortD, GPIO::Pin12}),</span><span class="l" data-n="56">	initIOTimerChannel(io_timers, {Timer::Timer4, Timer::Channel2}, {GPIO::PortD, GPIO::Pin13}),</span><span class="l" data-n="57">	initIOTimerChannel(io_timers, {Timer::Timer4, Timer::Channel3}, {GPIO::PortD, GPIO::Pin14}),</span><span class="l hl" data-n="58">	initIOTimerChannel(io_timers, {Timer::Timer5, Timer::Channel1}, {GPIO::PortA, GPIO::Pin0}),</span><span class="l" data-n="59">	initIOTimerChannel(io_timers, {Timer::Timer5, Timer::Channel2}, {GPIO::PortA, GPIO::Pin1}),</span><span class="l" data-n="60">	initIOTimerChannel(io_timers, {Timer::Timer5, Timer::Channel3}, {GPIO::PortA, GPIO::Pin2}),</span><span class="l" data-n="61">	initIOTimerChannel(io_timers, {Timer::Timer5, Timer::Channel4}, {GPIO::PortA, GPIO::Pin3}),</span><span class="l" data-n="62">};</span></pre></figure>
+<p>順序寫錯，編譯器不會有意見。核對工具拿規格表一路一路比：「輸出 4 應為 PD12 TIM4_CH1」。</p>
+
+<h2 id="s2">6.2 board_on_reset() 怎麼讓輸出先安靜</h2>
+<p>晶片剛通電時，腳是空的，沒有高也沒有低。電調看到亂跳的訊號，可能當成油門。所以韌體做的<b>第一件事</b>，是把十支腳都設成低電位：</p>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/init.c:74–90 — 開機時最先呼叫；重開機之前 PX4 會再呼叫一次</figcaption><pre><span class="l" data-n="74"><em>/* 把 10 路輸出都設成一般輸出、低電位，電調才不會收到像油門的訊號。</em></span><span class="l" data-n="75"><em> * 開機最早期呼叫一次（status 為負）；重開機之前 PX4 會再呼叫一次，這時多等 100 毫秒，讓電調看到訊號停了。 */</em></span><span class="l" data-n="76">__EXPORT void board_on_reset(int status)</span><span class="l" data-n="77">{</span><span class="l hl" data-n="78">	for (int i = 0; i &lt; DIRECT_PWM_OUTPUT_CHANNELS; ++i) {</span><span class="l" data-n="79">		px4_arch_configgpio(io_timer_channel_get_gpio_output(i));</span><span class="l" data-n="80">	}</span><span class="l" data-n="81"> </span><span class="l" data-n="82">	if (status &gt;= 0) {</span><span class="l" data-n="83">		up_mdelay(100);</span><span class="l" data-n="84">	}</span><span class="l" data-n="85">}</span><span class="l" data-n="86"> </span><span class="l" data-n="87">__EXPORT void stm32_boardinitialize(void)</span><span class="l" data-n="88">{</span><span class="l" data-n="89"><em>	/* 第一件事：馬達輸出拉低。 */</em></span><span class="l hl" data-n="90">	board_on_reset(-1);</span></pre></figure>
+<table>
+<tr><th>時間</th><th>輸出腳的狀態</th></tr>
+<tr><td>通電，bootloader 執行中</td><td><b class="no">沒有設定</b>（bootloader 不碰輸出腳）</td></tr>
+<tr><td>韌體開始執行</td><td class="ok">第一件事就拉低</td></tr>
+<tr><td>輸出驅動啟動，還沒解鎖</td><td>由 PX4 送「不要轉」的訊號</td></tr>
+<tr><td>下指令重開機</td><td class="ok">先拉低，等 100 毫秒，才真的重開</td></tr>
+</table>
+<p>第一列是已知的空檔。PX4 官方的板子也是這樣，電調通常自己有電阻把訊號線拉低。但這塊板子配你的電調會不會動一下，<b>只有實測知道</b>，所以第一次通電一定要拆掉螺旋槳。</p>
+<p>當機造成的重開機，也不會經過上面的第四列。</p>
+
+<h2 id="s3">6.3 board_config.h 怎麼分配計時器</h2>
+<h3>先看：誰用哪一個</h3>
+<table>
+<tr><th>計時器</th><th>給誰</th><th>為什麼是它</th></tr>
+<tr><td>TIM8、TIM4、TIM5</td><td>十路輸出</td><td>和 ArduPilot 的分法相同。PC6 到 PC8 也接得到 TIM3，但那個要留給下面的微秒計時</td></tr>
+<tr><td>TIM2</td><td>蜂鳴器</td><td>PA15 只接得到 TIM2</td></tr>
+<tr><td>TIM3</td><td>PX4 的微秒計時</td><td>這塊板子沒有用到它的腳</td></tr>
+<tr><td>TIM6</td><td>留給 CAN</td><td>PX4 預設用 TIM5，會和第 7–10 路撞在一起。Step 8 要改</td></tr>
+</table>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/board_config.h:71–78 — 幾路輸出、幾個計時器、蜂鳴器用誰</figcaption><pre><span class="l" data-n="71"><em>/* 馬達輸出。對應關係在 timer_config.cpp。 */</em></span><span class="l hl" data-n="72">#define DIRECT_PWM_OUTPUT_CHANNELS  10</span><span class="l hl" data-n="73">#define BOARD_NUM_IO_TIMERS         3  /* 用到幾個計時器。不寫的話，io_timers[] 的格子會不夠，編不過 */</span><span class="l" data-n="74">#define BOARD_HAS_ON_RESET          1  /* 重開機前先把輸出拉低，見 init.c 的 board_on_reset() */</span><span class="l" data-n="75"> </span><span class="l" data-n="76"><em>/* 蜂鳴器：PA15。平常當一般輸出、給低電位；要發聲時才交給 TIM2。 */</em></span><span class="l hl" data-n="77">#define TONE_ALARM_TIMER       2</span><span class="l hl" data-n="78">#define TONE_ALARM_CHANNEL     1</span></pre></figure>
+
+<h2 id="s4">6.4 check_pins.py 多查了什麼</h2>
+<h3>先看：原本的韌體少了這一段會怎樣</h3>
+<figure class="out"><figcaption>實跑輸出 — 拿 Step 5 的韌體，要求第 6 步的功能</figcaption><pre>$ python3 scripts/check_pins.py 第5步的韌體.elf --step 6; echo 結束碼 $?
+不符  PC6 輸出 1: 應為 AF3 TIM8_CH1，韌體是 沒有設定
+不符  PC7 輸出 2: 應為 AF3 TIM8_CH2，韌體是 沒有設定
+不符  PC8 輸出 3: 應為 AF3 TIM8_CH3，韌體是 沒有設定
+不符  PD12 輸出 4: 應為 AF2 TIM4_CH1，韌體是 沒有設定
+不符  PD13 輸出 5: 應為 AF2 TIM4_CH2，韌體是 沒有設定
+不符  PD14 輸出 6: 應為 AF2 TIM4_CH3，韌體是 沒有設定
+不符  PA0 輸出 7: 應為 AF2 TIM5_CH1，韌體是 沒有設定
+不符  PA1 輸出 8: 應為 AF2 TIM5_CH2，韌體是 沒有設定
+不符  PA2 輸出 9: 應為 AF2 TIM5_CH3，韌體是 沒有設定
+不符  PA3 輸出 10: 應為 AF2 TIM5_CH4，韌體是 沒有設定
+不符  PA15 蜂鳴器: 應為 AF1 TIM2_CH1，韌體是 沒有設定
+不符  輸出 1: 應為 PC6 TIM8_CH1，韌體是 沒有
+不符  輸出 2: 應為 PC7 TIM8_CH2，韌體是 沒有
+不符  輸出 3: 應為 PC8 TIM8_CH3，韌體是 沒有
+不符  輸出 4: 應為 PD12 TIM4_CH1，韌體是 沒有
+不符  輸出 5: 應為 PD13 TIM4_CH2，韌體是 沒有
+不符  輸出 6: 應為 PD14 TIM4_CH3，韌體是 沒有
+不符  輸出 7: 應為 PA0 TIM5_CH1，韌體是 沒有
+不符  輸出 8: 應為 PA1 TIM5_CH2，韌體是 沒有
+不符  輸出 9: 應為 PA2 TIM5_CH3，韌體是 沒有
+不符  輸出 10: 應為 PA3 TIM5_CH4，韌體是 沒有
+不符  PA15 蜂鳴器: 腳接到 TIM2，但蜂鳴器程式沒有用這個計時器
+不符  開機時沒有先把輸出拉低：stm32_boardinitialize 的第一個呼叫不是 board_on_reset
+不符  重開機之前沒有把輸出拉低：board_reset 沒有呼叫 board_on_reset
+不符  board_on_reset 只拉低 0 路，規格有 10 路
+規格要求 30 支腳，韌體動到 19 支，DMA 通道 0+4
+計時器: TIM3 HRT
+結果: 25 項不符
+結束碼 1</pre></figure>
+<table>
+<tr><th>新的檢查</th><th>怎麼查</th></tr>
+<tr><td>開機第一件事是拉低輸出</td><td>反組譯開機函式，第一個呼叫必須是 <code>board_on_reset</code></td></tr>
+<tr><td>重開機之前也拉低</td><td>重開機函式裡必須呼叫它</td></tr>
+<tr><td>十路都拉低，不是只有前幾路</td><td>迴圈跑幾次，要等於規格的路數</td></tr>
+<tr><td>蜂鳴器不響的時候是低電位</td><td>同一支腳可以交回一般輸出，但只准低</td></tr>
+</table>
+<p>這些檢查先拿 Kakute H7 的官方韌體試過，讀出來是「8 路、開機第一個呼叫」，和它的原始碼相同。</p>
+
+<h2 id="s5">6.5 常見錯誤</h2>
+<div class="err">
+<div><h3>too many initializers for 'const io_timers_t [2]'</h3><p>後果：編譯失敗。PX4 預設只留 2 個計時器的位置。</p><p>正解：在 <code>board_config.h</code> 定義 <code>BOARD_NUM_IO_TIMERS</code>。</p></div>
+<div><h3>M1–M3 用 DShot，M4 用 PWM</h3><p>後果：可以設定成功，因為兩組獨立。但四顆馬達反應不同。</p><p>正解：四軸的兩組要設成相同協定。</p></div>
+<div><h3>同一組想要兩種協定</h3><p>後果：M1 用 DShot、M2 接舵機用 PWM，做不到。</p><p>正解：舵機接到另一組。</p></div>
+<div><h3>只試一次就裝槳</h3><p>後果：順序或方向錯了，一解鎖就翻，可能傷人。</p><p>正解：拆槳，一路一路試。步驟在 Step 11。</p></div>
+</div>
+
+<h2 id="s6">6.6 小結與下一步</h2>
+<p>十路輸出的順序、計時器、開機時的狀態，都從韌體裡讀出來核對過。蜂鳴器用自己的計時器，沒有和誰衝突。</p>
+<p>這一章的限制：<b class="no">沒有上過實機</b>。訊號的波形、電調認不認得、雙向 DShot 能不能收到轉速，都還不知道。</p>
+<p>下一章接上板載的儲存晶片，這是整個移植風險最高的一步。</p>
+<details><summary>為什麼 M4 和 M1 不在同一組？</summary><p>板子的線路決定的。M4 的腳是 PD12，它只能由 TIM4 產生，而 M1 的 PC6 接到 TIM8。</p></details>
+<details><summary>把 timer_config.cpp 的第一行和第二行對調，會發生什麼事？</summary><p>編譯會過。核對工具會說輸出 1 應為 PC6、韌體是 PC7。沒有核對就裝機的話，馬達 1 和 2 會互換。</p></details>
+<details><summary>為什麼開機時「第一件事」這麼重要？</summary><p>前面每多做一件事，輸出腳就多一段時間沒有人管。</p></details>
+</main><nav class="bar bot"><a href="step05.html">← Step 5：陀螺儀、氣壓計、電池</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</body></html>
