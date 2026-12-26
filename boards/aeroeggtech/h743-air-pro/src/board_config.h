@@ -70,6 +70,7 @@
 
 /* 馬達輸出。對應關係在 timer_config.cpp。 */
 #define DIRECT_PWM_OUTPUT_CHANNELS  10
+#define BOARD_NUM_IO_TIMERS         3  /* 用到幾個計時器。不寫的話，io_timers[] 的格子會不夠，編不過 */
 #define BOARD_HAS_ON_RESET          1  /* 重開機前先把輸出拉低，見 init.c 的 board_on_reset() */
 
 /* 蜂鳴器：PA15。平常當一般輸出、給低電位；要發聲時才交給 TIM2。 */
