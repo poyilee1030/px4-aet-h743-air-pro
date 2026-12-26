@@ -55,8 +55,9 @@
 #define GPIO_nLED_BLUE     /* PE4 */ (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_SET|GPIO_PORTE|GPIO_PIN4)
 
 #define BOARD_HAS_CONTROL_STATUS_LEDS  1
-#define BOARD_OVERLOAD_LED             LED_RED
 #define BOARD_ARMED_STATE_LED          LED_BLUE
+/* 紅燈只留給開機錯誤（init.c）。故意不定義 BOARD_OVERLOAD_LED：定義了的話，
+ * commander 只要 CPU 沒有過載就會一直把紅燈關掉，開機錯誤的紅燈閃一下就看不到了。 */
 
 /* USB：這塊板子沒有把 USB 的 5V 接回 MCU，讀不到「線插上了沒」。
  * 一般板子在這裡定義 GPIO_OTGFS_VBUS；這裡故意不定義，改由 usb.c 固定回答「插著」。

@@ -14,6 +14,8 @@ boot="$OUT_DIR/${board}_bootloader/${board}_bootloader"
 app="$OUT_DIR/${board}_default/${board}_default"
 dest="$OUT_DIR/release-step$step"
 name="aet-h743-air-pro-step$step"
+# 燒錄說明寫死了檔名，也寫了這份韌體有哪些功能。說明還沒更新到這一步，就不該把它附上去。
+grep -qF "$name.hex" "$REPO_ROOT/docs/flash-win11.md" || die "docs/flash-win11.md 還沒寫到第 $step 步，先更新說明"
 rm -rf -- "$dest"
 
 "$REPO_ROOT/scripts/build.sh" "${board}_bootloader" "${board}_default"

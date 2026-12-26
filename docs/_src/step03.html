@@ -37,6 +37,7 @@
 <tr><td>完全沒有燈</td><td>bootloader 沒跑：時脈、燒錄位址，或燈的極性猜反了</td></tr>
 <tr><td>綠燈一直閃，藍燈不閃</td><td>bootloader 正常，韌體沒跑起來</td></tr>
 <tr><td>綠燈閃、藍燈快閃，電腦看不到 COM 埠</td><td>韌體在跑，問題在 USB</td></tr>
+<tr><td>紅燈亮著</td><td>韌體跑到一半，參數區或當機紀錄出錯，細節在 <code>dmesg</code></td></tr>
 <tr><td>都正常，但參數重開就忘</td><td>問題在 flash 的參數區</td></tr>
 </table>
 
@@ -45,7 +46,7 @@
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/package.sh 3</pre></figure>
 @@O step03/package.txt 3 是「做到第 3 步」，核對腳位時要用@@
 <p>這份輸出裡有兩個「全部符合」和一張位址表。任何一項不對，它就停下來，也不會留下可以燒的檔案。</p>
-@@L scripts/package.sh 21 34 22,24,29,33 先核對，全部通過才產生檔案@@
+@@L scripts/package.sh 23 36 24,26,31,35 先核對，全部通過才產生檔案@@
 
 <h2 id="s3">3.3 Air Pro 的板級設定由哪些檔案組成</h2>
 <h3>先看一眼</h3>
@@ -97,7 +98,7 @@
 <rect x="390" y="40" width="210" height="96" rx="8" class="s-box" style="stroke:var(--board)"/>
 <text class="s-lbl" x="495" y="66" text-anchor="middle" font-weight="700">init.c</text>
 <text class="s-sm" x="495" y="90" text-anchor="middle">計時器、燈、參數區</text>
-<text class="s-sm" x="495" y="112" text-anchor="middle">出錯會先亮紅燈</text>
+<text class="s-sm" x="495" y="112" text-anchor="middle">出錯就亮紅燈</text>
 <rect x="640" y="40" width="240" height="96" rx="8" class="s-box" style="stroke:var(--px4)"/>
 <text class="s-lbl" x="760" y="66" text-anchor="middle" font-weight="700">開機腳本 rcS</text>
 <text class="s-sm" x="760" y="90" text-anchor="middle">載入參數，啟動各模組</text>
@@ -142,8 +143,8 @@
 <h2 id="s7">3.7 在 Win11 上備份、燒錄、還原</h2>
 <p>完整步驟在 <a href="flash-win11.md">docs/flash-win11.md</a>。順序是固定的：</p>
 <ol>
-<li><b>備份兩次。</b>兩次讀出來要一模一樣，才算備份成功。讀不出來就停。</li>
-<li><b>全部清空，燒 .hex。</b></li>
+<li><b>備份，整個過程只做一次。</b>讀兩遍，要一模一樣，才算備份成功。讀不出來就停。</li>
+<li><b>核對檔案的指紋，再清空、燒 .hex。</b>清空之後才發現檔案壞掉，板子就暫時沒有韌體可用。</li>
 <li><b>看燈、連 QGroundControl、測參數。</b></li>
 <li><b>還原 ArduPilot，再刷回 PX4。</b>退得回去這件事，要在還沒有依賴它的時候先證明。</li>
 </ol>
@@ -156,6 +157,7 @@
 <div><h3>'…' is not a member of 'px4::params'</h3><p>後果：編譯失敗。</p><p>正解：某個模組用到別的模組定義的參數。找出參數在哪定義，把那個模組也加進 <code>default.px4board</code>。</p></div>
 <div><h3>改了 defconfig，結果沒變</h3><p>後果：連結到舊的 <code>.o</code>。</p><p>正解：用 <code>scripts/build.sh</code> 編，它每次都清掉。</p></div>
 <div><h3>在 board.h 改了名稱，設定卻沒生效</h3><p>後果：沒有錯誤，悄悄用預設值。例如 ADC 時脈要寫 <code>STM32_RCC_D3CCIPR_ADCSRC</code>，寫成 <code>ADCSEL</code> 就會被忽略。</p><p>正解：到 NuttX 的程式裡搜尋，確認真的有人讀這個名稱。</p></div>
+<div><h3>燒錄失敗，從頭再做一次，包括備份</h3><p>後果：晶片已經清空，新的「備份」是空的，還蓋掉原本那份。兩次讀出來仍然一樣，看起來像成功。</p><p>正解：備份只做一次，做完設成唯讀。之後重來都跳過它。</p></div>
 <div><h3>備份讀不出來，就去解除讀取保護</h3><p>後果：解除保護會清空整顆晶片，原廠韌體拿不回來。</p><p>正解：停下來，先問。</p></div>
 </div>
 
