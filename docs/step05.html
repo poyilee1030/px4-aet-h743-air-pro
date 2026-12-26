@@ -86,11 +86,11 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 
 <h2 id="s2">5.2 rotation.py 怎麼把 ArduPilot 的方向換成 PX4 的</h2>
 <h3>先跑一次</h3>
-<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 <a href="step01.html#s2">setup.sh</a>）</figcaption><pre>python3 scripts/rotation.py YAW_90
-python3 scripts/rotation.py ROLL_180_YAW_90</pre></figure>
-<figure class="out"><figcaption>實跑輸出 — 第一行是 Air Pro 兩顆 IMU 的方向</figcaption><pre>$ python3 scripts/rotation.py YAW_90
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 <a href="step01.html#s2">setup.sh</a>）</figcaption><pre>python3 scripts/rotation.py icm45686 YAW_90
+python3 scripts/rotation.py icm45686 ROLL_180_YAW_90</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 第一行是 Air Pro 兩顆 IMU 的方向</figcaption><pre>$ python3 scripts/rotation.py icm45686 YAW_90
 -R 10  （ROTATION_ROLL_180_YAW_90）
-$ python3 scripts/rotation.py ROLL_180_YAW_90
+$ python3 scripts/rotation.py icm45686 ROLL_180_YAW_90
 -R 2  （ROTATION_YAW_90）</pre></figure>
 <p>ArduPilot 給 Air Pro 的定義，兩顆 IMU 都寫 <code>YAW_90</code>。PX4 也有一個 <code>YAW_90</code>，編號是 2，但正確答案是 <b class="ok">10</b>。</p>
 
@@ -125,7 +125,7 @@ $ python3 scripts/rotation.py ROLL_180_YAW_90
 
 <h2 id="s3">5.3 check_startup.py 怎麼核對開機時會做什麼</h2>
 <h3>先跑一次：拿還沒做的韌體，它應該是紅的</h3>
-<figure class="out"><figcaption>實跑輸出 — 用上一章的最小韌體，要求第 5 步的功能</figcaption><pre>$ python3 scripts/check_startup.py 第3步的韌體.elf --step 5; echo 結束碼 $?
+<figure class="out"><figcaption>實跑輸出 — 用第 3 章的最小韌體，要求第 5 步的功能</figcaption><pre>$ python3 scripts/check_startup.py 第3步的韌體.elf --step 5; echo 結束碼 $?
 不符  board_adc: 應為「start」，韌體是「沒有執行」
 不符  icm45686: 應為「-s -b 1 -R 10 start」，韌體是「沒有執行」
 不符  bmi270: 應為「-s -b 4 -R 10 start」，韌體是「沒有執行」
@@ -134,43 +134,45 @@ $ python3 scripts/rotation.py ROLL_180_YAW_90
 不符  BAT1_V_DIV: 韌體裡沒有這個參數，設了也沒有用
 不符  BAT1_A_PER_V: 應設成 40.0，腳本裡沒有
 不符  BAT1_A_PER_V: 韌體裡沒有這個參數，設了也沒有用
+不符  BAT2_SOURCE: 應設成 0，腳本裡沒有
 不符  BAT2_V_DIV: 應設成 11.0，腳本裡沒有
 不符  BAT2_V_DIV: 韌體裡沒有這個參數，設了也沒有用
 不符  BAT2_A_PER_V: 應設成 40.0，腳本裡沒有
 不符  BAT2_A_PER_V: 韌體裡沒有這個參數，設了也沒有用
+不符  rc.board_defaults: 多設了 CBRK_SUPPLY_CHK=894281，規格表沒有
 規格要求 10 項，腳本 1 個
-結果: 12 項不符
+結果: 14 項不符
 結束碼 1</pre></figure>
 <p>寫好設定、重新編譯之後，再跑一次。這次用 <code>verify.sh</code>，它會編譯並跑完所有檢查：</p>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 5</pre></figure>
 <figure class="out"><figcaption>實跑輸出 — 腳位、開機腳本、大小與位址，三種檢查都要過</figcaption><pre>$ scripts/verify.sh 5
-[12:55:57] 開始 aeroeggtech_h743-air-pro_bootloader
-[12:56:31] 完成 aeroeggtech_h743-air-pro_bootloader（34 秒）
+[13:04:30] 開始 aeroeggtech_h743-air-pro_bootloader
+[13:05:20] 完成 aeroeggtech_h743-air-pro_bootloader（50 秒）
      39608  e30c275068d50441  aeroeggtech_h743-air-pro_bootloader.bin
-     51943  d645390a093879c2  aeroeggtech_h743-air-pro_bootloader.px4
-[12:56:31] 開始 aeroeggtech_h743-air-pro_default
-[12:58:25] 完成 aeroeggtech_h743-air-pro_default（114 秒）
-    764644  ead14403eacbd742  aeroeggtech_h743-air-pro_default.bin
-    749503  835f4d1d137c152a  aeroeggtech_h743-air-pro_default.px4
-[12:58:25] 核對 bootloader 的腳位
+     51943  11393d7a21002433  aeroeggtech_h743-air-pro_bootloader.px4
+[13:05:20] 開始 aeroeggtech_h743-air-pro_default
+[13:08:02] 完成 aeroeggtech_h743-air-pro_default（162 秒）
+    764676  54e162c453c55080  aeroeggtech_h743-air-pro_default.bin
+    749507  c62cb6127eeb2a99  aeroeggtech_h743-air-pro_default.px4
+[13:08:02] 核對 bootloader 的腳位
 規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
 計時器: 沒有用到
 結果: 全部符合
-[12:58:26] 核對韌體的腳位
+[13:08:03] 核對韌體的腳位
 規格要求 19 支腳，韌體動到 19 支，DMA 通道 0+4
 計時器: TIM3 HRT
 結果: 全部符合
-[12:58:29] 核對韌體的開機腳本
+[13:08:05] 核對韌體的開機腳本
 規格要求 10 項，腳本 2 個
 結果: 全部符合
-[12:58:29] 核對大小與位址
+[13:08:05] 核對大小與位址
 bootloader 0x08000000 到 0x08009ab7     39,608 bytes，用掉 30.2%
-韌體         0x08020000 到 0x080daae3    764,644 bytes，用掉 41.7%
+韌體         0x08020000 到 0x080dab03    764,676 bytes，用掉 41.7%
 參數區      0x081e0000 之後沒有寫入任何東西
-[12:58:30] 第 5 步的檢查全部通過</pre></figure>
+[13:08:06] 第 5 步的檢查全部通過</pre></figure>
 
 <h3>規格表長什麼樣</h3>
-<figure class="src" data-rev="worktree"><figcaption>docs/startup.csv:1–11 — IMU 只寫 ArduPilot 的方向，編號由程式換算</figcaption><pre><span class="l" data-n="1">step,script,name,expect,source,note</span><span class="l" data-n="2">3,defaults,CBRK_SUPPLY_CHK,894281,板子沒有把 5V 狀態接回 MCU,關掉解鎖前的供電檢查</span><span class="l" data-n="3">3,defaults,SYS_DM_BACKEND,1,Step 3 還沒有儲存,Step 7 啟用儲存後拿掉</span><span class="l" data-n="4">5,sensors,board_adc,start,PX4,電池電壓電流由它讀</span><span class="l hl" data-n="5">5,sensors,icm45686,spi=1 ap=YAW_90,PR35612,IMU1</span><span class="l hl" data-n="6">5,sensors,bmi270,spi=4 ap=YAW_90,PR35612,IMU2</span><span class="l hl" data-n="7">5,sensors,spa06,i2c=2:0x76,PR35612+Air,氣壓計</span><span class="l" data-n="8">5,defaults,BAT1_V_DIV,11.0,PR35612,分壓比；要用電表校正</span><span class="l" data-n="9">5,defaults,BAT1_A_PER_V,40.0,PR35612,要用電流表校正</span><span class="l" data-n="10">5,defaults,BAT2_V_DIV,11.0,PR35612,分壓比；要用電表校正</span><span class="l" data-n="11">5,defaults,BAT2_A_PER_V,40.0,推論,PR35612 沒有寫第二組的電流比例，先用和第一組相同的值</span></pre></figure>
+<figure class="src" data-rev="worktree"><figcaption>docs/startup.csv:1–11 — IMU 只寫 ArduPilot 的方向，編號由程式換算</figcaption><pre><span class="l" data-n="1">step,script,name,expect,source,note</span><span class="l" data-n="2">3,defaults,SYS_DM_BACKEND,1,Step 3 還沒有儲存,Step 7 啟用儲存後拿掉</span><span class="l" data-n="3">5,sensors,board_adc,start,PX4,電池電壓電流由它讀</span><span class="l hl" data-n="4">5,sensors,icm45686,spi=1 ap=YAW_90,PR35612,IMU1</span><span class="l hl" data-n="5">5,sensors,bmi270,spi=4 ap=YAW_90,PR35612,IMU2</span><span class="l hl" data-n="6">5,sensors,spa06,i2c=2:0x76,PR35612+Air,氣壓計</span><span class="l" data-n="7">5,defaults,BAT1_V_DIV,11.0,PR35612,分壓比；要用電表校正</span><span class="l" data-n="8">5,defaults,BAT1_A_PER_V,40.0,PR35612,要用電流表校正</span><span class="l" data-n="9">5,defaults,BAT2_SOURCE,0,PX4,第二組電池預設是停用的</span><span class="l" data-n="10">5,defaults,BAT2_V_DIV,11.0,PR35612,分壓比；要用電表校正</span><span class="l" data-n="11">5,defaults,BAT2_A_PER_V,40.0,推論,PR35612 沒有寫第二組的電流比例，先用和第一組相同的值</span></pre></figure>
 
 <h3>腳本藏在韌體的哪裡</h3>
 <p>PX4 把開機腳本壓縮後塞進韌體，格式叫 CROMFS。<code>fwromfs.py</code> 照格式解開。看韌體裡的那一份，才會發現「檔案忘了放進去」這種錯。</p>
@@ -211,6 +213,10 @@ spa06 -I -b 2 -a 0x76 start</pre></figure>
 <tr><td>第一組電流 40 A/V</td><td>ArduPilot 的定義</td><td>要用電流表校正</td></tr>
 <tr><td>第二組電流 40 A/V</td><td>沒有資料，先填和第一組相同</td><td><b class="no">猜的</b></td></tr>
 </table>
+<h3>低電壓保護差點被關掉</h3>
+<p>PX4 解鎖前會檢查 5V 電源，這塊板子量不到 5V。很多官方板子的做法是設一個參數 <code>CBRK_SUPPLY_CHK</code> 把檢查關掉，第 3 章也照做了。但讀 v1.18.0 的程式才發現，<b class="no">那個參數會連電池檢查一起關掉</b>，包括低電壓警告和自動返航、降落。</p>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/board_config.h:103–106 — 改成固定回答「USB 插著」，只略過 5V 檢查</figcaption><pre><span class="l" data-n="103"><em>/* PX4 解鎖前會檢查 5V 電源。這塊板子沒有把 5V 接回 MCU，量不到。</em></span><span class="l" data-n="104"><em> * 很多板子用 CBRK_SUPPLY_CHK 關掉檢查，但 v1.18 的那個開關會連「低電壓警告和保護」一起關掉。</em></span><span class="l" data-n="105"><em> * 所以改成固定回答「USB 插著」：PX4 只略過 5V 的電壓檢查，電池檢查照常。和 usb.c 的回答一致。 */</em></span><span class="l hl" data-n="106">#define BOARD_ADC_USB_CONNECTED        (true)</span></pre></figure>
+<p>第二組電池也有一個陷阱：PX4 預設把它停用，不設 <code>BAT2_SOURCE</code> 的話，讀到了也不會回報。</p>
 <p>板子不會回報「這組電池有沒有接」。設定成換算後低於 5.6 V 就當作沒接，免得只插 USB 時出現一顆電壓很低的假電池。</p>
 
 <h2 id="s6">5.6 常見錯誤</h2>
