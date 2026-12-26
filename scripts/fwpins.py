@@ -262,13 +262,21 @@ def extract(elf_path):
     # 已經由上面的資料表涵蓋的函式：它們的參數來自變數，追不到常數是正常的。
     covered = re.compile(r'up_setup|up_shutdown|up_attach|stm32_i2c|stm32_spi\dselect|io_timer|led_init|phy_set_led|spi_|'
                          r'px4_gpio_init|board_on_reset|dshot|up_set_|up_rs485|board_control_spi|stm32_spiinitialize')
+    t['tone_ch'] = None  # 蜂鳴器程式打開的是計時器的第幾個通道
     t['low'] = {'count': 0, 'by': []}  # 「輸出拉低」做幾支腳、誰會呼叫它
     t['adc_mask'] = None  # board_adc 真的會去讀的類比通道，一個位元代表一個通道
     for name, body in functions(elf_path):
         calls, consts, touched = trace(body, elf)
-        if name == 'board_on_reset' and any(c == 'io_timer_channel_get_gpio_output' for _, c, _ in calls):
-            t['low']['count'] = max([int(m.group(1)) for _, op, a in body if op.startswith('cmp')
-                                     for m in [re.search(r'#(\d+)$', a)] if m], default=0)
+        if name.startswith('ToneAlarmInterface::'):  # 開通道的寫法：讀 CCER（位移 32）、設一個位元、寫回去
+            text = '\n'.join(f'{op} {a.split("@")[0].strip()}' for _, op, a in body)
+            m = re.search(r'orr\S* (\w+), \w+, #(\d+)\nstr\S* \1, \[\w+, #32\]', text)
+            if m:
+                t['tone_ch'] = (int(m.group(2)).bit_length() - 1) // 4 + 1
+        if name == 'board_on_reset':
+            # 一定要是「問出這一路的腳，原封不動拿去設定，跑到第 N 路為止」。看到別的寫法就當成沒有拉低。
+            text = '\n'.join(f'{op} {a.split("@")[0].strip()}' for _, op, a in body)
+            m = re.search(r'bl \w+ <io_timer_channel_get_gpio_output>\nbl \w+ <stm32_configgpio>\ncmp \w+, #(\d+)\nbne', text)
+            t['low']['count'] = int(m.group(1)) if m else 0
         # 開機時要是第一件事，所以記下它是第幾個呼叫。
         t['low']['by'] += [[name, k] for k, (_, c, _) in enumerate(calls) if c == 'board_on_reset']
         for _, callee, reg in calls:
