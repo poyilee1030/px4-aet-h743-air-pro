@@ -35,14 +35,17 @@
 <rect x="20" y="30" width="190" height="80" rx="8" class="s-box" style="stroke:var(--board)"/><text class="s-lbl" x="115" y="62" text-anchor="middle" font-weight="700">init.c</text><text class="s-sm" x="115" y="88" text-anchor="middle">登記 /dev/mmcsd0</text>
 <rect x="260" y="30" width="190" height="80" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="355" y="62" text-anchor="middle" font-weight="700">rcS 試著掛載</text><text class="s-sm" x="355" y="88" text-anchor="middle">PX4 的開機腳本</text>
 <rect x="650" y="30" width="230" height="80" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="765" y="62" text-anchor="middle" font-weight="700">正常開機</text><text class="s-sm" x="765" y="88" text-anchor="middle">有飛行紀錄</text>
-<rect x="260" y="200" width="190" height="80" rx="8" class="s-box" style="stroke:var(--hw)"/><text class="s-lbl" x="355" y="232" text-anchor="middle" font-weight="700">自動格式化</text><text class="s-sm" x="355" y="258" text-anchor="middle">晶片裡的檔案會消失</text>
+<rect x="260" y="200" width="190" height="80" rx="8" class="s-box" style="stroke:var(--hw)"/><text class="s-lbl" x="355" y="232" text-anchor="middle" font-weight="700">PX4 試著格式化</text><text class="s-sm" x="355" y="258" text-anchor="middle">FAT32，這顆太小</text>
 <rect x="650" y="200" width="230" height="80" rx="8" class="s-box" style="stroke:var(--board)"/><text class="s-lbl" x="765" y="232" text-anchor="middle" font-weight="700">改用記憶體，照樣開機</text><text class="s-sm" x="765" y="258" text-anchor="middle">沒有飛行紀錄</text>
-<g stroke="var(--mut)" stroke-width="2"><line x1="212" y1="70" x2="254" y2="70" marker-end="url(#g1)"/><line x1="452" y1="70" x2="644" y2="70" marker-end="url(#g1)"/><line x1="355" y1="112" x2="355" y2="194" marker-end="url(#g1)"/><line x1="452" y1="240" x2="644" y2="240" marker-end="url(#g1)"/><line x1="452" y1="205" x2="644" y2="108" marker-end="url(#g1)"/></g>
-<text class="s-sm" x="548" y="56" text-anchor="middle">掛上了</text><text class="s-sm" x="365" y="158">掛不上</text><text class="s-sm" x="548" y="262" text-anchor="middle">還是不行</text><text class="s-sm" x="590" y="172">格式化後掛上了</text>
-</svg><figcaption>圖 7.1 — 三條路都會走到開機完成，差別只有紀錄和舊檔案。</figcaption></figure>
+<g stroke="var(--mut)" stroke-width="2"><line x1="212" y1="70" x2="254" y2="70" marker-end="url(#g1)"/><line x1="452" y1="70" x2="644" y2="70" marker-end="url(#g1)"/><line x1="355" y1="112" x2="355" y2="194" marker-end="url(#g1)"/><line x1="452" y1="240" x2="644" y2="240" marker-end="url(#g1)"/></g>
+<text class="s-sm" x="548" y="56" text-anchor="middle">掛上了</text><text class="s-sm" x="365" y="158">掛不上</text><text class="s-sm" x="548" y="226" text-anchor="middle">一定失敗</text>
+</svg><figcaption>圖 7.1 — 兩條路都會走到開機完成，差別是有沒有飛行紀錄。</figcaption></figure>
 @@L boards/aeroeggtech/h743-air-pro/src/init.c 138 146 141,143 晶片沒有回應，這裡一樣會繼續往下走@@
-<div class="note"><h3>第一次刷之前要知道</h3>
-<p>圖裡的「自動格式化」是 PX4 官方腳本的行為，不是我們加的。掛不上就會格式化，所以晶片裡如果有要留的 ArduPilot 紀錄，要先複製出來。</p></div>
+<h3>為什麼「試著格式化」一定失敗</h3>
+<p><b>原本以為</b>空白的晶片 PX4 會自己格式化好。開機腳本寫死用 FAT32，而 FAT32 至少要 65,524 個格子（叢集）。這顆晶片只有 128 MB，NuttX 的格式化程式最多切出約 8,000 個，所以每次都會放棄。這是讀程式推算的，還沒有在板子上看過。</p>
+<p>所以晶片是空白的，或檔案系統壞掉時，要自己格式化一次。在 QGroundControl 的主控台打：</p>
+<figure class="cmd"><figcaption>在飛控的主控台執行（<b>晶片裡的檔案會全部消失</b>，做完要重開機）</figcaption><pre>mkfatfs -F 16 /dev/mmcsd0</pre></figure>
+<p>我們故意不讓它自動做：掛載失敗也可能只是時脈太快、讀錯了，這時自動格式化會白白清掉紀錄。</p>
 
 <h2 id="s2">7.2 build.sh 怎麼準備三種時脈</h2>
 <p>時脈越快，存得越快，也越容易讀錯。不知道這顆晶片在這塊板子上能跑多快，所以準備三個版本，實測時從快的試到慢的。</p>
@@ -69,7 +72,7 @@ SD_CLOCK_HZ=2500000 scripts/verify.sh 7      # 上限 2.5 MHz</pre></figure>
 <h2 id="s4">7.4 常見錯誤</h2>
 <div class="err">
 <div><h3>以為設 10 MHz 就是 10 MHz</h3><p>後果：拿 6 MHz 的測速結果去和規格書比，以為晶片壞了。</p><p>正解：看檢查結果的「實際」那個數字。</p></div>
-<div><h3>寫 -F 的格式化指令，用在有資料的晶片</h3><p>後果：舊紀錄全部消失。</p><p>正解：先把檔案複製到電腦。</p></div>
+<div><h3>一掛不上就格式化</h3><p>後果：可能只是時脈太快，卻把舊紀錄清掉了。</p><p>正解：先試比較慢的版本，都不行再格式化。</p></div>
 <div><h3>改完 defconfig 沒有重新編譯</h3><p>後果：燒進去的還是舊時脈。</p><p>正解：用 <code>verify.sh</code>，它會核對韌體裡的上限和你要的是不是同一個。</p></div>
 <div><h3>正在跑 build.sh 時改它</h3><p>後果：最後印出 <code>n: command not found</code>。bash 是邊跑邊讀檔的。這一步真的踩到了。</p><p>正解：等跑完再改。</p></div>
 </div>

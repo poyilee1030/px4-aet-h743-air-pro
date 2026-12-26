@@ -41,6 +41,8 @@ scripts/package.sh 3        # 3 是「做到第 3 步」，約 2 分鐘
 git checkout main
 ```
 
+第 5 步以後目前只能用 `scripts/verify.sh <步數>` 編譯和核對。燒錄說明還沒寫到那裡，`package.sh` 會拒絕打包，等 Step 9。
+
 儲存晶片要試比較慢的時脈時，前面加 `SD_CLOCK_HZ=5000000`（單位 Hz，第 7 步以後才有用）。
 
 數字要和原始碼做到的步數相同，不同的話核對會不過，不會產生檔案。產物在 `.work/out/release-step3/`。燒錄之前一定要先備份，步驟在 [docs/flash-win11.md](docs/flash-win11.md)。

@@ -29,6 +29,9 @@ SCRIPTS = {'defaults': 'rc.board_defaults', 'sensors': 'rc.board_sensors', 'extr
            'mavlink': 'rc.board_mavlink'}
 
 
+PARAM = re.compile(r'[A-Z0-9_]+')  # 參數全大寫，指令全小寫
+
+
 def load_spec(path):
     rows = list(csv.DictReader(Path(path).read_text(encoding='utf-8').splitlines()))
     for r in rows:
@@ -36,6 +39,8 @@ def load_spec(path):
         r['until'] = int(r['until'] or 999)
         if r['script'] not in SCRIPTS:
             fwpins.die(f'{path}: 沒有「{r["script"]}」這種腳本')
+        if r['when'] and not PARAM.fullmatch(r['name']):
+            fwpins.die(f'{path}: {r["name"]} 是指令，when 目前只支援參數')
     return rows
 
 
@@ -124,7 +129,7 @@ def check(scripts, commands, has_param, spec, step, px4_dir):
 
     for r in want:
         name = r['name']
-        if re.fullmatch(r'[A-Z0-9_]+', name):  # 參數
+        if PARAM.fullmatch(name):
             kind, val, cond = params.pop(name, (None, None, ''))
             if kind is None:
                 bad.append(f'{name}: 應設成 {r["expect"]}，腳本裡沒有')

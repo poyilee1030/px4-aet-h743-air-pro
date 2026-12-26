@@ -27,7 +27,8 @@ tmp="$(mktemp -d "$OUT_DIR/.release.XXXXXX")"; trap 'rm -rf -- "$tmp"' EXIT
 log "合併成 .hex"
 python3 "$REPO_ROOT/scripts/make_hex.py" "$boot.bin" "$app.px4" "$tmp/$name.hex"
 cp -- "$app.px4" "$tmp/$name.px4"
-cp -- "$REPO_ROOT/docs/flash-win11.md" "$tmp/"
+# 說明裡寫的檔名要和真的檔名相同。燒錄前會先清空晶片，那時才發現檔名不對就太晚了。
+sed "s/aet-h743-air-pro-step$step/$name/g" "$REPO_ROOT/docs/flash-win11.md" > "$tmp/flash-win11.md"
 (cd "$tmp" && sha256sum "$name.hex" "$name.px4" > SHA256SUMS)
 chmod 755 "$tmp"; mv -- "$tmp" "$dest"
 log "完成: $dest"
