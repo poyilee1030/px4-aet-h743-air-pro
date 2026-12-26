@@ -10,6 +10,8 @@
 | 編譯一個目標 | `scripts/build.sh <廠商>_<板子>_default` | 約 2 分鐘 |
 | 和基線比對 | `scripts/baseline.sh` | 約 9 分鐘 |
 | 檢查腳本自己的行為 | `tests/test_scripts.sh` | 約 1.5 分鐘 |
+| 核對韌體的腳位 | `python3 scripts/check_pins.py <elf> --step <做到第幾步>`，bootloader 用 `--bootloader` | 1 秒 |
+| 檢查核對工具自己 | `python3 tests/test_check_pins.py`（要先編過 holybro_kakuteh7 的兩個目標） | 1 秒 |
 | 產生教學頁 | `python3 scripts/build_book.py` | 1 秒 |
 | 檢查教學頁 | `python3 scripts/build_book.py --check && python3 scripts/check_book.py docs` | 1 秒 |
 
@@ -25,6 +27,7 @@
 - `docs/*.html` 是產生的，要改就改 `docs/_src/`。實跑輸出錄在 `docs/_src/out/`，不准手寫。
 - 每章第一行的 `rev`：PR 進行中是 `null`，合併後用一個只改 docs 的 commit 填入合併 commit。
 - 對外一律寫清楚驗證程度：「只編譯過」、「實機通過」、「還沒測」。
+- 改板級設定的 PR，一定要跑 `check_pins.py`。規格要改就改 `docs/pins.csv`，並寫明來源。
 - 腳位資料來自 ArduPilot（GPLv3）：只取事實，不複製它的程式碼或文字。
 
 ## 正在執行中的腳本不要改

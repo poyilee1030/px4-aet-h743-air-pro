@@ -41,7 +41,7 @@ figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:
 details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
 </style></head>
 <body>
-<nav class="bar top"><span class="off">← 沒有前一章</span><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 1</span>
+<nav class="bar top"><span class="off">← 沒有前一章</span><a href="index.html">↑ 目錄</a><a href="step02.html">Step 2：讓電腦替你核對每一支腳 →</a></nav><main><span class="badge">Step 1</span>
 <h1>先證明工具沒問題，再動自己的板子</h1>
 <p class="lead">這一章還沒有任何 Air Pro 的程式。它只回答一個問題：在這台電腦上編出來的韌體，可不可信？做法是拿兩塊 PX4 官方已經支援的板子，原封不動編兩次，看結果是不是一個 byte 都不差。</p>
 
@@ -288,5 +288,5 @@ D  CONTRIBUTING.md</pre></figure>
 <details><summary>為什麼 <code>git submodule status</code> 正常，編譯還是找不到檔案？</summary><p>它只比 commit，不看檔案在不在。下載中斷時 commit 已經記下，檔案還沒放進去。</p></details>
 <details><summary>兩次編譯的 .bin 大小相同，就能說結果相同嗎？</summary><p>不能。這一章就遇到大小相同、內容不同的情況，差在編進去的時間字串。要比 SHA-256。</p></details>
 <details><summary>為什麼每個目標之前都要還原 PX4 的檔案，不是整批還原一次就好？</summary><p>編 bootloader 會改寫 PX4 裡的 bootloader 檔，後面的韌體會把它包進去。只還原一次，結果就跟編譯順序有關。</p></details>
-</main><nav class="bar bot"><span class="off">← 沒有前一章</span><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</main><nav class="bar bot"><span class="off">← 沒有前一章</span><a href="index.html">↑ 目錄</a><a href="step02.html">Step 2：讓電腦替你核對每一支腳 →</a></nav>
 </body></html>
