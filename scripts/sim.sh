@@ -22,8 +22,9 @@ bin="$PX4_DIR/build/px4_sitl_sih"
 dir="$OUT_DIR/sim"
 rm -rf -- "${dir:?}"; mkdir -p "$dir"
 
-pgid=""
+pgid="" flight=""
 cleanup() {
+	[[ -z "$flight" ]] || kill -TERM "$flight" 2>/dev/null || true
 	[[ -n "$pgid" ]] || return 0
 	kill -TERM -- "-$pgid" 2>/dev/null || return 0
 	for _ in {1..20}; do kill -0 -- "-$pgid" 2>/dev/null || return 0; sleep 0.25; done
@@ -47,7 +48,10 @@ mkdir "$dir/run"
 PX4_SIM_MODEL=sihsim_quadx setsid "$bin/bin/px4" -d -i "$n" -w "$dir/run" "$bin/etc" > "$dir/px4.log" 2>&1 9>&- &
 pgid=$!
 rc=0
-timeout "${SIM_TIMEOUT:-300}" "$VENV_DIR/bin/python" "$REPO_ROOT/scripts/sim_flight.py" "$n" "$dir/flight.csv" "$@" || rc=$?
+timeout "${SIM_TIMEOUT:-300}" "$VENV_DIR/bin/python" "$REPO_ROOT/scripts/sim_flight.py" "$n" "$dir/flight.csv" "$@" &
+# 放到背景再等，中途被中斷時才會馬上收，不用等它飛完。
+flight=$!; wait "$flight" || rc=$?; flight=""
+((rc != 124)) || echo "錯誤: 超過時間還沒飛完" >&2
 kill -0 "$pgid" 2>/dev/null || { tail -n 20 "$dir/px4.log" >&2; echo "錯誤: 模擬的 PX4 中途結束了" >&2; ((rc != 0)) || rc=1; }
 cleanup; old="$pgid"; pgid=""
 ! kill -0 -- "-$old" 2>/dev/null || die "模擬的程序沒有收乾淨"

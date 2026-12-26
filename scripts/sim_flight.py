@@ -146,8 +146,8 @@ def main():
     v.set_param('MIS_TAKEOFF_ALT', ALT)
     height = lambda: v.track[-1][2] if v.track else 0.0  # noqa: E731
     try:
-        # 剛開機時感測器和位置還沒準備好，PX4 會拒絕解鎖，所以一直試到它答應。
-        if not v.until(lambda: v.command(v.m.MAV_CMD_COMPONENT_ARM_DISARM, 1), 90):
+        # 剛開機時感測器和位置還沒準備好，PX4 會拒絕解鎖，所以每秒試一次，試到它答應。
+        if not v.until(lambda: v.command(v.m.MAV_CMD_COMPONENT_ARM_DISARM, 1) or v.until(lambda: False, 1), 90):
             print('PX4 一直不讓解鎖: ' + '；'.join(v.texts[-3:]))
         else:
             v.phase = 'climb'

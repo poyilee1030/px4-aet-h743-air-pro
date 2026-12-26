@@ -16,6 +16,8 @@
 | 10 路輸出、蜂鳴器 | 編譯過，輸出編號和計時器核對符合，開機時先拉低 |
 | 板載儲存、飛行紀錄 | 編譯過，掛載失敗時會改用記憶體開機；能不能讀寫要實機才知道 |
 | 遙控（ELRS）、GPS、數傳、CAN、圖傳字幕、外接羅盤 | 編譯過，54 支腳全部核對符合；還沒接過任何設備 |
+| 完整測試版（三種儲存時脈） | 編譯過；從空的資料夾重建，每個檔案都逐 byte 相同 |
+| 飛控程式本身 | PX4 內建模擬裡，四軸自己起飛、停留、降落。**模擬的不是 Air Pro，驗不到板子** |
 | 實機 | 還沒測 |
 
 完整規劃在 [ROADMAP.md](ROADMAP.md)，每一步的教學頁從 [docs/index.html](docs/index.html) 開始（下載後用瀏覽器開）。
@@ -41,11 +43,25 @@ scripts/package.sh 3        # 3 是「做到第 3 步」，約 2 分鐘
 git checkout main
 ```
 
-第 5 步以後目前只能用 `scripts/verify.sh <步數>` 編譯和核對。燒錄說明還沒寫到那裡，`package.sh` 會拒絕打包，等 Step 9。
+上面的版本燒過、也退回過 ArduPilot 之後，才輪到功能齊全的測試版：
 
-儲存晶片要試比較慢的時脈時，前面加 `SD_CLOCK_HZ=5000000`（單位 Hz，第 7 步以後才有用）。
+```bash
+scripts/package.sh 9        # 約 6 分鐘，會編出三種儲存時脈
+```
 
-數字要和原始碼做到的步數相同，不同的話核對會不過，不會產生檔案。產物在 `.work/out/release-step3/`。燒錄之前一定要先備份，步驟在 [docs/flash-win11.md](docs/flash-win11.md)。
+數字要和原始碼做到的步數相同，不同的話核對會不過，不會產生檔案。產物在 `.work/out/release-step<N>/`。
+
+- 第一次燒錄之前一定要先備份：[docs/flash-win11.md](docs/flash-win11.md)
+- 測試版怎麼在桌上測：[docs/bench-test.md](docs/bench-test.md)
+- 每支腳接到哪裡：[docs/pinout.md](docs/pinout.md)
+
+## 在電腦裡模擬飛一次
+
+```bash
+scripts/sim.sh              # 第一次約 5 分鐘，之後約 1 分鐘
+```
+
+用的是同一份 PX4 原始碼和它內建的模擬器，不需要圖形介面。它會自己飛完、判斷合不合格、收掉程序。
 
 USB 識別碼用的是測試號碼，不該隨成品散布，所以這個 repo 不提供編好的檔案。
 
@@ -54,11 +70,13 @@ USB 識別碼用的是測試號碼，不該隨成品散布，所以這個 repo �
 | 路徑 | 做什麼 |
 |---|---|
 | `boards/` | 板級設定，編譯時疊到 PX4 上 |
-| `scripts/` | 建環境、編譯、量基線、核對腳位、打包、產生教學頁 |
+| `scripts/` | 建環境、編譯、量基線、核對腳位、打包、模擬飛行、產生教學頁 |
 | `tests/` | 檢查腳本和核對工具自己的行為 |
 | `docs/pins.csv` | Air Pro 每支腳接什麼，附來源 |
 | `docs/startup.csv` | 開機時該啟動哪些驅動、預設參數該是多少，附來源 |
 | `docs/flash-win11.md` | Win11 的備份、燒錄、還原步驟 |
+| `docs/bench-test.md` | 測試版的拆槳測試步驟，指令都和韌體核對過 |
+| `docs/pinout.md` | 給人看的腳位對照表，由 `docs/pins.csv` 產生 |
 | `docs/baseline.md` | 每一步量到的數字與踩過的坑，只追加 |
 
 ## 授權

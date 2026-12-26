@@ -22,6 +22,7 @@ python3 "$REPO_ROOT/scripts/pinout.py" --check || die "腳位對照表要重新�
 rm -rf -- "$dest"
 
 # 先放暫存資料夾，全部成功才換成正式的名字。
+mkdir -p "$OUT_DIR"   # 剛建好的環境還沒有編過任何東西
 tmp="$(mktemp -d "$OUT_DIR/.release.XXXXXX")"; trap 'rm -rf -- "$tmp"' EXIT
 {
 	echo "AET-H743-AIR-PRO 測試版韌體，做到第 $step 步。只編譯和核對過，不能飛。"

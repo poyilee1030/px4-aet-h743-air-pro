@@ -10,13 +10,18 @@
 | 編譯一個目標 | `scripts/build.sh <廠商>_<板子>_default` | 約 2 分鐘 |
 | 和基線比對 | `scripts/baseline.sh` | 約 9 分鐘 |
 | 檢查腳本自己的行為 | `tests/test_scripts.sh` | 約 1.5 分鐘 |
-| 做出可以燒的檔案 | `scripts/package.sh <做到第幾步>` | 約 2 分鐘 |
+| 做出可以燒的檔案（三種儲存時脈） | `scripts/package.sh <做到第幾步>` | 約 6 分鐘 |
 | 編譯並跑完所有核對 | `scripts/verify.sh <做到第幾步>`（`package.sh` 也會先跑它） | 約 2 分鐘 |
 | 檢查合併檔工具 | `python3 tests/test_make_hex.py` | 1 秒 |
 | 核對韌體的腳位 | `python3 scripts/check_pins.py <elf> --step <做到第幾步>`，bootloader 用 `--bootloader` | 1 秒 |
 | 檢查核對工具自己 | `python3 tests/test_check_pins.py`（要先編過 holybro_kakuteh7 的兩個目標） | 1 秒 |
 | 核對開機腳本 | `python3 scripts/check_startup.py <elf> --step <做到第幾步>` | 1 秒 |
 | 檢查開機腳本核對工具和方向換算 | `python3 tests/test_startup.py` | 約 5 秒 |
+| 模擬起飛、停留、降落 | `scripts/sim.sh [參數=值 ...]` | 第一次約 5 分鐘，之後約 1 分鐘 |
+| 檢查模擬的判斷 | `python3 tests/test_sim_flight.py` | 1 秒 |
+| 核對測試說明裡的指令 | `python3 scripts/check_guide.py docs/bench-test.md <elf>`（`package.sh` 會跑） | 1 秒 |
+| 檢查上面那支工具 | `python3 tests/test_check_guide.py`（要先編過 Air Pro 的韌體） | 1 秒 |
+| 重新產生腳位對照表 | `python3 scripts/pinout.py`，只檢查加 `--check` | 1 秒 |
 | 看韌體裡的開機腳本 | `python3 scripts/fwromfs.py <elf> [檔名]` | 1 秒 |
 | 產生教學頁 | `python3 scripts/build_book.py` | 1 秒 |
 | 檢查教學頁 | `python3 scripts/build_book.py --check && python3 scripts/check_book.py docs` | 1 秒 |
@@ -34,7 +39,8 @@
 - `docs/*.html` 是產生的，要改就改 `docs/_src/`。實跑輸出錄在 `docs/_src/out/`，不准手寫。
 - 每章第一行的 `rev`：PR 進行中是 `null`，合併後用一個只改 docs 的 commit 填入合併 commit。
 - 對外一律寫清楚驗證程度：「只編譯過」、「實機通過」、「還沒測」。
-- 改板級設定的 PR，一定要跑 `scripts/verify.sh`。規格要改就改 `docs/pins.csv` 或 `docs/startup.csv`，並寫明來源。
+- 改板級設定的 PR，一定要跑 `scripts/verify.sh`。規格要改就改 `docs/pins.csv` 或 `docs/startup.csv`，並寫明來源；改了 `pins.csv` 要重新產生 `docs/pinout.md`。
+- 韌體多了功能或步數往前走，`docs/bench-test.md` 要跟著改（檔名也是），不然 `package.sh` 不打包。
 - IMU 的方向不准照抄 ArduPilot 的名稱，要用 `scripts/rotation.py` 換算。
 - 編好的韌體不進 repo（USB 用的是測試識別碼，見 ROADMAP D4）。
 - `board.h` 的巨集改名不會報錯，NuttX 只會悄悄用預設值。改之前先在 NuttX 的程式裡搜尋有沒有人讀它。
