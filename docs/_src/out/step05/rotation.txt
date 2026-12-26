@@ -1,0 +1,4 @@
+$ python3 scripts/rotation.py icm45686 YAW_90
+-R 10  （ROTATION_ROLL_180_YAW_90）
+$ python3 scripts/rotation.py icm45686 ROLL_180_YAW_90
+-R 2  （ROTATION_YAW_90）

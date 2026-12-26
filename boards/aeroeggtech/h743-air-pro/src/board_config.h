@@ -37,8 +37,8 @@
  * AeroEggTech AET-H743-AIR-PRO 的板級定義。
  *
  * 腳位的規格與來源在 repo 的 docs/pins.csv，編好之後由 scripts/check_pins.py 逐支核對。
- * 目前是 Step 3 的最小韌體：USB、LED、參數。其他周邊的腳一支都還沒有設定，
- * 沒設定的腳維持晶片重置後的狀態（類比輸入，等於沒接）。
+ * 做到第幾步、這時該有哪些腳，也寫在那張表的 step 欄。
+ * 還沒做到的周邊一支腳都不設定，維持晶片重置後的狀態（類比輸入，等於沒接）。
  */
 
 #pragma once
@@ -75,12 +75,48 @@
 /* 沒有序列埠主控台，開機訊息先存在記憶體，之後用 dmesg 看。 */
 #define BOARD_ENABLE_CONSOLE_BUFFER
 
+/* 電池量測。通道編號由晶片決定：PC0 就是 ADC1 的第 10 通道。 */
+#define PX4_ADC_GPIO \
+	/* PC0 */  GPIO_ADC123_INP10, \
+	/* PC1 */  GPIO_ADC123_INP11, \
+	/* PC4 */  GPIO_ADC12_INP4,   \
+	/* PB0 */  GPIO_ADC12_INP9
+
+#define ADC_BATTERY1_VOLTAGE_CHANNEL   10  /* PC0 */
+#define ADC_BATTERY1_CURRENT_CHANNEL   11  /* PC1 */
+#define ADC_BATTERY2_VOLTAGE_CHANNEL   4   /* PC4 */
+#define ADC_BATTERY2_CURRENT_CHANNEL   9   /* PB0。PR #35612 的參數寫 34，但晶片上 PB0 是 9 */
+
+#define ADC_CHANNELS \
+	((1 << ADC_BATTERY1_VOLTAGE_CHANNEL) | \
+	 (1 << ADC_BATTERY1_CURRENT_CHANNEL) | \
+	 (1 << ADC_BATTERY2_VOLTAGE_CHANNEL) | \
+	 (1 << ADC_BATTERY2_CURRENT_CHANNEL))
+
+/* 兩組電池。板子不會回報「這組有沒有接」，所以一律當成有效，由 PX4 看電壓判斷。
+ * 換算後低於 5.6 V 就當成沒接（只插 USB 時，這支腳會讀到一點點殘餘電壓）。 */
+#define BOARD_NUMBER_BRICKS            2
+#define BOARD_ADC_BRICK1_VALID         (1)
+#define BOARD_ADC_BRICK2_VALID         (1)
+#define BOARD_ADC_OPEN_CIRCUIT_V       (5.6f)
+
+/* PX4 解鎖前會檢查 5V 電源。這塊板子沒有把 5V 接回 MCU，量不到。
+ * 很多板子用 CBRK_SUPPLY_CHK 關掉檢查，但 v1.18 的那個開關會連「低電壓警告和保護」一起關掉。
+ * 所以改成固定回答「USB 插著」：PX4 只略過 5V 的電壓檢查，電池檢查照常。和 usb.c 的回答一致。 */
+#define BOARD_ADC_USB_CONNECTED        (true)
+
+/* 開機最早期就要設定好的腳。 */
+#define PX4_GPIO_INIT_LIST { \
+		PX4_ADC_GPIO, \
+	}
+
 #define BOARD_DMA_ALLOC_POOL_SIZE  5120
 
 __BEGIN_DECLS
 
 #ifndef __ASSEMBLY__
 
+extern void stm32_spiinitialize(void);
 extern void stm32_usbinitialize(void);
 extern void board_peripheral_reset(int ms);
 

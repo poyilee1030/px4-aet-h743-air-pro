@@ -45,7 +45,7 @@ def pin_functions(px4_dir):
 
 
 def load_spec(path):
-    rows = list(csv.DictReader(open(path, encoding='utf-8')))
+    rows = list(csv.DictReader(Path(path).read_text(encoding='utf-8').splitlines()))
     seen = set()
     for r in rows:
         if r['pin'] in seen:
@@ -127,9 +127,16 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
                 bad.append(f'/dev/ttyS{val} 應為 {r["func"][:-3]}，韌體的順序是 {order}')
         elif kind == 'led' and not bootloader and pin not in {fwpins.decode(v)['pin'] for v in fw['led']}:
             bad.append(f'{pin} {r["use"]}: 不在 LED 表裡')
+        elif kind == 'batt':
+            n, what = val.split(':')
+            ch, now = int(re.search(r'\d+$', r['func']).group()), fw[f'batt_{what}']
+            if now[int(n) - 1:int(n)] != [ch]:
+                bad.append(f'{pin} {r["use"]}: 應讀類比通道 {ch}，韌體的電池通道是 {now}')
+            elif not (fw['adc_mask'] or 0) >> ch & 1:
+                bad.append(f'{pin} {r["use"]}: 類比通道 {ch} 不在 board_adc 會讀的清單裡（ADC_CHANNELS）')
         elif kind == 'tone' and [int(r['func'][3]), '蜂鳴器'] not in [list(x) for x in fw['timer_use']]:
             bad.append(f'{pin} {r["use"]}: 腳接到 {r["func"][:4]}，但蜂鳴器程式沒有用這個計時器')
-        elif kind not in ('', 'spi', 'i2c', 'out', 'tty', 'led', 'tone'):
+        elif kind not in ('', 'spi', 'i2c', 'out', 'tty', 'led', 'tone', 'batt'):
             bad.append(f'規格表 {pin}: 看不懂 expect「{r["expect"]}」')
     if any(r['func'].startswith('CAN') for r in want.values()) and 'CAN' not in [w for _, w in fw['timer_use']]:
         bad.append('規格有 CAN，但找不到它用哪個計時器，衝突檢查不可信')

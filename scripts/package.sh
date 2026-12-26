@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 編譯 Air Pro 的 bootloader 和韌體，全部檢查過才打包成可以燒的檔案。
+# 跑 verify.sh，全部檢查過才打包成可以燒的檔案。
 #
 # 用法: scripts/package.sh <做到第幾步>       例: scripts/package.sh 3
 # 產出在 $OUT_DIR/release-step<N>/：.hex（首次燒錄）、.px4、燒錄說明、SHA256SUMS。
@@ -18,12 +18,7 @@ name="aet-h743-air-pro-step$step"
 grep -qF "$name.hex" "$REPO_ROOT/docs/flash-win11.md" || die "docs/flash-win11.md 還沒寫到第 $step 步，先更新說明"
 rm -rf -- "$dest"
 
-"$REPO_ROOT/scripts/build.sh" "${board}_bootloader" "${board}_default"
-export WORK_DIR
-log "核對 bootloader 的腳位"
-python3 "$REPO_ROOT/scripts/check_pins.py" "$boot.elf" --bootloader
-log "核對韌體的腳位"
-python3 "$REPO_ROOT/scripts/check_pins.py" "$app.elf" --step "$step"
+"$REPO_ROOT/scripts/verify.sh" "$step"
 
 # 先放暫存資料夾，全部成功才換成正式的名字。
 tmp="$(mktemp -d "$OUT_DIR/.release.XXXXXX")"; trap 'rm -rf -- "$tmp"' EXIT

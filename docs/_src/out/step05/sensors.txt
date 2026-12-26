@@ -1,0 +1,5 @@
+$ python3 scripts/fwromfs.py …/aeroeggtech_h743-air-pro_default.elf rc.board_sensors
+board_adc start
+icm45686 -s -b 1 -R 10 start
+bmi270 -s -b 4 -R 10 start
+spa06 -I -b 2 -a 0x76 start

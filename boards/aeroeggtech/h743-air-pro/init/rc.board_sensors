@@ -1,0 +1,14 @@
+#!/bin/sh
+#
+# AET-H743-AIR-PRO 板子上的感測器。規格在 repo 的 docs/startup.csv，由 scripts/check_startup.py 核對。
+#------------------------------------------------------------------------------
+
+# 電池電壓與電流
+board_adc start
+
+# IMU1（SPI1）和 IMU2（SPI4）。-R 10 是 ROLL_180_YAW_90，由 scripts/rotation.py 從 ArduPilot 的 YAW_90 換算。
+icm45686 -s -b 1 -R 10 start
+bmi270 -s -b 4 -R 10 start
+
+# 氣壓計 SPA06-003，在板子上的 I2C2
+spa06 -I -b 2 -a 0x76 start

@@ -1,0 +1,25 @@
+$ scripts/verify.sh 5
+[13:04:30] 開始 aeroeggtech_h743-air-pro_bootloader
+[13:05:20] 完成 aeroeggtech_h743-air-pro_bootloader（50 秒）
+     39608  e30c275068d50441  aeroeggtech_h743-air-pro_bootloader.bin
+     51943  11393d7a21002433  aeroeggtech_h743-air-pro_bootloader.px4
+[13:05:20] 開始 aeroeggtech_h743-air-pro_default
+[13:08:02] 完成 aeroeggtech_h743-air-pro_default（162 秒）
+    764676  54e162c453c55080  aeroeggtech_h743-air-pro_default.bin
+    749507  c62cb6127eeb2a99  aeroeggtech_h743-air-pro_default.px4
+[13:08:02] 核對 bootloader 的腳位
+規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 全部符合
+[13:08:03] 核對韌體的腳位
+規格要求 19 支腳，韌體動到 19 支，DMA 通道 0+4
+計時器: TIM3 HRT
+結果: 全部符合
+[13:08:05] 核對韌體的開機腳本
+規格要求 10 項，腳本 2 個
+結果: 全部符合
+[13:08:05] 核對大小與位址
+bootloader 0x08000000 到 0x08009ab7     39,608 bytes，用掉 30.2%
+韌體         0x08020000 到 0x080dab03    764,676 bytes，用掉 41.7%
+參數區      0x081e0000 之後沒有寫入任何東西
+[13:08:06] 第 5 步的檢查全部通過
