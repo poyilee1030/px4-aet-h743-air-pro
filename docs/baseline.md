@@ -30,3 +30,23 @@
 **腳本自己的測試：** `tests/test_scripts.sh` 21 條全過。其中 9 條是自審後補的，拿自審前的腳本跑都是紅的。故意拿掉鎖、程序清理、submodule 檔案檢查，對應的測試都會變成沒過（拿掉程序清理後，中斷時留下 9 個程序）。
 
 **教學頁的讀者假設：** 會用 Linux 和 git、看得懂 C 和 shell，沒碰過 PX4 或 STM32。還沒跟板子主人確認。
+
+## Step 2：腳位核對工具（2026-12-26）
+
+**對照方法：** Kakute H7 的 ELF 對 `tests/kakuteh7_pins.csv`。那份規格取自 ArduPilot 對同一塊板子的定義，和 PX4 互相獨立。容差：只准多出兩項已查明的差異（PE1 是 PX4 多設的 IMU 通知腳；PC5 先設類比又設成輸入）。
+
+| 韌體 | 規格 | 結果 |
+|---|---|---|
+| holybro_kakuteh7_default | Kakute H7 | 43 支全對，另有上面 2 項 |
+| holybro_kakuteh7_default | Air Pro | 70 項不符，正確地拒絕 |
+| Kakute H7，原始碼裡第 1、2 路對調後重編 | Kakute H7 | 比第一列多出 2 項：輸出 1 和輸出 2 的腳位對調 |
+
+**參考資料逐支比對：** ArduPilot 給 Air Pro 的 56 支腳，和同系列 Air 的 56 支完全相同，外殼標示也相符。唯一不一致：電池 2 電流的類比通道，Air Pro 的參數寫 34，Air 寫 9；STM32H743 的 PB0 是 9。
+
+**工具自己的測試：** `tests/test_check_pins.py` 20 條全過。逐一拿掉核對工具裡的規則，對應的測試都會變紅。
+
+**踩坑：**
+
+- **原本以為** 暫存器裡是 `0x40000000` 就代表 TIM2。編譯器拿它當共用起點，再加位移 `0x800` 去寫 TIM4。要算「基底加位移」。
+- **原本以為** PX4 共用的 bootloader 不會碰板子沒提到的腳。它想設定 USB 電源偵測腳，卻只留下上下拉那幾個位元，實際設定到 PA0。PA0 在 Air Pro 是第 7 路輸出。定義 `BOARD_USB_VBUS_SENSE_DISABLED` 可以跳過，Step 3 要做。
+- **原本以為** 沒用到的功能就不會動腳。沒有關掉 USB OTG 的 ID 偵測時，PA10 會被設成 USB 功能，而 PA10 在 Air Pro 是數傳的接收腳。`CONFIG_OTG_ID_GPIO_DISABLE=y` 可以關掉，bootloader 和韌體都要設。

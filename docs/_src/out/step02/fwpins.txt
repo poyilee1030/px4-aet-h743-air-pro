@@ -1,0 +1,13 @@
+$ python3 scripts/fwpins.py $elf | head -12
+{
+ "pins": [
+  {
+   "pin": "PA4",
+   "mode": "OUT",
+   "af": null,
+   "pull": "",
+   "init": 1,
+   "where": "SPI1 CS"
+  },
+  {
+   "pin": "PB12",

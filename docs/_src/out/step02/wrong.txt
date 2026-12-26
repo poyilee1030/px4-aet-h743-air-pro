@@ -1,0 +1,7 @@
+$ python3 scripts/check_pins.py $elf --step 8 | grep -E '輸出 1:|氣壓計: 應|結果'
+不符  PB10 氣壓計: 應為 AF4 I2C2_SCL，韌體是 AF1
+不符  PB11 氣壓計: 應為 AF4 I2C2_SDA，韌體是 沒有設定
+不符  PC6 輸出 1: 應為 AF3 TIM8_CH1，韌體是 AF7
+不符  PC6 輸出 1: UART6 又把它設成 AF7
+不符  輸出 1: 應為 PC6 TIM8_CH1，韌體是 PB0 TIM3_CH3
+結果: 70 項不符

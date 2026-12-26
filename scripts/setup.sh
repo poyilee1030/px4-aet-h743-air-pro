@@ -14,6 +14,7 @@ APT_PACKAGES=(
 	build-essential cmake ninja-build git rsync
 	python3 python3-venv python3-dev
 	gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+	gdb-multiarch   # check_pins.py 用它讀 ELF 裡的資料表
 )
 missing=()
 for p in "${APT_PACKAGES[@]}"; do

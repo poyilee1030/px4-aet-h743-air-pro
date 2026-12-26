@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Step 2：讓電腦替你核對每一支腳</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>:root{color-scheme:dark;--bg:#121512;--panel:#1a1f1b;--line:#323a33;--ink:#e6e9e1;--mut:#9ea99d;
+--host:#86b9f5;--px4:#c6a8f7;--board:#7fd592;--hw:#e8bd5a;--bad:#ff8d7e;--good:#7fd592;--key:#f0d58a}
+*{box-sizing:border-box}html{scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main,nav.bar{max-width:67.5rem;margin:0 auto;padding:0 1.25rem}
+nav.bar{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem;padding-bottom:1rem;font-size:15px}
+nav.bar.top{border-bottom:1px solid var(--line)}nav.bar.bot{border-top:1px solid var(--line);margin-top:4rem}
+a{color:var(--host);text-underline-offset:3px}.off{color:var(--mut)}
+h1{font-size:2.5rem;line-height:1.2;margin:.6rem 0 1rem;letter-spacing:.01em}
+h2{font-size:1.65rem;line-height:1.3;margin:3.6rem 0 1rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:2.2rem 0 .6rem}
+.badge{display:inline-block;background:var(--board);color:#0d140e;font-weight:700;border-radius:4px;padding:.05rem .6rem;margin-top:2.2rem}
+.lead{font-size:1.12rem}b.ok{color:var(--good)}b.no{color:var(--bad)}b.key{color:var(--key)}
+code,pre,.s-mono,.s-key{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-variant-ligatures:none}
+code{font-size:.88em;background:#232a24;border-radius:4px;padding:.08em .34em}
+table{border-collapse:collapse;width:100%;margin:1.1rem 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}td.new::after{content:"新增";color:var(--board);font-size:12.5px;margin-left:.5em}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;font-size:15px;color:var(--mut);margin:1rem 0}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.45em}
+.c-host{background:var(--host)}.c-px4{background:var(--px4)}.c-board{background:var(--board)}.c-hw{background:var(--hw)}
+.card,.note{background:var(--panel);border-radius:8px;padding:1rem 1.25rem;margin:1.3rem 0}
+.card h3,.note h3{margin-top:.2rem}.note.warn{outline:1px solid var(--bad)}
+.src,.cmd,.out{margin:1.2rem 0;border-radius:8px;overflow:hidden;background:#0c0f0c}
+.src figcaption,.cmd figcaption,.out figcaption{font-size:14px;padding:.4rem .9rem;color:var(--mut);background:var(--panel)}
+.cmd{border-left:4px solid var(--host)}.cmd figcaption{color:var(--host)}
+pre{margin:0;padding:.8rem .9rem;font-size:14px;line-height:1.6;overflow-x:auto}
+.src pre span.l{display:block;padding-left:3.6rem;position:relative}
+.src pre span.l::before{content:attr(data-n);position:absolute;left:0;width:2.8rem;text-align:right;color:#667066;user-select:none}
+.src pre span.hl{background:#24331f;box-shadow:inset 3px 0 var(--board)}.src pre em{font-style:normal;color:#93a58f}
+.out b.n,ol.n li::marker{color:var(--key)}
+figure.fig{margin:1.6rem 0;background:var(--panel);border-radius:8px;padding:1rem}
+figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:var(--mut);font-size:15px;margin-top:.6rem}
+.s-box{fill:#20271f;stroke:var(--line)}.s-lbl{font-size:13px;fill:var(--ink)}.s-sm{font-size:11.5px;fill:var(--mut)}
+.s-mono{font-size:11.5px;fill:var(--ink)}.s-key{font-size:12.5px;fill:var(--key)}
+.err{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.err>div{background:var(--panel);border-radius:8px;padding:.9rem 1.1rem}
+.err h3{margin:.1rem 0 .4rem;color:var(--bad)}.err p{margin:.35rem 0}
+details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
+</style></head>
+<body>
+<nav class="bar top"><a href="step01.html">← Step 1：先證明工具沒問題</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 2</span>
+<h1>腳位寫錯，要在燒進板子之前就知道</h1>
+<p class="lead">移植的工作大半是「告訴 PX4 哪支腳接什麼」。寫錯一支，輕則感測器沒反應，重則馬達腳在開機時亂動。這一章做一個核對工具，讓電腦在編譯完就抓出來，不必等燒板子。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s2">2.2</a></td><td class="new"><code>docs/pins.csv</code></td><td>Air Pro 每支腳該是什麼，附來源</td></tr>
+<tr><td><a href="#s3">2.3</a></td><td class="new"><code>scripts/check_pins.py</code></td><td>規格表和韌體逐支比對</td></tr>
+<tr><td><a href="#s4">2.4</a></td><td class="new"><code>scripts/fwpins.py</code></td><td>從編好的韌體讀出每支腳的設定</td></tr>
+<tr><td><a href="#s5">2.5</a></td><td class="new"><code>tests/test_check_pins.py</code></td><td>檢查「核對工具」自己可不可信</td></tr>
+<tr><td><a href="#s5">2.5</a></td><td class="new"><code>tests/kakuteh7_pins.csv</code></td><td>另一塊板子的規格，用來當考題</td></tr>
+<tr><td>—</td><td><code>scripts/setup.sh</code></td><td>多裝一個 gdb-multiarch</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">檢查的是編好的韌體，不是原始碼。</b>原始碼寫對了，不代表編進去的是那個值。</p>
+<p>這一步還沒有 Air Pro 的韌體，所以拿 <a href="step01.html">上一章</a> 編好的 Kakute H7 來練習。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>PA4、PE11</b></td><td>晶片腳位的名字：P 之後是第幾組（A 到 E），再來是組內第幾支（0 到 15）</td><td>規格表每一列就是一支</td></tr>
+<tr><td><b>AF（alternate function）</b></td><td>同一支腳可以接到晶片裡不同的功能，用 0 到 15 的編號選</td><td>選錯編號，腳就接到別的東西上</td></tr>
+<tr><td><b>SPI、I2C</b></td><td>晶片和感測器通訊的兩種匯流排。SPI 每個裝置要多一支 <b>CS</b> 腳，拉低才代表「我在跟你說話」</td><td>陀螺儀走 SPI，氣壓計走 I2C</td></tr>
+<tr><td><b>計時器（TIM）</b></td><td>晶片裡會自己數數的電路，馬達訊號靠它產生</td><td>兩個功能搶同一個計時器會互相破壞</td></tr>
+<tr><td><b>DMA</b></td><td>不經過 CPU、直接在記憶體和周邊之間搬資料的電路，通道數量有限</td><td>不夠分的時候，有些功能會在執行時才失敗</td></tr>
+<tr><td><b>反組譯</b></td><td>把機器碼翻回人看得懂的 CPU 指令</td><td>有些腳的設定只存在於指令裡</td></tr>
+</table></div>
+
+<h2 id="s1">2.1 為什麼不是「小心一點就好」</h2>
+<table>
+<tr><th>會怎麼錯</th><th>肉眼看原始碼看得出來嗎</th></tr>
+<tr><td>抄錯一個字，PB10 寫成 PB1</td><td>看得出來，但有 58 支腳</td></tr>
+<tr><td>名稱對，AF 編號是別顆晶片的</td><td>很難</td></tr>
+<tr><td>兩個功能用到同一個計時器，分別寫在兩個檔案</td><td>很難</td></tr>
+<tr><td>PX4 共用的程式自己多動了一支腳</td><td>看不出來，因為根本不在板子的檔案裡</td></tr>
+</table>
+<p>最後一種不是假設。這一步就在 PX4 的 bootloader 裡抓到一個，見 <a href="#s4">2.4</a>。</p>
+
+<h2 id="s2">2.2 pins.csv：Air Pro 每支腳該是什麼</h2>
+<h3>先看幾列</h3>
+<figure class="src" data-rev="worktree"><figcaption>docs/pins.csv:1–20 — 一支腳一列；強調的是綠燈、IMU2 的 CS、電池 2 電流</figcaption><pre><span class="l" data-n="1">pin,func,mode,af,init,use,expect,step,boot,source,note</span><span class="l" data-n="2">PA11,OTGFS_DM,ALT,10,,USB D-,,3,1,PR35612+Air,</span><span class="l" data-n="3">PA12,OTGFS_DP,ALT,10,,USB D+,,3,1,PR35612+Air,</span><span class="l" data-n="4">PE2,GPIO,OUT,,1,紅燈,led,3,0,PR35612+Air,低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認</span><span class="l hl" data-n="5">PE3,GPIO,OUT,,1,綠燈,led,3,1,PR35612+Air,低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認</span><span class="l" data-n="6">PE4,GPIO,OUT,,1,藍燈,led,3,1,PR35612+Air,低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認</span><span class="l" data-n="7">PA5,SPI1_SCK,ALT,5,,IMU1,,5,0,PR35612+Air,</span><span class="l" data-n="8">PA6,SPI1_MISO,ALT,5,,IMU1,,5,0,PR35612+Air,</span><span class="l" data-n="9">PA7,SPI1_MOSI,ALT,5,,IMU1,,5,0,PR35612+Air,</span><span class="l" data-n="10">PA4,GPIO,OUT,,1,IMU1 ICM-45686 CS,spi=1:0x34,5,0,PR35612+Air,</span><span class="l" data-n="11">PE12,SPI4_SCK,ALT,5,,IMU2,,5,0,PR35612+Air,</span><span class="l" data-n="12">PE13,SPI4_MISO,ALT,5,,IMU2,,5,0,PR35612+Air,</span><span class="l" data-n="13">PE14,SPI4_MOSI,ALT,5,,IMU2,,5,0,PR35612+Air,</span><span class="l hl" data-n="14">PE11,GPIO,OUT,,1,IMU2 BMI270 CS,spi=4:0x37,5,0,PR35612+Air,</span><span class="l" data-n="15">PB10,I2C2_SCL,ALT,4,,氣壓計,i2c=2:int,5,0,PR35612+Air,</span><span class="l" data-n="16">PB11,I2C2_SDA,ALT,4,,氣壓計,i2c=2:int,5,0,PR35612+Air,</span><span class="l" data-n="17">PC0,ADC123_INP10,AN,,,電池 1 電壓,,5,0,PR35612+Air,</span><span class="l" data-n="18">PC1,ADC123_INP11,AN,,,電池 1 電流,,5,0,PR35612+Air,</span><span class="l" data-n="19">PC4,ADC12_INP4,AN,,,電池 2 電壓,,5,0,PR35612+Air,</span><span class="l hl" data-n="20">PB0,ADC12_INP9,AN,,,電池 2 電流,,5,0,PR35612+Air,PR35612 的參數寫通道 34，晶片上沒有這個對應；Air 寫 9，和晶片一致</span></pre></figure>
+<table>
+<tr><th>欄位</th><th>意思</th></tr>
+<tr><td><code>func / mode / af</code></td><td>接到哪個功能、輸入輸出還是 AF、AF 編號</td></tr>
+<tr><td><code>init</code></td><td>輸出腳一設定好的電位。CS 要是 1，不然感測器會以為有人在跟它說話</td></tr>
+<tr><td><code>expect</code></td><td>光是腳對還不夠的條件，例如 <code>spi=4:0x37</code> 是「掛在 SPI4，配代號 0x37 的驅動」</td></tr>
+<tr><td><code>step</code></td><td>這支腳到第幾步才會啟用。在那之前動到它也算錯</td></tr>
+<tr><td><code>boot</code></td><td>bootloader 會不會用到</td></tr>
+<tr><td><code>source</code></td><td>腳位從哪裡查到的</td></tr>
+</table>
+
+<h3>腳位從哪裡來，可以信幾分</h3>
+<table>
+<tr><th>來源</th><th>說了什麼</th></tr>
+<tr><td>ArduPilot 給 Air Pro 的定義（PR 35612）</td><td>56 支腳全部。這個 PR 還沒有合併</td></tr>
+<tr><td>ArduPilot 給同系列 Air 的定義（已合併）</td><td>同樣那 56 支腳，逐支相同</td></tr>
+<tr><td>外殼上的標示照片</td><td>馬達、序列埠、蜂鳴器等接腳的名稱相符</td></tr>
+<tr><td>電路圖</td><td>沒有找到</td></tr>
+</table>
+<p>只找到一處不一致：電池 2 的電流，Air Pro 的參數寫類比通道 34，Air 寫 9。STM32H743 上 PB0 對應的是 9，所以採用 9。</p>
+<p>ArduPilot 的檔案是 GPLv3 授權，這個 repo 是 BSD。這裡只取「哪支腳接什麼」這種事實，沒有複製它的程式或文字。</p>
+
+<h2 id="s3">2.3 check_pins.py 怎麼比對一份韌體</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；第一行約 2 分鐘，上一章編過就可以略過）</figcaption><pre>scripts/build.sh holybro_kakuteh7_bootloader holybro_kakuteh7_default
+elf=.work/out/holybro_kakuteh7_default/holybro_kakuteh7_default.elf
+python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — Kakute H7 的韌體，對照 Kakute H7 自己的規格</figcaption><pre>$ elf=.work/out/holybro_kakuteh7_default/holybro_kakuteh7_default.elf
+$ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; echo 結束碼 $?
+不符  PE1: SPI4 DRDY 設成 輸入，規格表沒有這支腳
+不符  PC5 類比 RSSI: PX4_GPIO_INIT_LIST 又把它設成 輸入
+規格要求 43 支腳，韌體動到 44 支，DMA 通道 8+2
+計時器: TIM2 輸出、TIM3 輸出、TIM4 HRT、TIM5 輸出、TIM8 輸出
+結果: 2 項不符
+結束碼 1</pre></figure>
+<p>43 支腳全部對上。多出來的 2 項都查過原因，不是工具壞掉：PX4 多設了一支陀螺儀的通知腳；RSSI 那支腳先設成類比、又被設成輸入。工具照樣列出來，由人決定要不要接受。</p>
+<p>同一份韌體，改拿 Air Pro 的規格去比，就應該一片紅：</p>
+<figure class="out"><figcaption>實跑輸出 — 節錄：70 項裡和輸出 1、氣壓計有關的幾行</figcaption><pre>$ python3 scripts/check_pins.py $elf --step 8 | grep -E '輸出 1:|氣壓計: 應|結果'
+不符  PB10 氣壓計: 應為 AF4 I2C2_SCL，韌體是 AF1
+不符  PB11 氣壓計: 應為 AF4 I2C2_SDA，韌體是 沒有設定
+不符  PC6 輸出 1: 應為 AF3 TIM8_CH1，韌體是 AF7
+不符  PC6 輸出 1: UART6 又把它設成 AF7
+不符  輸出 1: 應為 PC6 TIM8_CH1，韌體是 PB0 TIM3_CH3
+結果: 70 項不符</pre></figure>
+
+<h3>三個方向都要查</h3>
+<figure class="fig"><svg viewBox="0 0 900 300" role="img" aria-label="規格表和韌體的比對方向">
+<defs><marker id="b1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--mut)"/></marker></defs>
+<rect x="20" y="70" width="200" height="150" rx="8" class="s-box" style="stroke:var(--board)"/>
+<text class="s-lbl" x="120" y="100" text-anchor="middle" font-weight="700">docs/pins.csv</text>
+<text class="s-sm" x="120" y="126" text-anchor="middle">每支腳該是什麼</text>
+<text class="s-sm" x="120" y="146" text-anchor="middle">人寫的，附來源</text>
+<rect x="680" y="20" width="200" height="110" rx="8" class="s-box" style="stroke:var(--host)"/>
+<text class="s-lbl" x="780" y="50" text-anchor="middle" font-weight="700">fwpins.py</text>
+<text class="s-sm" x="780" y="76" text-anchor="middle">韌體實際會怎麼設</text>
+<text class="s-sm" x="780" y="96" text-anchor="middle">從 .elf 讀出來</text>
+<rect x="680" y="170" width="200" height="90" rx="8" class="s-box" style="stroke:var(--px4)"/>
+<text class="s-lbl" x="780" y="200" text-anchor="middle" font-weight="700">NuttX 的腳位表</text>
+<text class="s-sm" x="780" y="226" text-anchor="middle">晶片有哪些 AF</text>
+<g stroke="var(--mut)" stroke-width="2"><line x1="222" y1="90" x2="674" y2="50" marker-end="url(#b1)"/><line x1="678" y1="105" x2="226" y2="140" marker-end="url(#b1)"/><line x1="222" y1="195" x2="674" y2="215" marker-end="url(#b1)"/></g>
+<text class="s-sm" x="430" y="52" text-anchor="middle">① 該有的，有沒有設對</text>
+<text class="s-sm" x="450" y="150" text-anchor="middle">② 多動的，規格上有沒有</text>
+<text class="s-sm" x="430" y="232" text-anchor="middle">規格表自己有沒有抄錯</text>
+<text class="s-sm" x="780" y="284" text-anchor="middle">③ 計時器和 DMA 有沒有撞</text>
+</svg><figcaption>圖 2.1 — 只查 ① 的話，韌體多動了一支馬達腳也會通過。規格表也要被查，不然抄錯的規格會得到「全部符合」。</figcaption></figure>
+<figure class="src" data-rev="worktree"><figcaption>scripts/check_pins.py:77–96 — 先看該有的，再看多出來的</figcaption><pre><span class="l" data-n="77">    got = {}</span><span class="l" data-n="78">    for p in fw['pins']:</span><span class="l" data-n="79">        got.setdefault(p['pin'], []).append(p)</span><span class="l hl" data-n="80">    for pin, r in want.items():</span><span class="l hl" data-n="81">        if not any(same(p, r) for p in got.get(pin, [])):</span><span class="l" data-n="82">            now = '、'.join(sorted({show(p) for p in got.get(pin, [])})) or '沒有設定'</span><span class="l" data-n="83">            bad.append(f'{pin} {r["use"]}: 應為 {show(r)} {r["func"]}，韌體是 {now}')</span><span class="l" data-n="84">    for pin, ps in got.items():</span><span class="l" data-n="85">        for p in ps:</span><span class="l hl" data-n="86">            r = want.get(pin)</span><span class="l hl" data-n="87">            if r and same(p, r):</span><span class="l hl" data-n="88">                continue</span><span class="l" data-n="89"><em>            # bootloader 交棒前會把自己用過的腳還原成輸入，這是正常的。</em></span><span class="l" data-n="90">            if r and bootloader and p['mode'] == 'IN' and p['where'] == 'board_deinit':</span><span class="l" data-n="91">                continue</span><span class="l" data-n="92">            if r:</span><span class="l" data-n="93">                bad.append(f'{pin} {r["use"]}: {p["where"]} 又把它設成 {show(p)}')</span><span class="l" data-n="94">            else:</span><span class="l hl" data-n="95">                why = f'規格是 {by_pin[pin]["use"]}，這個版本不該動它' if pin in by_pin else '規格表沒有這支腳'</span><span class="l" data-n="96">                bad.append(f'{pin}: {p["where"]} 設成 {show(p)}，{why}')</span></pre></figure>
+
+<h2 id="s4">2.4 fwpins.py 怎麼從 .elf 讀出腳位設定</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（接著上一節，$elf 已經設好）</figcaption><pre>python3 scripts/fwpins.py $elf | head -12</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 每支腳一筆，where 是「誰設的」</figcaption><pre>$ python3 scripts/fwpins.py $elf | head -12
+{
+ "pins": [
+  {
+   "pin": "PA4",
+   "mode": "OUT",
+   "af": null,
+   "pull": "",
+   "init": 1,
+   "where": "SPI1 CS"
+  },
+  {
+   "pin": "PB12",</pre></figure>
+<h3>兩條路，因為設定藏在兩種地方</h3>
+<table>
+<tr><th></th><th>寫在資料表裡的</th><th>寫在程式裡的</th></tr>
+<tr><td>例子</td><td>SPI、I2C、序列埠、馬達輸出、LED</td><td>USB、CAN、蜂鳴器</td></tr>
+<tr><td>怎麼讀</td><td>請 gdb 照除錯資訊把陣列印出來</td><td>反組譯，找每一次呼叫 <code>stm32_configgpio()</code>，往回追它的參數是哪個數字</td></tr>
+<tr><td>追不到時</td><td>陣列被最佳化掉就回報</td><td>列為「追不到」。不猜，猜錯比沒查更糟</td></tr>
+</table>
+
+<h3>差點認錯計時器：TIM4 看起來像 TIM2</h3>
+<p>PX4 用一個計時器當系統時鐘，叫 HRT。Kakute H7 的 <code>board_config.h</code> 寫的是 4，旁邊的註解卻寫 timer3，所以要看韌體說什麼：</p>
+<figure class="out"><figcaption>實跑輸出 — hrt_init() 裡的幾行指令</figcaption><pre>$ arm-none-eabi-objdump -d --no-show-raw-insn $elf | grep -A 18 '&lt;hrt_init&gt;:' | grep -E '0x40000000|\[r3, #20(48|60)\]'
+ 8152670:	mov.w	r3, #1073741824	@ 0x40000000
+ 815267c:	str.w	r2, [r3, #2048]	@ 0x800</pre></figure>
+<p><b>原本以為</b>看暫存器裡的位址就知道是哪個計時器：<code>0x40000000</code> 是 TIM2。但真正寫入的位址要加上中括號裡的位移，<code>0x40000000 + 2048</code> 也就是 <code>0x40000800</code>，那是 <b class="ok">TIM4</b>。編譯器為了省指令，拿整個區段的開頭當共用起點。</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/fwpins.py:106–110 — 位址要用「基底加位移」算</figcaption><pre><span class="l" data-n="106"><em>        # 讀寫暫存器：真正的位址是「基底 + 位移」。編譯器常拿 0x40000000 當共用基底，</em></span><span class="l" data-n="107"><em>        # 只看基底的話，TIM4（0x40000800）會被誤認成 TIM2（0x40000000）。</em></span><span class="l" data-n="108">        m = re.search(r'\[(r\d+|ip|lr)(?:, #(\d+))?\]', args)</span><span class="l" data-n="109">        if m and base[:3] in ('ldr', 'str') and reg.get(m.group(1)) is not None:</span><span class="l hl" data-n="110">            touched.add(reg[m.group(1)] + int(m.group(2) or 0))</span></pre></figure>
+
+<h3>抓到 PX4 的 bootloader 會誤動 PA0</h3>
+<p>拿 Kakute H7 的 bootloader 去讀，多出一支規格上沒有的 PA0。追進 PX4 的 bootloader：它想把 USB 電源偵測腳設成下拉輸入，寫法卻只留下「上下拉」那幾個位元，組別和編號都被清成 0，結果設定到 A 組第 0 支。</p>
+<table>
+<tr><th>板子</th><th>PA0 接什麼</th><th>會怎樣</th></tr>
+<tr><td>Kakute H7</td><td>第 5 路馬達輸出</td><td>設成輸入並往下拉，不會讓馬達轉</td></tr>
+<tr><td>Air Pro</td><td>第 7 路輸出</td><td>同樣不會動，但我們有辦法讓它完全不發生</td></tr>
+</table>
+<p>PX4 有一個設定可以跳過這段程式。<b>下一章的 bootloader 會打開它</b>，並用這支工具確認 PA0 真的沒有被碰。</p>
+
+<h2 id="s5">2.5 test_check_pins.py：誰來檢查檢查的人</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；需要 2.3 編好的兩個目標）</figcaption><pre>python3 tests/test_check_pins.py</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 20 條，不到一秒</figcaption><pre>$ python3 tests/test_check_pins.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.016s
+
+OK</pre></figure>
+<p>核對工具要是寫錯，永遠說「全部符合」，比沒有工具更危險。所以有兩道關卡：</p>
+<ol>
+<li><b>答案不能是自己出的。</b>Kakute H7 的規格來自 ArduPilot 對同一塊板子的定義，韌體來自 PX4。兩個互不相干的專案對得起來，才能說讀法是對的。</li>
+<li><b>每種錯都要抓得到。</b>從正確的結果出發，一次弄壞一件事：兩個馬達對調、CS 初始電位是 0、兩個功能搶一個計時器，等等。每一種都要冒出對應的錯誤。</li>
+</ol>
+<p>也做過一次真的：把 Kakute H7 原始碼裡第 1、2 路輸出對調，重新編譯，再拿韌體來比。</p>
+<figure class="out"><figcaption>實跑輸出 — 對調之後，除了原本就有的 2 項，多出 2 項</figcaption><pre>$ python3 scripts/check_pins.py 對調後的韌體.elf --step 8 --spec tests/kakuteh7_pins.csv; echo 結束碼 $?
+不符  PE1: SPI4 DRDY 設成 輸入，規格表沒有這支腳
+不符  PC5 類比 RSSI: PX4_GPIO_INIT_LIST 又把它設成 輸入
+不符  輸出 1: 應為 PB0 TIM3_CH3，韌體是 PB1 TIM3_CH4
+不符  輸出 2: 應為 PB1 TIM3_CH4，韌體是 PB0 TIM3_CH3
+規格要求 43 支腳，韌體動到 44 支，DMA 通道 8+2
+計時器: TIM2 輸出、TIM3 輸出、TIM4 HRT、TIM5 輸出、TIM8 輸出
+結果: 4 項不符
+結束碼 1</pre></figure>
+
+<h2 id="s6">2.6 常見錯誤</h2>
+<div class="err">
+<div><h3>找不到 gdb-multiarch</h3><p>後果：核對工具停下，結束碼 2。</p><p>正解：上一章的環境沒有裝它。重跑 <code>scripts/setup.sh</code>。</p></div>
+<div><h3>忘了加 --step</h3><p>後果：印出用法就停。</p><p>正解：每支腳啟用的步驟不同，要告訴它這份韌體做到第幾步。</p></div>
+<div><h3>規格表和程式一起改</h3><p>後果：兩邊錯得一樣，工具說全部符合。</p><p>正解：改規格要有來源，寫進 <code>source</code> 欄。</p></div>
+<div><h3>全部符合就以為會動</h3><p>後果：焊接、極性、感測器方向都不在檢查範圍。</p><p>正解：那些只能在實機上看，Step 4 之後才驗。</p></div>
+</div>
+
+<h2 id="s7">2.7 小結與下一步</h2>
+<p>現在每支腳都有出處，而且編好的韌體可以在一秒內核對完。</p>
+<p>這一章的限制：規格本身最後還是來自 ArduPilot 的定義，沒有電路圖可以對。工具只能證明「韌體照著規格做」，不能證明「規格和板子一樣」。</p>
+<p>下一章寫第一份 Air Pro 的 bootloader 和韌體，並用這支工具驗收。</p>
+<details><summary>為什麼不直接檢查 board.h 裡寫的腳位？</summary><p>那只能證明「寫了什麼」。巨集被別處蓋掉、檔案沒被編到、PX4 共用程式多動一支腳，都要看編好的結果才知道。</p></details>
+<details><summary>規格表為什麼要有 step 欄？</summary><p>下一章的韌體只該碰 USB 和 LED。如果它動到馬達腳，就算設得完全正確，也應該算錯。</p></details>
+<details><summary>工具追不到某支腳的設定時，為什麼不略過？</summary><p>略過等於說「沒問題」。它會列出是哪個函式，看過之後才放進已知清單。</p></details>
+</main><nav class="bar bot"><a href="step01.html">← Step 1：先證明工具沒問題</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</body></html>

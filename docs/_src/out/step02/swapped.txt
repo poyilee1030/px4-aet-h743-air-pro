@@ -1,0 +1,9 @@
+$ python3 scripts/check_pins.py 對調後的韌體.elf --step 8 --spec tests/kakuteh7_pins.csv; echo 結束碼 $?
+不符  PE1: SPI4 DRDY 設成 輸入，規格表沒有這支腳
+不符  PC5 類比 RSSI: PX4_GPIO_INIT_LIST 又把它設成 輸入
+不符  輸出 1: 應為 PB0 TIM3_CH3，韌體是 PB1 TIM3_CH4
+不符  輸出 2: 應為 PB1 TIM3_CH4，韌體是 PB0 TIM3_CH3
+規格要求 43 支腳，韌體動到 44 支，DMA 通道 8+2
+計時器: TIM2 輸出、TIM3 輸出、TIM4 HRT、TIM5 輸出、TIM8 輸出
+結果: 4 項不符
+結束碼 1
