@@ -1,26 +1,26 @@
 $ scripts/verify.sh 8
-[13:22:21] 開始 aeroeggtech_h743-air-pro_bootloader
-[13:23:35] 完成 aeroeggtech_h743-air-pro_bootloader（74 秒）
+[13:32:49] 開始 aeroeggtech_h743-air-pro_bootloader
+[13:33:35] 完成 aeroeggtech_h743-air-pro_bootloader（46 秒）
      39616  e4476738c707177e  aeroeggtech_h743-air-pro_bootloader.bin
-     51951  89b1629c6998ec3d  aeroeggtech_h743-air-pro_bootloader.px4
-[13:23:44] 開始 aeroeggtech_h743-air-pro_default
-[13:28:29] 完成 aeroeggtech_h743-air-pro_default（285 秒）
-   1581796  1aefbcb3206fafce  aeroeggtech_h743-air-pro_default.bin
-   1519004  3fe053755eb4d796  aeroeggtech_h743-air-pro_default.px4
-[13:28:29] 核對 bootloader 的腳位
+     51951  e924e1664ce34543  aeroeggtech_h743-air-pro_bootloader.px4
+[13:33:36] 開始 aeroeggtech_h743-air-pro_default
+[13:38:00] 完成 aeroeggtech_h743-air-pro_default（264 秒）
+   1577696  39613d71426162f5  aeroeggtech_h743-air-pro_default.bin
+   1514692  4fb6b156c0f00835  aeroeggtech_h743-air-pro_default.px4
+[13:38:00] 核對 bootloader 的腳位
 規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
 計時器: 沒有用到
 結果: 全部符合
-[13:28:30] 核對韌體的腳位
-規格要求 55 支腳，韌體動到 55 支，DMA 通道 6+4
+[13:38:01] 核對韌體的腳位
+規格要求 54 支腳，韌體動到 54 支，DMA 通道 6+4
 計時器: TIM2 蜂鳴器、TIM3 HRT、TIM4 輸出、TIM5 輸出、TIM6 CAN、TIM8 輸出
 儲存時脈: 上限 10 MHz，實際 6 MHz
 結果: 全部符合
-[13:28:36] 核對韌體的開機腳本
-規格要求 14 項，腳本 3 個
+[13:38:08] 核對韌體的開機腳本
+規格要求 15 項，腳本 3 個
 結果: 全部符合
-[13:28:36] 核對大小與位址
+[13:38:08] 核對大小與位址
 bootloader 0x08000000 到 0x08009abf     39,616 bytes，用掉 30.2%
-韌體         0x08020000 到 0x081a22e3  1,581,796 bytes，用掉 86.2%
+韌體         0x08020000 到 0x081a12df  1,577,696 bytes，用掉 86.0%
 參數區      0x081e0000 之後沒有寫入任何東西
-[13:28:36] 第 8 步的檢查全部通過
+[13:38:09] 第 8 步的檢查全部通過

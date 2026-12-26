@@ -43,9 +43,9 @@
 
 <h2 id="s2">8.2 check_pins.py 抓到了什麼</h2>
 <h3>先跑一次：第一次編譯成功的韌體</h3>
-@@O step08/red.txt 編譯沒有任何警告，但 CAN 完全不會動@@
+@@O step08/red.txt 編譯成功，但 CAN 完全不會動。第三項是後來決定不做的類比 RSSI@@
 <p><b>原本以為</b>把 CAN 的程式編進去，它就會自己設定要用的腳。像 SPI、I2C、序列埠都是這樣。CAN 不是：PX4 的 CAN 程式不碰腳位，要板子自己在開機清單裡設定。少了這兩行，CAN 設備不會出現，也不會有錯誤訊息。</p>
-@@L boards/aeroeggtech/h743-air-pro/src/board_config.h @@BC@@ 開機時把兩支 CAN 腳交給 CAN 電路，靜音腳拉低@@
+@@L boards/aeroeggtech/h743-air-pro/src/board_config.h 126 134 130-132 開機時把兩支 CAN 腳交給 CAN 電路，靜音腳拉低@@
 <p>另外兩個錯是讀 PX4 的程式才發現的，核對工具抓不到：</p>
 <table>
 <tr><th>原本以為</th><th>實際上</th><th>現在怎麼做</th></tr>
