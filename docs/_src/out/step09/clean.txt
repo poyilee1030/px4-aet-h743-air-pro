@@ -1,8 +1,9 @@
-$ paste <(cut -c1-16,65- 交付的/SHA256SUMS) <(cut -c1-16 重建的/SHA256SUMS)
-66a46a0f7f18f958  aet-h743-air-pro-step9-sd2500000.hex 66a46a0f7f18f958
-5c64e508dff29dc2  aet-h743-air-pro-step9-sd5000000.hex 5c64e508dff29dc2
-b3536e8f653ad61e  aet-h743-air-pro-step9.hex b3536e8f653ad61e
-$ cmp 逐個比對 .hex
+cd /home/user
+cut -c1-16,65- w2/out/release-step9/SHA256SUMS
+ea600d33981857a7  aet-h743-air-pro-step9-sd2500000.hex
+7a9419e7b9f445f0  aet-h743-air-pro-step9-sd5000000.hex
+2ca76cc0914a80e5  aet-h743-air-pro-step9.hex
+for f in w2/out/release-step9/*.hex; do cmp "$f" "w9/out/release-step9/${f##*/}" && echo "相同 ${f##*/}"; done
 相同 aet-h743-air-pro-step9-sd2500000.hex
 相同 aet-h743-air-pro-step9-sd5000000.hex
 相同 aet-h743-air-pro-step9.hex
