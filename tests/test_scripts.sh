@@ -5,6 +5,8 @@
 # 結束碼 0 = 全過；1 = 有一條沒過。
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
+# 後面會故意弄壞 PX4 那份原始碼再修。它不存在的話，git 會往上找，變成改到這個 repo。
+[[ -d "$PX4_DIR/.git" ]] || die "$PX4_DIR 還沒有 PX4，先跑 scripts/setup.sh"
 fail=0
 ok()  { echo "通過  $1"; }
 bad() { echo "沒過  $1"; fail=1; }
@@ -28,6 +30,8 @@ rm -rf -- "${OUT_DIR:?}/no_such_board"
 
 # 燒錄說明是第 3 步的，拿去配別的韌體會讓人燒錯檔案。
 expect_rc "說明沒寫到的步驟不打包" 1 "先更新說明" "$REPO_ROOT/scripts/package.sh" 99
+expect_rc "打包時不能自己指定時脈" 1 "不用設 SD_CLOCK_HZ" env SD_CLOCK_HZ=5000000 "$REPO_ROOT/scripts/package.sh" 9
+expect_rc "模擬的參數寫錯就停" 1 "看不懂" "$REPO_ROOT/scripts/sim.sh" PWM_MAIN_FUNC1
 
 # WORK_DIR 給相對路徑，要換成絕對。
 got="$(cd "$(dirname "$WORK_DIR")" && WORK_DIR="$(basename "$WORK_DIR")" bash -c "source '$REPO_ROOT/scripts/env.sh'; echo \"\$PX4_DIR\"")"

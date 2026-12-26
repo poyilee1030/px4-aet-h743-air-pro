@@ -41,7 +41,7 @@ figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:
 details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
 </style></head>
 <body>
-<nav class="bar top"><a href="step07.html">← Step 7：板載儲存與飛行紀錄</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 8</span>
+<nav class="bar top"><a href="step07.html">← Step 7：板載儲存與飛行紀錄</a><a href="index.html">↑ 目錄</a><a href="step09.html">Step 9：模擬起降、拆槳測試說明、完整測試版 →</a></nav><main><span class="badge">Step 8</span>
 <h1>外殼上的每個插座，各接到什麼程式</h1>
 <p class="lead">這一章接上所有對外的插座：遙控、GPS、數傳、調參、圖傳、CAN，再補齊多旋翼要用的飛行控制程式。做完之後，韌體的功能就齊了，剩下的都要靠實機驗證。</p>
 
@@ -164,5 +164,5 @@ bootloader 0x08000000 到 0x08009abf     39,616 bytes，用掉 30.2%
 <details><summary>關掉「調參」那個序列埠，遙控會受影響嗎？</summary><p>不會。遙控是第 3 個（ttyS2），調參在它後面。但圖傳會從 ttyS4 變成 ttyS3，對應的設定就要跟著改。</p></details>
 <details><summary>類比 RSSI 你用得到嗎？</summary><p>用不到。ELRS 的訊號強度走 CRSF，和搖桿資料在同一條線上。所以那支腳這一版不碰。</p></details>
 <details><summary>為什麼不設 UAVCAN_ENABLE 的預設值？</summary><p>不知道你有沒有 CAN 設備。沒有的時候啟用，只會多花 CPU。</p></details>
-</main><nav class="bar bot"><a href="step07.html">← Step 7：板載儲存與飛行紀錄</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</main><nav class="bar bot"><a href="step07.html">← Step 7：板載儲存與飛行紀錄</a><a href="index.html">↑ 目錄</a><a href="step09.html">Step 9：模擬起降、拆槳測試說明、完整測試版 →</a></nav>
 </body></html>

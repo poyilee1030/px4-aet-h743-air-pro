@@ -1,0 +1,9 @@
+AET-H743-AIR-PRO 測試版韌體，做到第 9 步。只編譯和核對過，不能飛。
+PX4: v1.18.0 (935addf1d6bec6e955b155494a52e7eb4b750eb3)
+本 repo: 1398e631961261f9bbc87b9c543b494b54f096bc
+編譯器: 13.2.1
+
+檔案 | 儲存時脈上限 Hz | bootloader bytes | 韌體 bytes
+aet-h743-air-pro-step9-sd2500000.hex | 2500000 | 39616 | 1577728
+aet-h743-air-pro-step9-sd5000000.hex | 5000000 | 39616 | 1577728
+aet-h743-air-pro-step9.hex | 10000000 | 39616 | 1577728
