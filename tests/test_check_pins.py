@@ -202,10 +202,11 @@ class CatchesMistakes(unittest.TestCase):
             fwpins.functions = real
         self.one(self.new(f), 'TIM5', 'PWMIN::timer_init()')
 
-    def tone_board(self, timer):
+    def tone_board(self, timer, ch=1):
         f, s = self.fw(), copy.deepcopy(KAKUTE)
         f['pins'].append({'pin': 'PA15', 'mode': 'ALT', 'af': 1, 'pull': '', 'init': None, 'where': 'x'})
         f['timer_use'] = [x for x in f['timer_use'] if x[0] != 2] + [(timer, '蜂鳴器')]
+        f['tone_ch'] = ch
         s.append({'pin': 'PA15', 'func': 'TIM2_CH1', 'mode': 'ALT', 'af': 1, 'init': None, 'use': '蜂鳴器',
                   'expect': 'tone', 'step': 6, 'boot': '0'})
         return [b for b in self.new(f, s) if '蜂鳴器' in b]
@@ -213,11 +214,13 @@ class CatchesMistakes(unittest.TestCase):
     def test_buzzer_on_the_wrong_timer(self):
         self.assertEqual(self.tone_board(2), [])
         self.one(self.tone_board(12), 'PA15', '沒有用這個計時器')
+        self.one(self.tone_board(2, ch=2), 'PA15', '開的是通道 2')
 
     def test_buzzer_idles_low(self):
         # 不發聲時，PX4 會把蜂鳴器的腳交回一般輸出。低電位可以，高電位會讓蜂鳴器一直通電。
         f, s = self.fw(), copy.deepcopy(KAKUTE)
         f['timer_use'] = [x for x in f['timer_use'] if x[0] != 2] + [(2, '蜂鳴器')]
+        f['tone_ch'] = 1
         s.append({'pin': 'PA15', 'func': 'TIM2_CH1', 'mode': 'ALT', 'af': 1, 'init': None, 'use': '蜂鳴器',
                   'expect': 'tone', 'step': 6, 'boot': '0'})
         f['pins'] += [{'pin': 'PA15', 'mode': 'ALT', 'af': 1, 'pull': '', 'init': None, 'where': 'x'},
@@ -234,7 +237,9 @@ class CatchesMistakes(unittest.TestCase):
         f = self.fw(); f['low']['by'] = [['stm32_boardinitialize', 0]]
         self.one(self.new(f), '重開機之前沒有把輸出拉低')
         f = self.fw(); f['low']['count'] = 6
-        self.one(self.new(f), '只拉低 6 路')
+        self.one(self.new(f), '確定會拉低的是 6 路')
+        f = self.fw(); f['low']['by'].append(['stm32_boardinitialize', 4])  # 多呼叫一次沒有關係
+        self.assertEqual([b for b in self.new(f) if '拉低' in b], [])
 
     def test_storage_clock(self):
         # 來源 96 MHz 只能除以 2 的次方，所以上限 10 MHz 實際跑 6 MHz。
