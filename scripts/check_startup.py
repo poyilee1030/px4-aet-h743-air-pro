@@ -39,14 +39,17 @@ def load_spec(path):
 
 
 def parse(text):
-    """回傳 [(指令, [參數...])]。if、then、fi 這些控制字拿掉，條件裡的指令照樣算有執行。"""
-    out = []
+    """回傳 [(指令, [參數...], 是不是在 if 裡面)]。控制字拿掉，if 後面的判斷式一定會執行。"""
+    out, depth = [], 0
     for line in (text or '').splitlines():
         words = re.sub(r'\s+#.*$', '', line.strip()).split()
+        inside = depth > 0
+        depth += words[:1] == ['if']
+        depth -= words[:1] == ['fi']
         while words and words[0] in ('if', 'then', 'else', '!'):
             words = words[1:]
         if words and not words[0].startswith('#') and words[0] != 'fi':
-            out.append((words[0], words[1:]))
+            out.append((words[0], words[1:], inside))
     return out
 
 
@@ -99,7 +102,9 @@ def check(scripts, commands, has_param, spec, step, px4_dir):
     want = [r for r in spec if r['step'] <= step]
     params, started = {}, {}
     for kind, text in scripts.items():
-        for cmd, args in parse(text):
+        for cmd, args, inside in parse(text):
+            if inside:  # 規格寫的都是「一定要做」。放在條件裡就可能不做，從這裡看不出來
+                bad.append(f'{SCRIPTS[kind]}: 「{cmd} {" ".join(args)}」放在 if 裡面，不一定會執行')
             if cmd == 'param' and args[:1] == ['set-default'] and len(args) == 3:
                 if args[1] in params:
                     bad.append(f'{args[1]} 設了兩次')

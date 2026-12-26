@@ -132,6 +132,8 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
             ch, now = int(re.search(r'\d+$', r['func']).group()), fw[f'batt_{what}']
             if now[int(n) - 1:int(n)] != [ch]:
                 bad.append(f'{pin} {r["use"]}: 應讀類比通道 {ch}，韌體的電池通道是 {now}')
+            elif not (fw['adc_mask'] or 0) >> ch & 1:
+                bad.append(f'{pin} {r["use"]}: 類比通道 {ch} 不在 board_adc 會讀的清單裡（ADC_CHANNELS）')
         elif kind == 'tone' and [int(r['func'][3]), '蜂鳴器'] not in [list(x) for x in fw['timer_use']]:
             bad.append(f'{pin} {r["use"]}: 腳接到 {r["func"][:4]}，但蜂鳴器程式沒有用這個計時器')
         elif kind not in ('', 'spi', 'i2c', 'out', 'tty', 'led', 'tone', 'batt'):

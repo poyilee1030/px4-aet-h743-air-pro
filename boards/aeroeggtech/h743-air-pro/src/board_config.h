@@ -100,6 +100,11 @@
 #define BOARD_ADC_BRICK2_VALID         (1)
 #define BOARD_ADC_OPEN_CIRCUIT_V       (5.6f)
 
+/* PX4 解鎖前會檢查 5V 電源。這塊板子沒有把 5V 接回 MCU，量不到。
+ * 很多板子用 CBRK_SUPPLY_CHK 關掉檢查，但 v1.18 的那個開關會連「低電壓警告和保護」一起關掉。
+ * 所以改成固定回答「USB 插著」：PX4 只略過 5V 的電壓檢查，電池檢查照常。和 usb.c 的回答一致。 */
+#define BOARD_ADC_USB_CONNECTED        (true)
+
 /* 開機最早期就要設定好的腳。 */
 #define PX4_GPIO_INIT_LIST { \
 		PX4_ADC_GPIO, \

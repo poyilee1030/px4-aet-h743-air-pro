@@ -37,7 +37,7 @@ class Rotation(unittest.TestCase):
     def test_known_boards(self):
         # 題目是 ArduPilot 對那塊板子寫的方向，答案是 PX4 官方在同一塊板子上用的 -R，直接從 PX4 原始碼讀。
         for r in csv.DictReader((ROOT / 'tests/rotation_cases.csv').read_text().splitlines()):
-            runs = [cs.opts(a) for c, a in cs.parse((PX4 / f'boards/{r["px4_board"]}/init/rc.board_sensors').read_text())
+            runs = [cs.opts(a) for c, a, _ in cs.parse((PX4 / f'boards/{r["px4_board"]}/init/rc.board_sensors').read_text())
                     if c == r['sensor']]
             runs = [o for o in runs if not r['bus'] or o.get('b') == r['bus']]
             with self.subTest(board=r['px4_board'], sensor=r['sensor']):
@@ -59,6 +59,10 @@ class Rotation(unittest.TestCase):
             if n < 40:
                 r, p, y = rows[n]
                 self.assertTrue(rotation.same(rotation.matrix(name), rotation.matrix(f'ROLL_{r}_PITCH_{p}_YAW_{y}')), name)
+
+    def test_every_accepted_driver_has_a_known_answer(self):
+        cases = {r['sensor'] for r in csv.DictReader((ROOT / 'tests/rotation_cases.csv').read_text().splitlines())}
+        self.assertEqual(rotation.FLIPPED, cases)
 
     def test_unknown_driver_is_not_guessed(self):
         with self.assertRaises(ValueError):
@@ -84,7 +88,7 @@ class Romfs(unittest.TestCase):
 class CheckStartup(unittest.TestCase):
     SPEC = cs.load_spec(ROOT / 'docs/startup.csv')
     GOOD = {'sensors': 'board_adc start\nicm45686 -s -b 1 -R 10 start\nbmi270 -s -b 4 -R 10 start\nspa06 -I -b 2 -a 0x76 start\n',
-            'defaults': 'param set-default CBRK_SUPPLY_CHK 894281\nparam set-default SYS_DM_BACKEND 1\n'
+            'defaults': 'param set-default BAT2_SOURCE 0\nparam set-default SYS_DM_BACKEND 1\n'
                         + ''.join(f'param set-default BAT{n}_V_DIV 11.0\nparam set-default BAT{n}_A_PER_V 40\n' for n in '12')}
     CMDS = {'board_adc', 'icm45686', 'bmi270', 'spa06'}
 
@@ -125,6 +129,15 @@ class CheckStartup(unittest.TestCase):
     def test_same_driver_started_twice(self):
         self.one(self.run_check(new='bmi270 -s -b 4 -R 10 start\n'), '多執行了', 'bmi270')
 
+    def test_conditional_start_is_not_a_start(self):
+        # 放在 if 裡的驅動不一定會啟動，不能算符合。
+        self.one(self.run_check('bmi270 -s -b 4 -R 10 start\n', 'if param compare X 1\nthen\nbmi270 -s -b 4 -R 10 start\nfi\n'),
+                 'bmi270', '不一定會執行')
+
+    def test_supply_breaker_is_rejected(self):
+        # 這個開關在 PX4 v1.18 會連低電壓警告一起關掉。
+        self.one(self.run_check(new='param set-default CBRK_SUPPLY_CHK 894281\n', where='defaults'), 'CBRK_SUPPLY_CHK')
+
     def test_wrong_parameter_value(self):
         self.one(self.run_check('BAT1_V_DIV 11.0', 'BAT1_V_DIV 21.12', 'defaults'), 'BAT1_V_DIV', '21.12')
 
@@ -143,7 +156,7 @@ class CheckStartup(unittest.TestCase):
 
     def test_commands_inside_if_are_seen(self):
         got = cs.parse('if ! mpu6000 -R 6 -s start\nthen\n\ticm42688p -R 6 -s start\nfi\n')
-        self.assertEqual([c for c, _ in got], ['mpu6000', 'icm42688p'])
+        self.assertEqual([(c, i) for c, _, i in got], [('mpu6000', False), ('icm42688p', True)])
 
 
 if __name__ == '__main__':

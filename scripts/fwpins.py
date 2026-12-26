@@ -262,9 +262,12 @@ def extract(elf_path):
     # 已經由上面的資料表涵蓋的函式：它們的參數來自變數，追不到常數是正常的。
     covered = re.compile(r'up_setup|up_shutdown|up_attach|stm32_i2c|stm32_spi\dselect|io_timer|led_init|phy_set_led|spi_|'
                          r'px4_gpio_init|board_on_reset|dshot|up_set_|up_rs485|board_control_spi|stm32_spiinitialize')
+    t['adc_mask'] = None  # board_adc 真的會去讀的類比通道，一個位元代表一個通道
     for name, body in functions(elf_path):
         calls, consts, touched = trace(body, elf)
         for _, callee, reg in calls:
+            if callee.startswith('ADC::ADC('):
+                t['adc_mask'] = reg.get('r2')
             if callee == 'stm32_configgpio':
                 v = reg.get('r0')
                 if v is not None and looks_like_gpio(v):

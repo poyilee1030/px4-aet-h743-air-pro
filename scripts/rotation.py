@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把 ArduPilot 寫的感測器方向，換算成 PX4 驅動的 -R 編號。
 
-用法: python3 scripts/rotation.py YAW_90          印出 PX4 的編號和名稱
+用法: python3 scripts/rotation.py icm45686 YAW_90      印出 PX4 的編號和名稱
 
 兩邊都用同一套名稱（ROLL_180_YAW_90 …），編號也幾乎相同，但**不能直接照抄**：
   ArduPilot：晶片送出來的 x、y、z 原封不動拿去旋轉。
@@ -16,8 +16,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# 兩邊的驅動程式都逐一看過，而且 tests/test_startup.py 用別的板子的已知答案驗過。
-FLIPPED = {'icm45686', 'icm42688p', 'icm42605', 'iim42652', 'iim42653', 'bmi270', 'bmi088'}
+# 只列「驅動程式逐一看過，而且 tests/rotation_cases.csv 有別的板子的已知答案」的。測試會檢查這件事。
+FLIPPED = {'icm45686', 'icm42688p', 'icm42605', 'iim42652', 'bmi270', 'bmi088'}
 
 
 def matmul(a, b):
@@ -61,11 +61,11 @@ def to_px4(ap_name, driver, px4_dir):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        sys.exit(f'用法: {sys.argv[0]} <ArduPilot 的方向，例如 YAW_90>')
+    if len(sys.argv) != 3:
+        sys.exit(f'用法: {sys.argv[0]} <PX4 的驅動名稱，例如 icm45686> <ArduPilot 的方向，例如 YAW_90>')
     px4 = Path(os.environ.get('WORK_DIR', ROOT / '.work')) / 'px4'
     try:
-        r = to_px4(sys.argv[1].removeprefix('ROTATION_'), 'bmi270', px4)
+        r = to_px4(sys.argv[2].removeprefix('ROTATION_'), sys.argv[1], px4)
     except (ValueError, OSError) as e:
         print(f'錯誤: {e}', file=sys.stderr)
         sys.exit(2)

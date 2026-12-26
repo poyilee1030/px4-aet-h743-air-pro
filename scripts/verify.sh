@@ -3,7 +3,7 @@
 #
 # 用法: scripts/verify.sh <做到第幾步>       例: scripts/verify.sh 5
 # 檢查：腳位、開機腳本、大小與位址。產物在 $OUT_DIR，不打包（要燒的檔案由 package.sh 做）。
-# 結束碼 0 = 全部符合；1 = 有任何一項不對；124 = 編譯逾時。
+# 結束碼 0 = 全部符合；1 = 編譯失敗或有任何一項不對；2 = 檔案或工具有問題；124 = 編譯逾時。
 set -euo pipefail
 # shellcheck source=scripts/env.sh
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"

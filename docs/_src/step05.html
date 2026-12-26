@@ -44,8 +44,8 @@
 
 <h2 id="s2">5.2 rotation.py 怎麼把 ArduPilot 的方向換成 PX4 的</h2>
 <h3>先跑一次</h3>
-<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 <a href="step01.html#s2">setup.sh</a>）</figcaption><pre>python3 scripts/rotation.py YAW_90
-python3 scripts/rotation.py ROLL_180_YAW_90</pre></figure>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 <a href="step01.html#s2">setup.sh</a>）</figcaption><pre>python3 scripts/rotation.py icm45686 YAW_90
+python3 scripts/rotation.py icm45686 ROLL_180_YAW_90</pre></figure>
 @@O step05/rotation.txt 第一行是 Air Pro 兩顆 IMU 的方向@@
 <p>ArduPilot 給 Air Pro 的定義，兩顆 IMU 都寫 <code>YAW_90</code>。PX4 也有一個 <code>YAW_90</code>，編號是 2，但正確答案是 <b class="ok">10</b>。</p>
 
@@ -80,13 +80,13 @@ python3 scripts/rotation.py ROLL_180_YAW_90</pre></figure>
 
 <h2 id="s3">5.3 check_startup.py 怎麼核對開機時會做什麼</h2>
 <h3>先跑一次：拿還沒做的韌體，它應該是紅的</h3>
-@@O step05/red.txt 用上一章的最小韌體，要求第 5 步的功能@@
+@@O step05/red.txt 用第 3 章的最小韌體，要求第 5 步的功能@@
 <p>寫好設定、重新編譯之後，再跑一次。這次用 <code>verify.sh</code>，它會編譯並跑完所有檢查：</p>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 5</pre></figure>
 @@O step05/verify.txt 腳位、開機腳本、大小與位址，三種檢查都要過@@
 
 <h3>規格表長什麼樣</h3>
-@@L docs/startup.csv 1 11 5-7 IMU 只寫 ArduPilot 的方向，編號由程式換算@@
+@@L docs/startup.csv 1 11 4-6 IMU 只寫 ArduPilot 的方向，編號由程式換算@@
 
 <h3>腳本藏在韌體的哪裡</h3>
 <p>PX4 把開機腳本壓縮後塞進韌體，格式叫 CROMFS。<code>fwromfs.py</code> 照格式解開。看韌體裡的那一份，才會發現「檔案忘了放進去」這種錯。</p>
@@ -123,6 +123,10 @@ python3 scripts/rotation.py ROLL_180_YAW_90</pre></figure>
 <tr><td>第一組電流 40 A/V</td><td>ArduPilot 的定義</td><td>要用電流表校正</td></tr>
 <tr><td>第二組電流 40 A/V</td><td>沒有資料，先填和第一組相同</td><td><b class="no">猜的</b></td></tr>
 </table>
+<h3>低電壓保護差點被關掉</h3>
+<p>PX4 解鎖前會檢查 5V 電源，這塊板子量不到 5V。很多官方板子的做法是設一個參數 <code>CBRK_SUPPLY_CHK</code> 把檢查關掉，第 3 章也照做了。但讀 v1.18.0 的程式才發現，<b class="no">那個參數會連電池檢查一起關掉</b>，包括低電壓警告和自動返航、降落。</p>
+@@L boards/aeroeggtech/h743-air-pro/src/board_config.h 103 106 106 改成固定回答「USB 插著」，只略過 5V 檢查@@
+<p>第二組電池也有一個陷阱：PX4 預設把它停用，不設 <code>BAT2_SOURCE</code> 的話，讀到了也不會回報。</p>
 <p>板子不會回報「這組電池有沒有接」。設定成換算後低於 5.6 V 就當作沒接，免得只插 USB 時出現一顆電壓很低的假電池。</p>
 
 <h2 id="s6">5.6 常見錯誤</h2>

@@ -221,6 +221,8 @@ class CatchesMistakes(unittest.TestCase):
         self.assertEqual(self.new(spec=s), [])  # Kakute H7 的電池電壓確實是 PC0、通道 10
         f = self.fw(); f['batt_v'] = [4]
         self.one(self.new(f, s), 'PC0', '通道 10')
+        f = self.fw(); f['adc_mask'] &= ~(1 << 10)  # 電池程式要讀第 10 通道，但沒有人去量它
+        self.one(self.new(f, s), 'PC0', 'ADC_CHANNELS')
 
     def test_can_timer_not_found(self):
         s = copy.deepcopy(KAKUTE)
