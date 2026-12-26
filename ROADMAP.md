@@ -216,10 +216,10 @@ Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點�
 
 ### Step 8：序列埠、遙控、CAN、OSD、外接羅盤
 
-- [ ] 對照外殼標示分配：USART1 數傳、USART2 GPS、USART3 遙控、UART4 調參、UART5 圖傳
-- [ ] 遙控預設 ELRS：CRSF 協定，USART3 收發都開，回傳遙測；SBUS 只保留編譯（G9）
-- [ ] CAN（計時器要用 TIM6，見 G5）、類比 OSD、外接羅盤、相機切換、類比 RSSI
-- [ ] WS2812 燈帶這一版不做，腳位保留
+- [x] 對照外殼標示分配：USART1 數傳、USART2 GPS、USART3 遙控、UART4 調參、UART5 圖傳
+- [x] 遙控預設 ELRS：CRSF 協定，USART3 收發都開，回傳遙測；SBUS 只保留編譯（G9）
+- [x] CAN（計時器用 TIM6，見 G5）、類比 OSD、外接羅盤、相機切換、類比 RSSI
+- [x] WS2812 燈帶這一版不做，腳位保留
 
 **驗收：** 編譯通過；檢查通過；韌體仍小於 1792 KB。
 

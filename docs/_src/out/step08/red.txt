@@ -1,0 +1,8 @@
+$ python3 scripts/check_pins.py 第一次編譯的韌體.elf --step 8; echo 結束碼 $?
+不符  PD0 CAN: 應為 AF9 CAN1_RX，韌體是 沒有設定
+不符  PD1 CAN: 應為 AF9 CAN1_TX，韌體是 沒有設定
+規格要求 55 支腳，韌體動到 53 支，DMA 通道 6+4
+計時器: TIM2 蜂鳴器、TIM3 HRT、TIM4 輸出、TIM5 輸出、TIM6 CAN、TIM8 輸出
+儲存時脈: 上限 10 MHz，實際 6 MHz
+結果: 2 項不符
+結束碼 1
