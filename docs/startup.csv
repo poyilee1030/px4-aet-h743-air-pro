@@ -1,11 +1,12 @@
-step,script,name,expect,source,note
-3,defaults,SYS_DM_BACKEND,1,Step 3 還沒有儲存,Step 7 啟用儲存後拿掉
-5,sensors,board_adc,start,PX4,電池電壓電流由它讀
-5,sensors,icm45686,spi=1 ap=YAW_90,PR35612,IMU1
-5,sensors,bmi270,spi=4 ap=YAW_90,PR35612,IMU2
-5,sensors,spa06,i2c=2:0x76,PR35612+Air,氣壓計
-5,defaults,BAT1_V_DIV,11.0,PR35612,分壓比；要用電表校正
-5,defaults,BAT1_A_PER_V,40.0,PR35612,要用電流表校正
-5,defaults,BAT2_SOURCE,0,PX4,第二組電池預設是停用的
-5,defaults,BAT2_V_DIV,11.0,PR35612,分壓比；要用電表校正
-5,defaults,BAT2_A_PER_V,40.0,推論,PR35612 沒有寫第二組的電流比例，先用和第一組相同的值
+step,until,script,name,expect,when,source,note
+3,6,defaults,SYS_DM_BACKEND,1,,推論,還沒有儲存，任務資料先放記憶體
+5,,sensors,board_adc,start,,PX4,電池電壓電流由它讀
+5,,sensors,icm45686,spi=1 ap=YAW_90,,PR35612,IMU1
+5,,sensors,bmi270,spi=4 ap=YAW_90,,PR35612,IMU2
+5,,sensors,spa06,i2c=2:0x76,,PR35612+Air,氣壓計
+5,,defaults,BAT1_V_DIV,11.0,,PR35612,分壓比；要用電表校正
+5,,defaults,BAT1_A_PER_V,40.0,,PR35612,要用電流表校正
+5,,defaults,BAT2_SOURCE,0,,PX4,第二組電池預設是停用的
+5,,defaults,BAT2_V_DIV,11.0,,PR35612,分壓比；要用電表校正
+5,,defaults,BAT2_A_PER_V,40.0,,推論,PR35612 沒有寫第二組的電流比例，先用和第一組相同的值
+7,,defaults,SYS_DM_BACKEND,1,[ $STORAGE_AVAILABLE = no ],PX4,儲存晶片掛載失敗時，任務資料改放記憶體

@@ -156,7 +156,21 @@ class CheckStartup(unittest.TestCase):
 
     def test_commands_inside_if_are_seen(self):
         got = cs.parse('if ! mpu6000 -R 6 -s start\nthen\n\ticm42688p -R 6 -s start\nfi\n')
-        self.assertEqual([(c, i) for c, _, i in got], [('mpu6000', False), ('icm42688p', True)])
+        self.assertEqual([(c, i) for c, _, i in got], [('mpu6000', ''), ('icm42688p', '! mpu6000 -R 6 -s start')])
+        got = cs.parse('if [ $A = no ]\nthen\n\tx start\nelse\n\ty start\nfi\nz start\n')
+        self.assertEqual([(c, w) for c, _, w in got], [('x', '[ $A = no ]'), ('y', '不是（[ $A = no ]）'), ('z', '')])
+
+    def test_condition_must_match_the_spec(self):
+        # 第 7 步起，任務資料只有在儲存晶片掛載失敗時才放記憶體。
+        line = 'param set-default SYS_DM_BACKEND 1\n'
+        def run(new):
+            s = dict(self.GOOD, defaults=self.GOOD['defaults'].replace(line, new))
+            spec = [r for r in self.SPEC if r['step'] <= 5 or r['name'] == 'SYS_DM_BACKEND']
+            return cs.check(s, self.CMDS, lambda n: True, spec, 7, PX4)[0]
+        self.assertEqual(run('if [ $STORAGE_AVAILABLE = no ]\nthen\n' + line + 'fi\n'), [])
+        self.one(run('if [ $STORAGE_AVAILABLE = yes ]\nthen\n' + line + 'fi\n'), 'SYS_DM_BACKEND', '= yes')
+        self.one(run('if [ $STORAGE_AVAILABLE = no ]\nthen\nelse\n' + line + 'fi\n'), 'SYS_DM_BACKEND', '不是')
+        self.one(run(line), 'SYS_DM_BACKEND', '一定會設')
 
 
 if __name__ == '__main__':
