@@ -120,10 +120,10 @@ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv</pre>
 <p>這是自審時才發現的，Kakute H7 剛好沒有踩到，所以 2.3 的比對看不出來。修正時先寫了幾行假的指令當考題，確認舊版會答錯。</p>
 
 <h3>抓到 PX4 的 bootloader 會誤動 PA0</h3>
-<p>拿 Kakute H7 的 bootloader 去讀，多出一支規格上沒有的 PA0。追進 PX4 的 bootloader：它想把 USB 電源偵測腳設成下拉輸入，寫法卻只留下「上下拉」那幾個位元，組別和編號都被清成 0，結果設定到 A 組第 0 支。</p>
+<p>拿 Kakute H7 的 bootloader 去讀，多出一支規格上沒有的 PA0。追進 PX4 的 bootloader：它想把 USB 電源偵測腳設成輸入，寫法卻只留下「上下拉」那幾個位元，組別和編號都被清成 0，結果設定到 A 組第 0 支。</p>
 <table>
 <tr><th>板子</th><th>PA0 接什麼</th><th>會怎樣</th></tr>
-<tr><td>Kakute H7</td><td>第 5 路馬達輸出</td><td>設成輸入並往下拉，不會讓馬達轉</td></tr>
+<tr><td>Kakute H7</td><td>第 5 路馬達輸出</td><td>變成輸入，不會讓馬達轉</td></tr>
 <tr><td>Air Pro</td><td>第 7 路輸出</td><td>同樣不會動，但我們有辦法讓它完全不發生</td></tr>
 </table>
 <p>PX4 有一個設定可以跳過這段程式。<b>下一章的 bootloader 會打開它</b>，並用這支工具確認 PA0 真的沒有被碰。</p>
