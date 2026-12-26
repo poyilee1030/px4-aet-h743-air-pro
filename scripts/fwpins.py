@@ -213,6 +213,9 @@ o['channels'] = [] if c is None else [dict(gpio=int(c[i]['gpio_out']), timer=int
     for i in rng(c) if int(c[i]['gpio_out'])]
 v = g('g_ledmap')
 o['led'] = [] if v is None else [int(v[i]) for i in rng(v) if int(v[i])]
+for k, sym in (('batt_v', 'DEFAULT_V_CHANNEL'), ('batt_i', 'DEFAULT_I_CHANNEL')):
+    v = g(sym)
+    o[k] = [] if v is None else [int(v[i]) for i in rng(v)]
 o['spi_dma'] = {}
 for n in range(1, 7):
     s = g('g_spi%ddev' % n)

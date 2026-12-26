@@ -1,0 +1,10 @@
+px4_board,sensor,bus,ap_rotation,ap_source
+micoair/h743-lite,icm45686,3,ROLL_180_YAW_90,MicoAir743-Lite
+micoair/h743-v2,bmi270,3,ROLL_180,MicoAir743v2
+micoair/h743-v2,bmi088,2,ROLL_180_YAW_270,MicoAir743v2
+holybro/kakuteh7v2,bmi270,,ROLL_180,KakuteH7v2
+holybro/kakuteh7,icm42688p,,ROLL_180_YAW_270,KakuteH7
+matek/h743,icm42688p,1,YAW_180,MatekH743
+matek/h743,icm42605,4,YAW_270,MatekH743
+cuav/7-nano,iim42652,,ROLL_90_YAW_90,CUAV-7-Nano
+cuav/7-nano,bmi088,,PITCH_90,CUAV-7-Nano

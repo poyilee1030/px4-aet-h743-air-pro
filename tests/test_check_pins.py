@@ -214,6 +214,14 @@ class CatchesMistakes(unittest.TestCase):
         self.assertEqual(self.tone_board(2), [])
         self.one(self.tone_board(12), 'PA15', '沒有用這個計時器')
 
+    def test_battery_reads_the_wrong_channel(self):
+        s = copy.deepcopy(KAKUTE)
+        for r in s:
+            if r['pin'] == 'PC0': r['expect'] = 'batt=1:v'
+        self.assertEqual(self.new(spec=s), [])  # Kakute H7 的電池電壓確實是 PC0、通道 10
+        f = self.fw(); f['batt_v'] = [4]
+        self.one(self.new(f, s), 'PC0', '通道 10')
+
     def test_can_timer_not_found(self):
         s = copy.deepcopy(KAKUTE)
         for r in s:

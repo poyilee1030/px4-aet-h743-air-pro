@@ -51,7 +51,9 @@
 #include <drivers/drv_hrt.h>
 #include <drivers/drv_board_led.h>
 #include <px4_platform_common/init.h>
+#include <systemlib/px4_macros.h>
 #include <px4_platform/board_dma_alloc.h>
+#include <px4_platform/gpio.h>
 
 #include <parameters/flashparams/flashfs.h>
 
@@ -70,6 +72,10 @@ __EXPORT void board_peripheral_reset(int ms)
 __EXPORT void stm32_boardinitialize(void)
 {
 	board_autoled_initialize();
+
+	const uint32_t gpio[] = PX4_GPIO_INIT_LIST;
+	px4_gpio_init(gpio, arraySize(gpio));
+
 	stm32_usbinitialize();
 }
 
@@ -77,6 +83,9 @@ __EXPORT int board_app_initialize(uintptr_t arg)
 {
 	/* 先啟動微秒計時器，後面的程式都靠它。 */
 	px4_platform_init();
+
+	/* 把 SPI 的 CS 全部設成高電位，晶片才不會搶著說話。 */
+	stm32_spiinitialize();
 
 	if (board_dma_alloc_init() < 0) {
 		syslog(LOG_ERR, "[boot] DMA alloc FAILED\n");

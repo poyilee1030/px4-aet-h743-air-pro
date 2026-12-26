@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Step 5：陀螺儀、氣壓計、電池</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>:root{color-scheme:dark;--bg:#121512;--panel:#1a1f1b;--line:#323a33;--ink:#e6e9e1;--mut:#9ea99d;
+--host:#86b9f5;--px4:#c6a8f7;--board:#7fd592;--hw:#e8bd5a;--bad:#ff8d7e;--good:#7fd592;--key:#f0d58a}
+*{box-sizing:border-box}html{scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main,nav.bar{max-width:67.5rem;margin:0 auto;padding:0 1.25rem}
+nav.bar{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem;padding-bottom:1rem;font-size:15px}
+nav.bar.top{border-bottom:1px solid var(--line)}nav.bar.bot{border-top:1px solid var(--line);margin-top:4rem}
+a{color:var(--host);text-underline-offset:3px}.off{color:var(--mut)}
+h1{font-size:2.5rem;line-height:1.2;margin:.6rem 0 1rem;letter-spacing:.01em}
+h2{font-size:1.65rem;line-height:1.3;margin:3.6rem 0 1rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:2.2rem 0 .6rem}
+.badge{display:inline-block;background:var(--board);color:#0d140e;font-weight:700;border-radius:4px;padding:.05rem .6rem;margin-top:2.2rem}
+.lead{font-size:1.12rem}b.ok{color:var(--good)}b.no{color:var(--bad)}b.key{color:var(--key)}
+code,pre,.s-mono,.s-key{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-variant-ligatures:none}
+code{font-size:.88em;background:#232a24;border-radius:4px;padding:.08em .34em}
+table{border-collapse:collapse;width:100%;margin:1.1rem 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}td.new::after{content:"新增";color:var(--board);font-size:12.5px;margin-left:.5em}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;font-size:15px;color:var(--mut);margin:1rem 0}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.45em}
+.c-host{background:var(--host)}.c-px4{background:var(--px4)}.c-board{background:var(--board)}.c-hw{background:var(--hw)}
+.card,.note{background:var(--panel);border-radius:8px;padding:1rem 1.25rem;margin:1.3rem 0}
+.card h3,.note h3{margin-top:.2rem}.note.warn{outline:1px solid var(--bad)}
+.src,.cmd,.out{margin:1.2rem 0;border-radius:8px;overflow:hidden;background:#0c0f0c}
+.src figcaption,.cmd figcaption,.out figcaption{font-size:14px;padding:.4rem .9rem;color:var(--mut);background:var(--panel)}
+.cmd{border-left:4px solid var(--host)}.cmd figcaption{color:var(--host)}
+pre{margin:0;padding:.8rem .9rem;font-size:14px;line-height:1.6;overflow-x:auto}
+.src pre span.l{display:block;padding-left:3.6rem;position:relative}
+.src pre span.l::before{content:attr(data-n);position:absolute;left:0;width:2.8rem;text-align:right;color:#667066;user-select:none}
+.src pre span.hl{background:#24331f;box-shadow:inset 3px 0 var(--board)}.src pre em{font-style:normal;color:#93a58f}
+.out b.n,ol.n li::marker{color:var(--key)}
+figure.fig{margin:1.6rem 0;background:var(--panel);border-radius:8px;padding:1rem}
+figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:var(--mut);font-size:15px;margin-top:.6rem}
+.s-box{fill:#20271f;stroke:var(--line)}.s-lbl{font-size:13px;fill:var(--ink)}.s-sm{font-size:11.5px;fill:var(--mut)}
+.s-mono{font-size:11.5px;fill:var(--ink)}.s-key{font-size:12.5px;fill:var(--key)}
+.err{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.err>div{background:var(--panel);border-radius:8px;padding:.9rem 1.1rem}
+.err h3{margin:.1rem 0 .4rem;color:var(--bad)}.err p{margin:.35rem 0}
+details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
+</style></head>
+<body>
+<nav class="bar top"><a href="step03.html">← Step 3：第一份 Air Pro 韌體，只有燈、USB 和參數</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 5</span>
+<h1>感測器的方向，照抄就會翻機</h1>
+<p class="lead">這一章讓韌體認得板子上的感測器：兩顆 IMU、一顆氣壓計、兩組電池的電壓和電流。最危險的不是「讀不到」，而是「讀到了，方向卻是錯的」：飛控會往錯的方向修正，一離地就翻。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s2">5.2</a></td><td class="new"><code>scripts/rotation.py</code></td><td>把 ArduPilot 寫的方向換算成 PX4 的編號</td></tr>
+<tr><td><a href="#s2">5.2</a></td><td class="new"><code>tests/rotation_cases.csv</code></td><td>九組已知答案</td></tr>
+<tr><td><a href="#s3">5.3</a></td><td class="new"><code>docs/startup.csv</code></td><td>開機時該啟動什麼、預設參數該是多少</td></tr>
+<tr><td><a href="#s3">5.3</a></td><td class="new"><code>scripts/check_startup.py</code></td><td>韌體裡的開機腳本和規格表比對</td></tr>
+<tr><td><a href="#s3">5.3</a></td><td class="new"><code>scripts/fwromfs.py</code></td><td>從 .elf 解出開機腳本</td></tr>
+<tr><td><a href="#s4">5.4</a></td><td class="new"><code>…/src/spi.cpp、i2c.cpp</code></td><td>匯流排上掛了什麼</td></tr>
+<tr><td><a href="#s4">5.4</a></td><td class="new"><code>…/init/rc.board_sensors</code></td><td>開機時啟動哪些驅動</td></tr>
+<tr><td><a href="#s5">5.5</a></td><td><code>…/src/board_config.h</code></td><td>電池用哪幾個類比通道</td></tr>
+<tr><td>—</td><td class="new"><code>scripts/verify.sh</code></td><td>一次跑完編譯和所有檢查</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p>ArduPilot 和 PX4 用同一套方向名稱，意思卻不同。<b class="key">名稱照抄會錯，要換算；換算對不對，要拿別的板子的已知答案來驗。</b></p>
+<p>這一章只做到<b>編譯過、核對過</b>。感測器有沒有回應、方向對不對，要等 Step 10 把板子拿在手上轉才知道。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>IMU</b></td><td>陀螺儀加上加速度計，量轉動的速度和受力的方向</td><td>飛控靠它知道自己現在的姿態。這塊板子有兩顆</td></tr>
+<tr><td><b>roll、pitch、yaw</b></td><td>繞前後軸、左右軸、上下軸的轉動</td><td>方向名稱 <code>ROLL_180_YAW_90</code> 就是「先繞前後軸轉 180 度，再繞上下軸轉 90 度」</td></tr>
+<tr><td><b>氣壓計</b></td><td>量氣壓，換算成高度</td><td>板上是 SPA06-003</td></tr>
+<tr><td><b>ADC（類比轉數位）</b></td><td>把電壓變成數字的電路。每支類比腳對應一個通道編號</td><td>電池電壓和電流都是這樣讀的</td></tr>
+<tr><td><b>開機腳本</b></td><td>韌體裡附的文字檔，PX4 開機時逐行執行</td><td>驅動要寫在裡面才會啟動</td></tr>
+</table></div>
+
+<h2 id="s1">5.1 為什麼這一步的錯，編譯器一個都抓不到</h2>
+<table>
+<tr><th>寫錯什麼</th><th>編譯</th><th>開機後</th></tr>
+<tr><td>方向編號</td><td>通過</td><td>一切看起來正常，起飛才出事</td></tr>
+<tr><td>腳本裡的匯流排編號</td><td>通過</td><td>那顆感測器不見了</td></tr>
+<tr><td>忘了把驅動編進去</td><td>通過</td><td>腳本印一行「找不到指令」，繼續開機</td></tr>
+<tr><td>參數名稱拼錯</td><td>通過</td><td>印一行警告，用預設值</td></tr>
+</table>
+<p>所以這一章先寫檢查，再寫設定。</p>
+
+<h2 id="s2">5.2 rotation.py 怎麼把 ArduPilot 的方向換成 PX4 的</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 <a href="step01.html#s2">setup.sh</a>）</figcaption><pre>python3 scripts/rotation.py YAW_90
+python3 scripts/rotation.py ROLL_180_YAW_90</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 第一行是 Air Pro 兩顆 IMU 的方向</figcaption><pre>$ python3 scripts/rotation.py YAW_90
+-R 10  （ROTATION_ROLL_180_YAW_90）
+$ python3 scripts/rotation.py ROLL_180_YAW_90
+-R 2  （ROTATION_YAW_90）</pre></figure>
+<p>ArduPilot 給 Air Pro 的定義，兩顆 IMU 都寫 <code>YAW_90</code>。PX4 也有一個 <code>YAW_90</code>，編號是 2，但正確答案是 <b class="ok">10</b>。</p>
+
+<h3>同一個名稱，為什麼不是同一個方向</h3>
+<figure class="fig"><svg viewBox="0 0 900 300" role="img" aria-label="ArduPilot 與 PX4 處理感測器座標的差別">
+<defs><marker id="e1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--mut)"/></marker></defs>
+<rect x="20" y="105" width="170" height="90" rx="8" class="s-box" style="stroke:var(--hw)"/>
+<text class="s-lbl" x="105" y="135" text-anchor="middle" font-weight="700">IMU 晶片</text>
+<text class="s-sm" x="105" y="160" text-anchor="middle">送出 x、y、z</text>
+<text class="s-sm" x="105" y="180" text-anchor="middle">z 朝晶片上方</text>
+<rect x="560" y="20" width="320" height="90" rx="8" class="s-box"/>
+<text class="s-lbl" x="720" y="50" text-anchor="middle" font-weight="700">ArduPilot</text>
+<text class="s-sm" x="720" y="76" text-anchor="middle">直接旋轉：這裡寫 YAW_90</text>
+<rect x="290" y="190" width="200" height="90" rx="8" class="s-box" style="stroke:var(--px4)"/>
+<text class="s-lbl" x="390" y="220" text-anchor="middle" font-weight="700">PX4 驅動先變號</text>
+<text class="s-sm" x="390" y="246" text-anchor="middle">x、−y、−z</text>
+<text class="s-sm" x="390" y="266" text-anchor="middle">等於繞 x 軸轉 180 度</text>
+<rect x="560" y="190" width="320" height="90" rx="8" class="s-box" style="stroke:var(--board)"/>
+<text class="s-lbl" x="720" y="220" text-anchor="middle" font-weight="700">PX4 再旋轉</text>
+<text class="s-sm" x="720" y="246" text-anchor="middle">要把上一步抵銷掉：ROLL_180_YAW_90</text>
+<g stroke="var(--mut)" stroke-width="2"><line x1="192" y1="135" x2="554" y2="70" marker-end="url(#e1)"/><line x1="192" y1="165" x2="284" y2="225" marker-end="url(#e1)"/><line x1="492" y1="235" x2="554" y2="235" marker-end="url(#e1)"/></g>
+<text class="s-sm" x="720" y="150" text-anchor="middle">兩條路的終點要是同一個方向</text>
+</svg><figcaption>圖 5.1 — PX4 的驅動多做了一步，所以旋轉也要多寫一步。</figcaption></figure>
+<p>「先變號、再旋轉」是在 PX4 驅動的程式裡看到的，不是猜的。換算只做一件事：</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/rotation.py:52–60 — 算出該有的方向，再找 PX4 哪個編號是它</figcaption><pre><span class="l" data-n="52">def to_px4(ap_name, driver, px4_dir):</span><span class="l" data-n="53">    """回傳 PX4 的編號。有好幾個編號代表同一個方向時，給最小的。"""</span><span class="l" data-n="54">    if driver not in FLIPPED:</span><span class="l" data-n="55">        raise ValueError(f'{driver} 的驅動沒有查過座標軸，不能換算')</span><span class="l hl" data-n="56">    want = matmul(matrix(ap_name), matrix('ROLL_180'))</span><span class="l hl" data-n="57">    for n, name in sorted(px4_table(px4_dir).items()):</span><span class="l hl" data-n="58">        if '68' not in name and same(matrix(name), want):  # 有一個方向的真實角度不是整數，名稱是近似值</span><span class="l hl" data-n="59">            return n</span><span class="l" data-n="60">    raise ValueError(f'PX4 沒有對應 {ap_name} 的方向')</span></pre></figure>
+
+<h3>怎麼知道換算是對的</h3>
+<p>這是整章最重要的問題。自己推導、自己寫測試，推錯了兩邊會一起錯。所以找<b>兩邊都支援的板子</b>當考題：題目是 ArduPilot 對那塊板子寫的方向，答案是 PX4 官方自己在用的編號。</p>
+<figure class="src" data-rev="worktree"><figcaption>tests/rotation_cases.csv:1–10 — 強調的兩列和 Air Pro 用的是同樣的 IMU</figcaption><pre><span class="l" data-n="1">px4_board,sensor,bus,ap_rotation,ap_source</span><span class="l hl" data-n="2">micoair/h743-lite,icm45686,3,ROLL_180_YAW_90,MicoAir743-Lite</span><span class="l hl" data-n="3">micoair/h743-v2,bmi270,3,ROLL_180,MicoAir743v2</span><span class="l" data-n="4">micoair/h743-v2,bmi088,2,ROLL_180_YAW_270,MicoAir743v2</span><span class="l" data-n="5">holybro/kakuteh7v2,bmi270,,ROLL_180,KakuteH7v2</span><span class="l" data-n="6">holybro/kakuteh7,icm42688p,,ROLL_180_YAW_270,KakuteH7</span><span class="l" data-n="7">matek/h743,icm42688p,1,YAW_180,MatekH743</span><span class="l" data-n="8">matek/h743,icm42605,4,YAW_270,MatekH743</span><span class="l" data-n="9">cuav/7-nano,iim42652,,ROLL_90_YAW_90,CUAV-7-Nano</span><span class="l" data-n="10">cuav/7-nano,bmi088,,PITCH_90,CUAV-7-Nano</span></pre></figure>
+<p>九組全部答對。答案不抄在這張表裡，測試時直接從 PX4 的原始碼讀。</p>
+<p>有一塊板子的 MPU6000 對不上，因為那顆晶片的 PX4 驅動處理座標的方式不同。所以 <code>rotation.py</code> 有一張清單，<b>沒有查過的驅動就拒絕換算</b>。</p>
+
+<h2 id="s3">5.3 check_startup.py 怎麼核對開機時會做什麼</h2>
+<h3>先跑一次：拿還沒做的韌體，它應該是紅的</h3>
+<figure class="out"><figcaption>實跑輸出 — 用上一章的最小韌體，要求第 5 步的功能</figcaption><pre>$ python3 scripts/check_startup.py 第3步的韌體.elf --step 5; echo 結束碼 $?
+不符  board_adc: 應為「start」，韌體是「沒有執行」
+不符  icm45686: 應為「-s -b 1 -R 10 start」，韌體是「沒有執行」
+不符  bmi270: 應為「-s -b 4 -R 10 start」，韌體是「沒有執行」
+不符  spa06: 應為「-I -b 2 -a 0x76 start」，韌體是「沒有執行」
+不符  BAT1_V_DIV: 應設成 11.0，腳本裡沒有
+不符  BAT1_V_DIV: 韌體裡沒有這個參數，設了也沒有用
+不符  BAT1_A_PER_V: 應設成 40.0，腳本裡沒有
+不符  BAT1_A_PER_V: 韌體裡沒有這個參數，設了也沒有用
+不符  BAT2_V_DIV: 應設成 11.0，腳本裡沒有
+不符  BAT2_V_DIV: 韌體裡沒有這個參數，設了也沒有用
+不符  BAT2_A_PER_V: 應設成 40.0，腳本裡沒有
+不符  BAT2_A_PER_V: 韌體裡沒有這個參數，設了也沒有用
+規格要求 10 項，腳本 1 個
+結果: 12 項不符
+結束碼 1</pre></figure>
+<p>寫好設定、重新編譯之後，再跑一次。這次用 <code>verify.sh</code>，它會編譯並跑完所有檢查：</p>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 5</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 腳位、開機腳本、大小與位址，三種檢查都要過</figcaption><pre>$ scripts/verify.sh 5
+[12:55:57] 開始 aeroeggtech_h743-air-pro_bootloader
+[12:56:31] 完成 aeroeggtech_h743-air-pro_bootloader（34 秒）
+     39608  e30c275068d50441  aeroeggtech_h743-air-pro_bootloader.bin
+     51943  d645390a093879c2  aeroeggtech_h743-air-pro_bootloader.px4
+[12:56:31] 開始 aeroeggtech_h743-air-pro_default
+[12:58:25] 完成 aeroeggtech_h743-air-pro_default（114 秒）
+    764644  ead14403eacbd742  aeroeggtech_h743-air-pro_default.bin
+    749503  835f4d1d137c152a  aeroeggtech_h743-air-pro_default.px4
+[12:58:25] 核對 bootloader 的腳位
+規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 全部符合
+[12:58:26] 核對韌體的腳位
+規格要求 19 支腳，韌體動到 19 支，DMA 通道 0+4
+計時器: TIM3 HRT
+結果: 全部符合
+[12:58:29] 核對韌體的開機腳本
+規格要求 10 項，腳本 2 個
+結果: 全部符合
+[12:58:29] 核對大小與位址
+bootloader 0x08000000 到 0x08009ab7     39,608 bytes，用掉 30.2%
+韌體         0x08020000 到 0x080daae3    764,644 bytes，用掉 41.7%
+參數區      0x081e0000 之後沒有寫入任何東西
+[12:58:30] 第 5 步的檢查全部通過</pre></figure>
+
+<h3>規格表長什麼樣</h3>
+<figure class="src" data-rev="worktree"><figcaption>docs/startup.csv:1–11 — IMU 只寫 ArduPilot 的方向，編號由程式換算</figcaption><pre><span class="l" data-n="1">step,script,name,expect,source,note</span><span class="l" data-n="2">3,defaults,CBRK_SUPPLY_CHK,894281,板子沒有把 5V 狀態接回 MCU,關掉解鎖前的供電檢查</span><span class="l" data-n="3">3,defaults,SYS_DM_BACKEND,1,Step 3 還沒有儲存,Step 7 啟用儲存後拿掉</span><span class="l" data-n="4">5,sensors,board_adc,start,PX4,電池電壓電流由它讀</span><span class="l hl" data-n="5">5,sensors,icm45686,spi=1 ap=YAW_90,PR35612,IMU1</span><span class="l hl" data-n="6">5,sensors,bmi270,spi=4 ap=YAW_90,PR35612,IMU2</span><span class="l hl" data-n="7">5,sensors,spa06,i2c=2:0x76,PR35612+Air,氣壓計</span><span class="l" data-n="8">5,defaults,BAT1_V_DIV,11.0,PR35612,分壓比；要用電表校正</span><span class="l" data-n="9">5,defaults,BAT1_A_PER_V,40.0,PR35612,要用電流表校正</span><span class="l" data-n="10">5,defaults,BAT2_V_DIV,11.0,PR35612,分壓比；要用電表校正</span><span class="l" data-n="11">5,defaults,BAT2_A_PER_V,40.0,推論,PR35612 沒有寫第二組的電流比例，先用和第一組相同的值</span></pre></figure>
+
+<h3>腳本藏在韌體的哪裡</h3>
+<p>PX4 把開機腳本壓縮後塞進韌體，格式叫 CROMFS。<code>fwromfs.py</code> 照格式解開。看韌體裡的那一份，才會發現「檔案忘了放進去」這種錯。</p>
+<table>
+<tr><th>從 .elf 讀什麼</th><th>用來抓什麼</th></tr>
+<tr><td>開機腳本的內容</td><td>少啟動、多啟動、參數不對</td></tr>
+<tr><td>指令清單</td><td>腳本要啟動的驅動根本沒編進去</td></tr>
+<tr><td>參數名稱</td><td>名稱拼錯，或那個模組沒編進去</td></tr>
+</table>
+<p><b>原本以為</b>照格式文件寫就能解開。文件說「一個資料夾的最後一個檔案，下一個寫 0」，PX4 編出來的卻指到上一層的下一個，結果所有檔案都跑進同一個資料夾。拿解出來的檔案和編譯資料夾逐一比對，才看出來。</p>
+
+<h2 id="s4">5.4 spi.cpp 和 rc.board_sensors 怎麼合作啟動一顆感測器</h2>
+<h3>先看：驅動啟動時會執行的四行</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 5.3 的 verify.sh）</figcaption><pre>python3 scripts/fwromfs.py .work/out/aeroeggtech_h743-air-pro_default/aeroeggtech_h743-air-pro_default.elf rc.board_sensors</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 從韌體裡解出來的，註解已經不見了</figcaption><pre>$ python3 scripts/fwromfs.py …/aeroeggtech_h743-air-pro_default.elf rc.board_sensors
+board_adc start
+icm45686 -s -b 1 -R 10 start
+bmi270 -s -b 4 -R 10 start
+spa06 -I -b 2 -a 0x76 start</pre></figure>
+<table>
+<tr><th>選項</th><th>意思</th></tr>
+<tr><td><code>-s</code> / <code>-I</code></td><td>在內部的 SPI / 內部的 I2C</td></tr>
+<tr><td><code>-b 1</code></td><td>第 1 條匯流排</td></tr>
+<tr><td><code>-R 10</code></td><td>方向，5.2 算出來的</td></tr>
+<tr><td><code>-a 0x76</code></td><td>I2C 裝置的位址</td></tr>
+</table>
+<p>腳本只說「第 1 條 SPI 上有一顆 ICM-45686」。CS 是哪支腳，由 <code>spi.cpp</code> 回答：</p>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/spi.cpp:46–53 — 驅動代號加上 CS 腳</figcaption><pre><span class="l" data-n="46">constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {</span><span class="l" data-n="47">	initSPIBus(SPI::Bus::SPI1, {</span><span class="l hl" data-n="48">		initSPIDevice(DRV_IMU_DEVTYPE_ICM45686, SPI::CS{GPIO::PortA, GPIO::Pin4}),</span><span class="l" data-n="49">	}),</span><span class="l" data-n="50">	initSPIBus(SPI::Bus::SPI4, {</span><span class="l hl" data-n="51">		initSPIDevice(DRV_IMU_DEVTYPE_BMI270, SPI::CS{GPIO::PortE, GPIO::Pin11}),</span><span class="l" data-n="52">	}),</span><span class="l" data-n="53">};</span></pre></figure>
+<p>兩邊對不上的話，驅動會說找不到裝置。規格表的 <code>spi=1:0x34</code>（腳位）和 <code>spi=1</code>（開機腳本）就是為了讓兩邊都被檢查。</p>
+
+<h2 id="s5">5.5 board_config.h 怎麼量兩組電池</h2>
+<h3>先看：哪支腳對哪個通道</h3>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/board_config.h:79–88 — 通道編號由晶片決定，不能自己取</figcaption><pre><span class="l" data-n="79">#define PX4_ADC_GPIO \</span><span class="l" data-n="80"><em>	/* PC0 */  GPIO_ADC123_INP10, \</em></span><span class="l" data-n="81"><em>	/* PC1 */  GPIO_ADC123_INP11, \</em></span><span class="l" data-n="82"><em>	/* PC4 */  GPIO_ADC12_INP4,   \</em></span><span class="l" data-n="83"><em>	/* PB0 */  GPIO_ADC12_INP9</em></span><span class="l" data-n="84"> </span><span class="l hl" data-n="85">#define ADC_BATTERY1_VOLTAGE_CHANNEL   10  /* PC0 */</span><span class="l hl" data-n="86">#define ADC_BATTERY1_CURRENT_CHANNEL   11  /* PC1 */</span><span class="l hl" data-n="87">#define ADC_BATTERY2_VOLTAGE_CHANNEL   4   /* PC4 */</span><span class="l hl" data-n="88">#define ADC_BATTERY2_CURRENT_CHANNEL   9   /* PB0。PR #35612 的參數寫 34，但晶片上 PB0 是 9 */</span></pre></figure>
+<p>核對工具這一步也學會了讀電池通道：規格表寫 PB0，它就去查 PB0 在這顆晶片上是第幾通道，再看韌體裡填的是不是同一個。第 2 章留下的「34 還是 9」就是這樣擋下來的。</p>
+<table>
+<tr><th>數字</th><th>來源</th><th>可信程度</th></tr>
+<tr><td>電壓分壓 11 倍</td><td>ArduPilot 的定義</td><td>要用電表校正</td></tr>
+<tr><td>第一組電流 40 A/V</td><td>ArduPilot 的定義</td><td>要用電流表校正</td></tr>
+<tr><td>第二組電流 40 A/V</td><td>沒有資料，先填和第一組相同</td><td><b class="no">猜的</b></td></tr>
+</table>
+<p>板子不會回報「這組電池有沒有接」。設定成換算後低於 5.6 V 就當作沒接，免得只插 USB 時出現一顆電壓很低的假電池。</p>
+
+<h2 id="s6">5.6 常見錯誤</h2>
+<div class="err">
+<div><h3>照抄 ArduPilot 的方向名稱</h3><p>後果：PX4 會以為機身上下顛倒。編譯和開機都正常，起飛就翻。</p><p>正解：用 <code>rotation.py</code> 換算，Step 10 再用手轉板子確認。</p></div>
+<div><h3>改了 rc.board_sensors，忘了改 default.px4board</h3><p>後果：驅動沒編進去，開機只印一行找不到指令。</p><p>正解：<code>check_startup.py</code> 會說「沒有編進這個韌體」。</p></div>
+<div><h3>用 param set 寫預設值</h3><p>後果：使用者每次改的設定，重開機就被蓋掉。</p><p>正解：板級腳本一律用 <code>param set-default</code>。核對工具會擋。</p></div>
+<div><h3>編譯不過：implicit declaration of px4_gpio_init</h3><p>後果：<code>init.c</code> 編譯失敗。</p><p>正解：要自己引入 <code>px4_platform/gpio.h</code> 和 <code>systemlib/px4_macros.h</code>。</p></div>
+</div>
+
+<h2 id="s7">5.7 小結與下一步</h2>
+<p>韌體現在認得所有板上的感測器，方向經過九組已知答案驗證，開機腳本也有了自動核對。</p>
+<p>這一章的限制：<b class="no">沒有上過實機</b>。而且方向換算是對的，不代表 ArduPilot 那份定義寫的方向就是對的，它本身還沒有合併。</p>
+<p>下一章接上十路輸出和蜂鳴器。</p>
+<details><summary>把 -R 10 改成 -R 2，檢查會說什麼？</summary><p>「icm45686: 應為 -s -b 1 -R 10 start，韌體是 -s -b 1 -R 2 start」。編譯不會有任何抱怨。</p></details>
+<details><summary>為什麼考題要挑兩邊都支援的板子？</summary><p>因為答案不是我們給的。自己推導的規則用自己推導的答案來驗，等於沒驗。</p></details>
+<details><summary>兩顆 IMU 的方向一樣，是不是可以只驗一顆？</summary><p>不行。它們是不同廠商的晶片，驅動也不同。要各自看過驅動怎麼處理座標，考題裡也各有一塊板子。</p></details>
+</main><nav class="bar bot"><a href="step03.html">← Step 3：第一份 Air Pro 韌體，只有燈、USB 和參數</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</body></html>
