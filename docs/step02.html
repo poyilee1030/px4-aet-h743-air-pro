@@ -41,7 +41,7 @@ figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:
 details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
 </style></head>
 <body>
-<nav class="bar top"><a href="step01.html">← Step 1：先證明工具沒問題</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 2</span>
+<nav class="bar top"><a href="step01.html">← Step 1：先證明工具沒問題</a><a href="index.html">↑ 目錄</a><a href="step03.html">Step 3：第一份 Air Pro 韌體，只有燈、USB 和參數 →</a></nav><main><span class="badge">Step 2</span>
 <h1>腳位寫錯，要在燒進板子之前就知道</h1>
 <p class="lead">移植的工作大半是「告訴 PX4 哪支腳接什麼」。寫錯一支，輕則感測器沒反應，重則馬達腳在開機時亂動。這一章做一個核對工具，讓電腦在編譯完就抓出來，不必等燒板子。</p>
 
@@ -239,5 +239,5 @@ OK</pre></figure>
 <details><summary>為什麼不直接檢查 board.h 裡寫的腳位？</summary><p>那只能證明「寫了什麼」。巨集被別處蓋掉、檔案沒被編到、PX4 共用程式多動一支腳，都要看編好的結果才知道。</p></details>
 <details><summary>規格表為什麼要有 step 欄？</summary><p>下一章的韌體只該碰 USB 和 LED。如果它動到馬達腳，就算設得完全正確，也應該算錯。</p></details>
 <details><summary>工具追不到某支腳的設定時，為什麼不略過？</summary><p>略過等於說「沒問題」。它會列出是哪個函式，看過之後才放進已知清單。</p></details>
-</main><nav class="bar bot"><a href="step01.html">← Step 1：先證明工具沒問題</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</main><nav class="bar bot"><a href="step01.html">← Step 1：先證明工具沒問題</a><a href="index.html">↑ 目錄</a><a href="step03.html">Step 3：第一份 Air Pro 韌體，只有燈、USB 和參數 →</a></nav>
 </body></html>

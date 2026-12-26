@@ -1,0 +1,7 @@
+$ python3 scripts/check_pins.py 拿掉保護的bootloader.elf --bootloader; echo 結束碼 $?
+不符  PA10: arm_usbinitialize 設成 AF10，規格是 數傳，這個版本不該動它
+不符  PA0: bootloader_main 設成 輸入，規格是 輸出 7，這個版本不該動它
+規格要求 4 支腳，韌體動到 6 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 2 項不符
+結束碼 1

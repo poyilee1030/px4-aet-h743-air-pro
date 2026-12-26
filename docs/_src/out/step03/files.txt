@@ -1,0 +1,18 @@
+$ find boards/aeroeggtech/h743-air-pro -type f | sort
+boards/aeroeggtech/h743-air-pro/bootloader.px4board
+boards/aeroeggtech/h743-air-pro/default.px4board
+boards/aeroeggtech/h743-air-pro/firmware.prototype
+boards/aeroeggtech/h743-air-pro/init/rc.board_defaults
+boards/aeroeggtech/h743-air-pro/nuttx-config/bootloader/defconfig
+boards/aeroeggtech/h743-air-pro/nuttx-config/include/board.h
+boards/aeroeggtech/h743-air-pro/nuttx-config/include/board_dma_map.h
+boards/aeroeggtech/h743-air-pro/nuttx-config/nsh/defconfig
+boards/aeroeggtech/h743-air-pro/nuttx-config/scripts/bootloader_script.ld
+boards/aeroeggtech/h743-air-pro/nuttx-config/scripts/script.ld
+boards/aeroeggtech/h743-air-pro/src/CMakeLists.txt
+boards/aeroeggtech/h743-air-pro/src/board_config.h
+boards/aeroeggtech/h743-air-pro/src/bootloader_main.c
+boards/aeroeggtech/h743-air-pro/src/hw_config.h
+boards/aeroeggtech/h743-air-pro/src/init.c
+boards/aeroeggtech/h743-air-pro/src/led.c
+boards/aeroeggtech/h743-air-pro/src/usb.c

@@ -11,7 +11,8 @@
 | 編譯環境可重建 | 只在一台 Ubuntu 24.04 上驗過 |
 | 參考板（Kakute H7、MicoAir743 v2）編譯 | 編譯過，兩次結果相同 |
 | 腳位規格表與自動核對 | 58 支腳有出處；工具用 Kakute H7 的韌體驗過 |
-| Air Pro 板級設定 | 還沒開始 |
+| Air Pro 最小韌體（燈、USB、參數） | 編譯過，腳位核對全部符合 |
+| 馬達輸出、感測器、儲存、遙控 | 還沒開始 |
 | 實機 | 還沒測 |
 
 完整規劃在 [ROADMAP.md](ROADMAP.md)，每一步的教學頁從 [docs/index.html](docs/index.html) 開始（下載後用瀏覽器開）。
@@ -29,14 +30,25 @@ scripts/build.sh holybro_kakuteh7_bootloader      # 先編一個小的，確認�
 
 產物在 `.work/out/<目標>/`。
 
+## 做出可以燒的 Air Pro 韌體
+
+```bash
+scripts/package.sh 3        # 3 是「做到第 3 步」，約 2 分鐘
+```
+
+產物在 `.work/out/release-step3/`。燒錄之前一定要先備份，步驟在 [docs/flash-win11.md](docs/flash-win11.md)。
+
+USB 識別碼用的是測試號碼，不該隨成品散布，所以這個 repo 不提供編好的檔案。
+
 ## 內容
 
 | 路徑 | 做什麼 |
 |---|---|
 | `boards/` | 板級設定，編譯時疊到 PX4 上 |
-| `scripts/` | 建環境、編譯、量基線、核對腳位、產生教學頁 |
+| `scripts/` | 建環境、編譯、量基線、核對腳位、打包、產生教學頁 |
 | `tests/` | 檢查腳本和核對工具自己的行為 |
 | `docs/pins.csv` | Air Pro 每支腳接什麼，附來源 |
+| `docs/flash-win11.md` | Win11 的備份、燒錄、還原步驟 |
 | `docs/baseline.md` | 每一步量到的數字與踩過的坑，只追加 |
 
 ## 授權

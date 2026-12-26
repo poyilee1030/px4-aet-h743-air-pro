@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Step 3：第一份 Air Pro 韌體，只有燈、USB 和參數</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>:root{color-scheme:dark;--bg:#121512;--panel:#1a1f1b;--line:#323a33;--ink:#e6e9e1;--mut:#9ea99d;
+--host:#86b9f5;--px4:#c6a8f7;--board:#7fd592;--hw:#e8bd5a;--bad:#ff8d7e;--good:#7fd592;--key:#f0d58a}
+*{box-sizing:border-box}html{scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main,nav.bar{max-width:67.5rem;margin:0 auto;padding:0 1.25rem}
+nav.bar{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem;padding-bottom:1rem;font-size:15px}
+nav.bar.top{border-bottom:1px solid var(--line)}nav.bar.bot{border-top:1px solid var(--line);margin-top:4rem}
+a{color:var(--host);text-underline-offset:3px}.off{color:var(--mut)}
+h1{font-size:2.5rem;line-height:1.2;margin:.6rem 0 1rem;letter-spacing:.01em}
+h2{font-size:1.65rem;line-height:1.3;margin:3.6rem 0 1rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:2.2rem 0 .6rem}
+.badge{display:inline-block;background:var(--board);color:#0d140e;font-weight:700;border-radius:4px;padding:.05rem .6rem;margin-top:2.2rem}
+.lead{font-size:1.12rem}b.ok{color:var(--good)}b.no{color:var(--bad)}b.key{color:var(--key)}
+code,pre,.s-mono,.s-key{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-variant-ligatures:none}
+code{font-size:.88em;background:#232a24;border-radius:4px;padding:.08em .34em}
+table{border-collapse:collapse;width:100%;margin:1.1rem 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}td.new::after{content:"新增";color:var(--board);font-size:12.5px;margin-left:.5em}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;font-size:15px;color:var(--mut);margin:1rem 0}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.45em}
+.c-host{background:var(--host)}.c-px4{background:var(--px4)}.c-board{background:var(--board)}.c-hw{background:var(--hw)}
+.card,.note{background:var(--panel);border-radius:8px;padding:1rem 1.25rem;margin:1.3rem 0}
+.card h3,.note h3{margin-top:.2rem}.note.warn{outline:1px solid var(--bad)}
+.src,.cmd,.out{margin:1.2rem 0;border-radius:8px;overflow:hidden;background:#0c0f0c}
+.src figcaption,.cmd figcaption,.out figcaption{font-size:14px;padding:.4rem .9rem;color:var(--mut);background:var(--panel)}
+.cmd{border-left:4px solid var(--host)}.cmd figcaption{color:var(--host)}
+pre{margin:0;padding:.8rem .9rem;font-size:14px;line-height:1.6;overflow-x:auto}
+.src pre span.l{display:block;padding-left:3.6rem;position:relative}
+.src pre span.l::before{content:attr(data-n);position:absolute;left:0;width:2.8rem;text-align:right;color:#667066;user-select:none}
+.src pre span.hl{background:#24331f;box-shadow:inset 3px 0 var(--board)}.src pre em{font-style:normal;color:#93a58f}
+.out b.n,ol.n li::marker{color:var(--key)}
+figure.fig{margin:1.6rem 0;background:var(--panel);border-radius:8px;padding:1rem}
+figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:var(--mut);font-size:15px;margin-top:.6rem}
+.s-box{fill:#20271f;stroke:var(--line)}.s-lbl{font-size:13px;fill:var(--ink)}.s-sm{font-size:11.5px;fill:var(--mut)}
+.s-mono{font-size:11.5px;fill:var(--ink)}.s-key{font-size:12.5px;fill:var(--key)}
+.err{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.err>div{background:var(--panel);border-radius:8px;padding:.9rem 1.1rem}
+.err h3{margin:.1rem 0 .4rem;color:var(--bad)}.err p{margin:.35rem 0}
+details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
+</style></head>
+<body>
+<nav class="bar top"><a href="step02.html">← Step 2：讓電腦替你核對每一支腳</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 3</span>
+<h1>第一份韌體，故意做得很小</h1>
+<p class="lead">這份韌體沒有馬達輸出、沒有感測器、不碰板上的儲存晶片。它只回答三個問題：燒得進去嗎？開得了機嗎？退得回 ArduPilot 嗎？這三個沒有答案之前，加再多功能都只是增加懷疑對象。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s2">3.2</a></td><td class="new"><code>scripts/package.sh</code></td><td>編譯、核對、打包，一個指令做完</td></tr>
+<tr><td><a href="#s3">3.3</a></td><td class="new"><code>boards/aeroeggtech/h743-air-pro/</code></td><td>Air Pro 的板級設定，全部 17 個檔案</td></tr>
+<tr><td><a href="#s4">3.4</a></td><td class="new"><code>…/src/hw_config.h</code></td><td>bootloader 的設定</td></tr>
+<tr><td><a href="#s5">3.5</a></td><td class="new"><code>…/src/init.c</code></td><td>開機初期的程式，含參數區的位置</td></tr>
+<tr><td><a href="#s6">3.6</a></td><td class="new"><code>scripts/make_hex.py</code></td><td>把 bootloader 和韌體合併成一個 .hex</td></tr>
+<tr><td><a href="#s6">3.6</a></td><td class="new"><code>tests/test_make_hex.py</code></td><td>確認合併檔正確，壞的輸入會被擋下</td></tr>
+<tr><td><a href="#s7">3.7</a></td><td class="new"><code>docs/flash-win11.md</code></td><td>Win11 的備份、燒錄、還原步驟</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">第一次上板，能壞的東西越少越好。</b>完整韌體用到 55 支腳，這一份只用 5 支：USB 兩支，燈三支。</p>
+<p>這一章只做到<b>編譯過、核對過</b>。還沒有人把它燒進真的板子，那是下一步。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>DFU</b></td><td>晶片原廠燒死在晶片裡的燒錄模式，按住 BOOT 上電就會進去</td><td>全新的板子靠它燒第一次；燒壞了也靠它救回來</td></tr>
+<tr><td><b>.hex</b></td><td>每一行都帶著位址的燒錄檔</td><td>一個檔案可以放兩段不相連的程式</td></tr>
+<tr><td><b>flash 區塊（sector）</b></td><td>flash 一次只能擦掉一整塊。這顆晶片有 16 塊，每塊 128 KB，編號 0 到 15</td><td>bootloader、韌體、參數要各占整數塊</td></tr>
+<tr><td><b>VID、PID</b></td><td>USB 裝置報給電腦的廠商編號和產品編號</td><td>電腦靠它認出這是什麼裝置</td></tr>
+<tr><td><b>參數</b></td><td>PX4 的設定值，關機後要記得</td><td>這份韌體唯一會寫進 flash 的東西</td></tr>
+</table></div>
+
+<h2 id="s1">3.1 為什麼不一次做完再燒</h2>
+<p>完整的韌體燒進去沒反應時，可能的原因有幾十個。最小的韌體沒反應，只剩下幾個：</p>
+<table>
+<tr><th>看到什麼</th><th>最小韌體能推論出什麼</th></tr>
+<tr><td>完全沒有燈</td><td>bootloader 沒跑：時脈、燒錄位址，或燈的極性猜反了</td></tr>
+<tr><td>綠燈一直閃，藍燈不閃</td><td>bootloader 正常，韌體沒跑起來</td></tr>
+<tr><td>綠燈閃、藍燈快閃，電腦看不到 COM 埠</td><td>韌體在跑，問題在 USB</td></tr>
+<tr><td>都正常，但參數重開就忘</td><td>問題在 flash 的參數區</td></tr>
+</table>
+
+<h2 id="s2">3.2 package.sh 怎麼做出一份可以燒的韌體</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/package.sh 3</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 3 是「做到第 3 步」，核對腳位時要用</figcaption><pre>$ scripts/package.sh 3
+[05:21:14] 開始 aeroeggtech_h743-air-pro_bootloader
+[05:21:49] 完成 aeroeggtech_h743-air-pro_bootloader（35 秒）
+     39608  e30c275068d50441  aeroeggtech_h743-air-pro_bootloader.bin
+     51943  a5f62b07374d8497  aeroeggtech_h743-air-pro_bootloader.px4
+[05:21:50] 開始 aeroeggtech_h743-air-pro_default
+[05:22:53] 完成 aeroeggtech_h743-air-pro_default（63 秒）
+    720752  b3fa210fd93cd7fa  aeroeggtech_h743-air-pro_default.bin
+    708531  cea74499018020f1  aeroeggtech_h743-air-pro_default.px4
+[05:22:53] 核對 bootloader 的腳位
+規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 全部符合
+[05:22:53] 核對韌體的腳位
+規格要求 5 支腳，韌體動到 5 支，DMA 通道 0+0
+計時器: TIM3 HRT
+結果: 全部符合
+[05:22:54] 合併成 .hex
+bootloader 0x08000000 到 0x08009ab7     39,608 bytes，用掉 30.2%
+韌體         0x08020000 到 0x080cff6f    720,752 bytes，用掉 39.3%
+參數區      0x081e0000 之後沒有寫入任何東西
+[05:22:54] 完成: /home/user/w2/out/release-step3</pre></figure>
+<p>這份輸出裡有兩個「全部符合」和一張位址表。任何一項不對，它就停下來，也不會留下可以燒的檔案。</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/package.sh:21–34 — 先核對，全部通過才產生檔案</figcaption><pre><span class="l" data-n="21">log "核對 bootloader 的腳位"</span><span class="l hl" data-n="22">python3 "$REPO_ROOT/scripts/check_pins.py" "$boot.elf" --bootloader</span><span class="l" data-n="23">log "核對韌體的腳位"</span><span class="l hl" data-n="24">python3 "$REPO_ROOT/scripts/check_pins.py" "$app.elf" --step "$step"</span><span class="l" data-n="25"> </span><span class="l" data-n="26"><em># 先放暫存資料夾，全部成功才換成正式的名字。</em></span><span class="l" data-n="27">tmp="$(mktemp -d "$OUT_DIR/.release.XXXXXX")"; trap 'rm -rf -- "$tmp"' EXIT</span><span class="l" data-n="28">log "合併成 .hex"</span><span class="l hl" data-n="29">python3 "$REPO_ROOT/scripts/make_hex.py" "$boot.bin" "$app.px4" "$tmp/$name.hex"</span><span class="l" data-n="30">cp -- "$app.px4" "$tmp/$name.px4"</span><span class="l" data-n="31">cp -- "$REPO_ROOT/docs/flash-win11.md" "$tmp/"</span><span class="l" data-n="32">(cd "$tmp" &amp;&amp; sha256sum "$name.hex" "$name.px4" &gt; SHA256SUMS)</span><span class="l hl" data-n="33">chmod 755 "$tmp"; mv -- "$tmp" "$dest"</span><span class="l" data-n="34">log "完成: $dest"</span></pre></figure>
+
+<h2 id="s3">3.3 Air Pro 的板級設定由哪些檔案組成</h2>
+<h3>先看一眼</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄）</figcaption><pre>find boards/aeroeggtech/h743-air-pro -type f | sort</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 全部的檔案</figcaption><pre>$ find boards/aeroeggtech/h743-air-pro -type f | sort
+boards/aeroeggtech/h743-air-pro/bootloader.px4board
+boards/aeroeggtech/h743-air-pro/default.px4board
+boards/aeroeggtech/h743-air-pro/firmware.prototype
+boards/aeroeggtech/h743-air-pro/init/rc.board_defaults
+boards/aeroeggtech/h743-air-pro/nuttx-config/bootloader/defconfig
+boards/aeroeggtech/h743-air-pro/nuttx-config/include/board.h
+boards/aeroeggtech/h743-air-pro/nuttx-config/include/board_dma_map.h
+boards/aeroeggtech/h743-air-pro/nuttx-config/nsh/defconfig
+boards/aeroeggtech/h743-air-pro/nuttx-config/scripts/bootloader_script.ld
+boards/aeroeggtech/h743-air-pro/nuttx-config/scripts/script.ld
+boards/aeroeggtech/h743-air-pro/src/CMakeLists.txt
+boards/aeroeggtech/h743-air-pro/src/board_config.h
+boards/aeroeggtech/h743-air-pro/src/bootloader_main.c
+boards/aeroeggtech/h743-air-pro/src/hw_config.h
+boards/aeroeggtech/h743-air-pro/src/init.c
+boards/aeroeggtech/h743-air-pro/src/led.c
+boards/aeroeggtech/h743-air-pro/src/usb.c</pre></figure>
+<table>
+<tr><th>檔案</th><th>誰讀它</th><th>決定什麼</th></tr>
+<tr><td><code>default.px4board</code></td><td>PX4 的編譯系統</td><td>要編進哪些功能。沒列的就不存在，這是「最小」的來源</td></tr>
+<tr><td><code>nuttx-config/*/defconfig</code></td><td>NuttX</td><td>晶片型號、開哪些周邊、USB 的 VID 和 PID</td></tr>
+<tr><td><code>nuttx-config/include/board.h</code></td><td>NuttX</td><td>時脈，還有每個周邊用哪支腳</td></tr>
+<tr><td><code>nuttx-config/scripts/*.ld</code></td><td>連結器</td><td>程式放在 flash 的哪一段</td></tr>
+<tr><td><code>src/</code></td><td>編進韌體</td><td>燈、USB、開機流程</td></tr>
+<tr><td><code>init/rc.board_defaults</code></td><td>開機腳本</td><td>這塊板子的預設參數</td></tr>
+<tr><td><code>firmware.prototype</code></td><td>打包工具</td><td>板子代號 2508、大小上限</td></tr>
+</table>
+<p>大部分的時脈和連結設定沿用 Kakute H7：同一顆晶片，同樣是 8 MHz 晶振。<code>board.h</code> 已經寫好後面幾步要用的腳位，但對應的周邊在 <code>defconfig</code> 裡還沒開，所以不會編進去。核對工具證明了這件事：韌體只動到 5 支腳。</p>
+
+<h3>為什麼 commander 要拖著 navigator 和 sensors 一起編</h3>
+<p><b>原本以為</b>不要的功能不列就好。第一次編譯失敗，錯誤是 <code>'GF_ACTION' is not a member of 'px4::params'</code>。PX4 的主控模組 commander 會讀電子圍欄和感測器的參數，而那些參數定義在 navigator 和 sensors 裡。所以這兩個也得放進來，雖然現在沒有東西讓它們做。</p>
+
+<h2 id="s4">3.4 hw_config.h 怎麼讓 bootloader 不去碰別人的腳</h2>
+<h3>先跑一次：把保護拿掉會怎樣</h3>
+<p>上一章發現 PX4 共用的 bootloader 會誤動 PA0。這裡故意把兩個保護設定拿掉，重新編譯，再核對一次：</p>
+<figure class="out"><figcaption>實跑輸出 — 拿掉保護的版本</figcaption><pre>$ python3 scripts/check_pins.py 拿掉保護的bootloader.elf --bootloader; echo 結束碼 $?
+不符  PA10: arm_usbinitialize 設成 AF10，規格是 數傳，這個版本不該動它
+不符  PA0: bootloader_main 設成 輸入，規格是 輸出 7，這個版本不該動它
+規格要求 4 支腳，韌體動到 6 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 2 項不符
+結束碼 1</pre></figure>
+<p>這兩支腳在 Air Pro 上，一支是第 7 路輸出，一支是數傳的接收。加回保護之後，就是 3.2 看到的<b class="ok">全部符合</b>。</p>
+<table>
+<tr><th>保護</th><th>寫在哪</th><th>擋掉什麼</th></tr>
+<tr><td><code>BOARD_USB_VBUS_SENSE_DISABLED</code></td><td><code>hw_config.h</code></td><td>誤設 PA0 的那段程式</td></tr>
+<tr><td><code>CONFIG_OTG_ID_GPIO_DISABLE=y</code></td><td>兩份 <code>defconfig</code></td><td>NuttX 把 PA10 拿去當 USB 的 ID 腳</td></tr>
+</table>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/hw_config.h:53–60 — 沒有供電偵測腳的板子要這樣設</figcaption><pre><span class="l" data-n="53"><em>/* 沒有 USB 供電偵測腳。不定義 BOARD_VBUS，bootloader 就每次開機都等滿 BOOTLOADER_DELAY。</em></span><span class="l" data-n="54"><em> *</em></span><span class="l" data-n="55"><em> * 一定要關掉偵測：PX4 的 bootloader 在這裡只取了腳位設定裡的上下拉欄位，port 和 pin 都變成 0，</em></span><span class="l" data-n="56"><em> * 結果是去設定 PA0。PA0 在這塊板子上是第 7 路輸出。 */</em></span><span class="l hl" data-n="57">#define BOARD_USB_VBUS_SENSE_DISABLED  1</span><span class="l" data-n="58"><em>/* 離開 bootloader 時 PX4 仍會無條件把這支腳設成輸入，所以必須給一個值。</em></span><span class="l" data-n="59"><em> * 給 PA11（USB D-）：它本來就要在這時放開，不會動到別的東西。 */</em></span><span class="l hl" data-n="60">#define GPIO_OTGFS_VBUS                (GPIO_INPUT|GPIO_FLOAT|GPIO_PORTA|GPIO_PIN11)</span></pre></figure>
+
+<h3>這塊板子不知道 USB 有沒有插著</h3>
+<p>多數飛控會把 USB 的 5V 接一條線回晶片，用來判斷線插上了沒。依手上的資料，這塊板子沒有。影響有兩個：</p>
+<table>
+<tr><th>在哪</th><th>怎麼處理</th><th>代價</th></tr>
+<tr><td>bootloader</td><td>每次開機都等 5 秒，看有沒有人要更新</td><td>開機慢 5 秒，只接電池時也一樣</td></tr>
+<tr><td>韌體</td><td><code>board_read_VBUS_state()</code> 固定回答「插著」</td><td>只接電池時，它也會一直等電腦來連</td></tr>
+</table>
+
+<h2 id="s5">3.5 init.c 怎麼開機，參數又存在哪裡</h2>
+<h3>先看：上電之後的順序</h3>
+<figure class="fig"><svg viewBox="0 0 900 270" role="img" aria-label="上電之後 bootloader 和韌體的時間順序">
+<defs><marker id="c1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--mut)"/></marker></defs>
+<rect x="20" y="40" width="330" height="96" rx="8" class="s-box" style="stroke:var(--px4)"/>
+<text class="s-lbl" x="185" y="66" text-anchor="middle" font-weight="700">bootloader，約 5 秒</text>
+<text class="s-sm" x="185" y="90" text-anchor="middle">USB 上等電腦說「我要更新」</text>
+<text class="s-sm" x="185" y="112" text-anchor="middle">沒人說話就跳去執行韌體</text>
+<rect x="390" y="40" width="210" height="96" rx="8" class="s-box" style="stroke:var(--board)"/>
+<text class="s-lbl" x="495" y="66" text-anchor="middle" font-weight="700">init.c</text>
+<text class="s-sm" x="495" y="90" text-anchor="middle">計時器、燈、參數區</text>
+<text class="s-sm" x="495" y="112" text-anchor="middle">出錯會先亮紅燈</text>
+<rect x="640" y="40" width="240" height="96" rx="8" class="s-box" style="stroke:var(--px4)"/>
+<text class="s-lbl" x="760" y="66" text-anchor="middle" font-weight="700">開機腳本 rcS</text>
+<text class="s-sm" x="760" y="90" text-anchor="middle">載入參數，啟動各模組</text>
+<text class="s-sm" x="760" y="112" text-anchor="middle">最後打開 USB 連線</text>
+<g stroke="var(--mut)" stroke-width="2"><line x1="352" y1="88" x2="385" y2="88" marker-end="url(#c1)"/><line x1="602" y1="88" x2="635" y2="88" marker-end="url(#c1)"/></g>
+<rect x="20" y="165" width="330" height="40" rx="6" fill="#7fd592" opacity=".8"/><text x="185" y="190" text-anchor="middle" font-size="15" fill="#0d140e" font-weight="700">綠燈閃</text>
+<rect x="640" y="165" width="240" height="40" rx="6" fill="#86b9f5" opacity=".8"/><text x="760" y="190" text-anchor="middle" font-size="15" fill="#0d140e" font-weight="700">藍燈快閃（還不能解鎖）</text>
+<text class="s-sm" x="20" y="236">這是從程式碼推出來的順序，還沒在實機上看過</text>
+</svg><figcaption>圖 3.1 — 兩種燈分屬兩個程式。停在哪一種燈，就知道卡在哪一段。</figcaption></figure>
+<h3>參數區是 flash 的最後一塊</h3>
+<figure class="fig"><svg viewBox="0 0 900 170" role="img" aria-label="2 MB flash 的分配">
+<rect x="30" y="40" width="54" height="50" fill="var(--px4)" opacity=".75"/>
+<rect x="84" y="40" width="303" height="50" fill="var(--board)" opacity=".75"/>
+<rect x="387" y="40" width="429" height="50" fill="#2a322b" stroke="var(--mut)"/>
+<rect x="816" y="40" width="54" height="50" fill="var(--hw)" opacity=".75"/>
+<text class="s-sm" x="30" y="28">0x08000000</text><text class="s-sm" x="110" y="28">0x08020000</text><text class="s-sm" x="870" y="28" text-anchor="end">0x081E0000</text>
+<text class="s-sm" x="30" y="112">bootloader</text><text class="s-sm" x="30" y="130">第 0 塊</text>
+<text class="s-sm" x="235" y="112" text-anchor="middle">最小韌體，39.3%</text>
+<text class="s-sm" x="601" y="112" text-anchor="middle">還空著，之後的功能放這裡</text>
+<text class="s-sm" x="870" y="112" text-anchor="end">參數</text><text class="s-sm" x="870" y="130" text-anchor="end">第 15 塊</text>
+<text class="s-sm" x="450" y="156" text-anchor="middle">更新韌體時只擦第 1 到 14 塊，所以參數不會不見</text>
+</svg><figcaption>圖 3.2 — 整顆 2 MB。韌體的上限是中間 14 塊，1792 KB。</figcaption></figure>
+<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/src/init.c:95–106 — 參數區的位置，和出錯時的處理</figcaption><pre><span class="l" data-n="95"><em>	/* 參數區：第 15 塊，0x081E0000 起 128 KB。內容看不懂時 flashfs 會自己清成空的。 */</em></span><span class="l" data-n="96">	static sector_descriptor_t params_sector_map[] = {</span><span class="l hl" data-n="97">		{15, 128 * 1024, 0x081E0000},</span><span class="l" data-n="98">		{0, 0, 0},</span><span class="l" data-n="99">	};</span><span class="l" data-n="100"> </span><span class="l hl" data-n="101">	int result = parameter_flashfs_init(params_sector_map, NULL, 0);</span><span class="l" data-n="102"> </span><span class="l" data-n="103">	if (result != OK) {</span><span class="l" data-n="104">		syslog(LOG_ERR, "[boot] FAILED to init params in FLASH %d\n", result);</span><span class="l" data-n="105">		led_on(LED_RED);</span><span class="l" data-n="106">	}</span></pre></figure>
+<p>ArduPilot 也把參數存在 flash 尾端。它留下的內容 PX4 看不懂，所以第一次燒 PX4 之前要把整顆清空。</p>
+
+<h2 id="s6">3.6 make_hex.py 怎麼把兩個檔案合成一個</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；不需要先編譯）</figcaption><pre>python3 tests/test_make_hex.py</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 9 條測試</figcaption><pre>$ python3 tests/test_make_hex.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.393s
+
+OK</pre></figure>
+<p>產生的 <code>.hex</code> 用另一套工具 <code>arm-none-eabi-objcopy</code> 解回來，和原本的檔案逐 byte 比對。自己寫、自己驗的話，格式理解錯了也看不出來。</p>
+<h3>為什麼要合併，不分兩次燒</h3>
+<table>
+<tr><th>考量</th><th>這裡的情況</th></tr>
+<tr><td>分兩次燒</td><td>要自己填兩個位址，填錯其中一個就開不了機</td></tr>
+<tr><td>合併成 .bin</td><td>.bin 沒有位址，兩段中間的空隙也要補滿</td></tr>
+<tr><td>合併成 .hex</td><td>每行自帶位址，燒錄軟體不用再問</td></tr>
+</table>
+<h3>合併之前先問：這真的是一支程式嗎</h3>
+<p>ARM 晶片開機時只讀兩個數字：堆疊放哪、從哪裡開始執行。拿這兩個數字檢查，可以抓到檔案給反、位址不對。給錯板子則看 .px4 裡的板子代號：</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/make_hex.py:28–41 — 兩個數字都要合理</figcaption><pre><span class="l" data-n="28">def problems(name, data, lo, hi):</span><span class="l" data-n="29">    """回傳這一段的問題，沒有就是空的。"""</span><span class="l" data-n="30">    if len(data) &lt; 8:</span><span class="l" data-n="31">        return [f'{name} 只有 {len(data)} bytes，不是完整的程式']</span><span class="l" data-n="32">    bad = []</span><span class="l" data-n="33">    if len(data) &gt; hi - lo:</span><span class="l" data-n="34">        bad.append(f'{name} 有 {len(data)} bytes，超過可用的 {hi - lo}')</span><span class="l" data-n="35"><em>    # ARM 開機時讀前兩個字：堆疊頂端，和第一個要執行的位址（最低位元是 1，代表 Thumb 指令）。</em></span><span class="l" data-n="36">    stack, entry = struct.unpack_from('&lt;II', data)</span><span class="l hl" data-n="37">    if not any(a &lt; stack &lt;= b for a, b in RAM):</span><span class="l" data-n="38">        bad.append(f'{name} 的堆疊 {stack:#010x} 不在 RAM 裡')</span><span class="l hl" data-n="39">    if not (entry &amp; 1 and lo &lt;= entry &lt; min(hi, lo + len(data))):</span><span class="l" data-n="40">        bad.append(f'{name} 的進入點 {entry:#010x} 不在自己的範圍內，可能燒到錯的位址')</span><span class="l" data-n="41">    return bad</span></pre></figure>
+
+<h2 id="s7">3.7 在 Win11 上備份、燒錄、還原</h2>
+<p>完整步驟在 <a href="flash-win11.md">docs/flash-win11.md</a>。順序是固定的：</p>
+<ol>
+<li><b>備份兩次。</b>兩次讀出來要一模一樣，才算備份成功。讀不出來就停。</li>
+<li><b>全部清空，燒 .hex。</b></li>
+<li><b>看燈、連 QGroundControl、測參數。</b></li>
+<li><b>還原 ArduPilot，再刷回 PX4。</b>退得回去這件事，要在還沒有依賴它的時候先證明。</li>
+</ol>
+<h3>QGroundControl 為什麼不會自動連上</h3>
+<p>QGroundControl 靠 VID 和 PID 認出飛控。這塊板子沒有登記過的號碼，PX4 的文件也要求不要借用別家的。所以先用 pid.codes 保留給測試用的 <code>0x1209:0x0001</code>，代價是要手動選一次 COM 埠。</p>
+<p>測試用的號碼不該跟著成品散布，所以<b>編好的韌體不放進這個公開的 repo</b>，要用就自己編。</p>
+
+<h2 id="s8">3.8 常見錯誤</h2>
+<div class="err">
+<div><h3>'…' is not a member of 'px4::params'</h3><p>後果：編譯失敗。</p><p>正解：某個模組用到別的模組定義的參數。找出參數在哪定義，把那個模組也加進 <code>default.px4board</code>。</p></div>
+<div><h3>改了 defconfig，結果沒變</h3><p>後果：連結到舊的 <code>.o</code>。</p><p>正解：用 <code>scripts/build.sh</code> 編，它每次都清掉。</p></div>
+<div><h3>在 board.h 改了名稱，設定卻沒生效</h3><p>後果：沒有錯誤，悄悄用預設值。例如 ADC 時脈要寫 <code>STM32_RCC_D3CCIPR_ADCSRC</code>，寫成 <code>ADCSEL</code> 就會被忽略。</p><p>正解：到 NuttX 的程式裡搜尋，確認真的有人讀這個名稱。</p></div>
+<div><h3>備份讀不出來，就去解除讀取保護</h3><p>後果：解除保護會清空整顆晶片，原廠韌體拿不回來。</p><p>正解：停下來，先問。</p></div>
+</div>
+
+<h2 id="s9">3.9 小結與下一步</h2>
+<p>現在有一份可以燒的檔案，每支腳都核對過，也有一條寫好的退路。</p>
+<p>這一章的限制：<b class="no">沒有上過實機</b>。時脈、燈的極性、USB、BOOT 鈕的按法，都是照資料推論的。</p>
+<p>下一步要板子主人動手：備份、燒錄、看燈、還原。</p>
+<details><summary>藍燈快閃，代表韌體壞掉了嗎？</summary><p>不是。它代表「還不能解鎖」。這份韌體沒有感測器，本來就不能解鎖。能閃，反而證明系統在跑。</p></details>
+<details><summary>如果這份韌體完全開不了機，板子會變磚嗎？</summary><p>不會。DFU 寫在晶片裡，燒錄動不到它。按住 BOOT 上電，再把備份燒回去。</p></details>
+<details><summary>為什麼要在核對腳位時告訴工具「做到第 3 步」？</summary><p>第 3 步只該用到 5 支腳。工具據此把其他 50 支都當成「不該動」，多動一支就算錯。</p></details>
+</main><nav class="bar bot"><a href="step02.html">← Step 2：讓電腦替你核對每一支腳</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</body></html>

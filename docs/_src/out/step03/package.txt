@@ -1,0 +1,22 @@
+$ scripts/package.sh 3
+[05:21:14] 開始 aeroeggtech_h743-air-pro_bootloader
+[05:21:49] 完成 aeroeggtech_h743-air-pro_bootloader（35 秒）
+     39608  e30c275068d50441  aeroeggtech_h743-air-pro_bootloader.bin
+     51943  a5f62b07374d8497  aeroeggtech_h743-air-pro_bootloader.px4
+[05:21:50] 開始 aeroeggtech_h743-air-pro_default
+[05:22:53] 完成 aeroeggtech_h743-air-pro_default（63 秒）
+    720752  b3fa210fd93cd7fa  aeroeggtech_h743-air-pro_default.bin
+    708531  cea74499018020f1  aeroeggtech_h743-air-pro_default.px4
+[05:22:53] 核對 bootloader 的腳位
+規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 全部符合
+[05:22:53] 核對韌體的腳位
+規格要求 5 支腳，韌體動到 5 支，DMA 通道 0+0
+計時器: TIM3 HRT
+結果: 全部符合
+[05:22:54] 合併成 .hex
+bootloader 0x08000000 到 0x08009ab7     39,608 bytes，用掉 30.2%
+韌體         0x08020000 到 0x080cff6f    720,752 bytes，用掉 39.3%
+參數區      0x081e0000 之後沒有寫入任何東西
+[05:22:54] 完成: /home/user/w2/out/release-step3

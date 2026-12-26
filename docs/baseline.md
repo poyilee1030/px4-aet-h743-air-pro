@@ -52,3 +52,22 @@
 - **原本以為** DMA 只有 SPI 和 DShot 會用。序列埠也可以開 DMA，Kakute H7 的 USART2 就占了一條。
 - **原本以為** PX4 共用的 bootloader 不會碰板子沒提到的腳。它想設定 USB 電源偵測腳，卻只留下上下拉那幾個位元，實際設定到 PA0。PA0 在 Air Pro 是第 7 路輸出。定義 `BOARD_USB_VBUS_SENSE_DISABLED` 可以跳過，Step 3 要做。
 - **原本以為** 沒用到的功能就不會動腳。沒有關掉 USB OTG 的 ID 偵測時，PA10 會被設成 USB 功能，而 PA10 在 Air Pro 是數傳的接收腳。`CONFIG_OTG_ID_GPIO_DISABLE=y` 可以關掉，bootloader 和韌體都要設。
+
+## Step 3：bootloader 與最小韌體（2026-12-26）
+
+**對照方法：** `scripts/package.sh 3`。腳位對 `docs/pins.csv`（`--bootloader` 和 `--step 3`），容差 0。合併檔用 `arm-none-eabi-objcopy` 解回來逐 byte 比對。
+
+| 產物 | 大小 | 上限 | 用掉 | 腳位 |
+|---|---|---|---|---|
+| bootloader | 39,608 | 131,072 | 30.2% | 4 支，全部符合 |
+| 最小韌體 | 720,752 | 1,835,008 | 39.3% | 5 支，全部符合 |
+
+**反證：** 拿掉 `BOARD_USB_VBUS_SENSE_DISABLED` 和 `CONFIG_OTG_ID_GPIO_DISABLE` 重編，核對工具報出 PA0 和 PA10 被誤動。加回去就全部符合。
+
+**只編譯過，沒有上過實機。** 燈的極性、時脈、USB、BOOT 鈕的按法都是照資料推論。
+
+**踩坑：**
+
+- **原本以為** 最小韌體只要列想要的模組。commander 會用到 navigator 和 sensors 定義的參數，少了就編不過（`'GF_ACTION' is not a member of 'px4::params'`）。
+- **原本以為** `board.h` 的巨集寫錯名字會報錯。`STM32_RCC_D3CCIPR_ADCSEL` 沒有人讀，NuttX 認的是 `STM32_RCC_D3CCIPR_ADCSRC`，寫錯只會悄悄用預設的 ADC 時脈。PX4 的 micoair_h743-v2 也是這樣寫。
+- **原本以為** 任務資料（dataman）沒有 SD 卡就會自己改放記憶體。預設仍會去開 SD 卡上的檔案，所以在 `rc.board_defaults` 設 `SYS_DM_BACKEND 1`。Step 7 啟用儲存後要改回來。
