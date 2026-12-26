@@ -91,18 +91,24 @@
 	/* PC0 */  GPIO_ADC123_INP10, \
 	/* PC1 */  GPIO_ADC123_INP11, \
 	/* PC4 */  GPIO_ADC12_INP4,   \
-	/* PB0 */  GPIO_ADC12_INP9
+	/* PB0 */  GPIO_ADC12_INP9,   \
+	/* PC5 */  GPIO_ADC12_INP8
 
 #define ADC_BATTERY1_VOLTAGE_CHANNEL   10  /* PC0 */
 #define ADC_BATTERY1_CURRENT_CHANNEL   11  /* PC1 */
 #define ADC_BATTERY2_VOLTAGE_CHANNEL   4   /* PC4 */
 #define ADC_BATTERY2_CURRENT_CHANNEL   9   /* PB0。PR #35612 的參數寫 34，但晶片上 PB0 是 9 */
 
+/* 類比 RSSI。巨集名稱要剛好是這個：有些板子寫 ADC_RSSI_IN_CHANNEL，但 PX4 裡沒有人讀它。
+ * ELRS 的訊號強度走遙控那條線，用不到這支腳；給有類比 RSSI 的接收機用。 */
+#define ADC_RC_RSSI_CHANNEL            8   /* PC5 */
+
 #define ADC_CHANNELS \
 	((1 << ADC_BATTERY1_VOLTAGE_CHANNEL) | \
 	 (1 << ADC_BATTERY1_CURRENT_CHANNEL) | \
 	 (1 << ADC_BATTERY2_VOLTAGE_CHANNEL) | \
-	 (1 << ADC_BATTERY2_CURRENT_CHANNEL))
+	 (1 << ADC_BATTERY2_CURRENT_CHANNEL) | \
+	 (1 << ADC_RC_RSSI_CHANNEL))
 
 /* 兩組電池。板子不會回報「這組有沒有接」，所以一律當成有效，由 PX4 看電壓判斷。
  * 換算後低於 5.6 V 就當成沒接（只插 USB 時，這支腳會讀到一點點殘餘電壓）。 */
@@ -116,10 +122,22 @@
  * 所以改成固定回答「USB 插著」：PX4 只略過 5V 的電壓檢查，電池檢查照常。和 usb.c 的回答一致。 */
 #define BOARD_ADC_USB_CONNECTED        (true)
 
+/* 遙控接收機：USART3（/dev/ttyS2），收發兩條線都接出來了，所以可以把飛行資料傳回遙控器。 */
+#define RC_SERIAL_PORT                      "/dev/ttyS2"
+#define BOARD_SUPPORTS_RC_SERIAL_PORT_OUTPUT
+
+/* CAN 收發器的靜音腳：低電位才會正常收發。 */
+#define GPIO_CAN1_SILENT   /* PD3 */  (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTD|GPIO_PIN3)
+
+/* 類比相機切換：低電位選相機 1。PX4 沒有對應的功能，要換就在主控台打 gpio write D11 1。 */
+#define GPIO_CAMERA_SWITCH /* PD11 */ (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTD|GPIO_PIN11)
+
 /* 開機最早期就要設定好的腳。 */
 #define PX4_GPIO_INIT_LIST { \
 		PX4_ADC_GPIO, \
 		GPIO_TONE_ALARM_IDLE, \
+		GPIO_CAN1_SILENT, \
+		GPIO_CAMERA_SWITCH, \
 	}
 
 #define BOARD_DMA_ALLOC_POOL_SIZE  5120

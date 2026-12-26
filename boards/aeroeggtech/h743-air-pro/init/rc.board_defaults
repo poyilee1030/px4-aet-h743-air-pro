@@ -18,3 +18,12 @@ param set-default BAT1_A_PER_V 40.0
 param set-default BAT2_SOURCE 0
 param set-default BAT2_V_DIV 11.0
 param set-default BAT2_A_PER_V 40.0
+
+# 遙控：ELRS 用 CRSF 協定。固定這一種，開機不用一個一個試。換成 SBUS 接收機時改成 2。
+param set-default RC_INPUT_PROTO 6
+
+# 類比字幕預設 NTSC。攝影機是 PAL 就改成 2，不用類比圖傳就改成 0。
+param set-default OSD_ATXXXX_CFG 1
+
+# 數位圖傳（UART5，外殼標示的圖傳插座）：用 MSP 協定送出字幕資料。
+param set-default MSP_OSD_CONFIG 103
