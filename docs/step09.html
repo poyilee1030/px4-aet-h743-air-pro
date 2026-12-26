@@ -96,7 +96,7 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 [14:51:58] 模擬結束
 結束碼 0</pre></figure>
 <p>腳本讀的是模擬器的真值，不是 PX4 回報的位置。PX4 如果把位置猜錯，它回報的數字還是會很漂亮。</p>
-<figure class="src" data-rev="worktree"><figcaption>scripts/sim_flight.py:20–25 — 四個合格條件</figcaption><pre><span class="l" data-n="20">LIMITS = {      # 合格的範圍。模擬器會替 GPS 和氣壓計加雜訊，正常的飛行也會飄，量到的數字在 docs/baseline.md。</span><span class="l hl" data-n="21">    'climb': 2.0,     # 停在空中時，離 ALT 最多差幾公尺</span><span class="l hl" data-n="22">    'drift': 2.0,     # 停在空中時，水平最多飄幾公尺</span><span class="l hl" data-n="23">    'tilt': 30.0,     # 全程最多傾斜幾度</span><span class="l hl" data-n="24">    'ground': 0.3,    # 落地後的高度，離起飛點最多差幾公尺</span><span class="l" data-n="25">}</span></pre></figure>
+<figure class="src" data-rev="68cafa47ee13b88e7e2940c6061f17f8149a5c1e"><figcaption>scripts/sim_flight.py:20–25 — 四個合格條件</figcaption><pre><span class="l" data-n="20">LIMITS = {      # 合格的範圍。模擬器會替 GPS 和氣壓計加雜訊，正常的飛行也會飄，量到的數字在 docs/baseline.md。</span><span class="l hl" data-n="21">    'climb': 2.0,     # 停在空中時，離 ALT 最多差幾公尺</span><span class="l hl" data-n="22">    'drift': 2.0,     # 停在空中時，水平最多飄幾公尺</span><span class="l hl" data-n="23">    'tilt': 30.0,     # 全程最多傾斜幾度</span><span class="l hl" data-n="24">    'ground': 0.3,    # 落地後的高度，離起飛點最多差幾公尺</span><span class="l" data-n="25">}</span></pre></figure>
 <h3>再看：故意弄壞，它抓不抓得到</h3>
 <p>只看過合格的結果，不能證明檢查有用。所以把馬達 1 和馬達 2 的輸出對調，再飛一次：</p>
 <figure class="cmd"><figcaption>貼上執行（應該要不合格）</figcaption><pre>scripts/sim.sh PWM_MAIN_FUNC1=102 PWM_MAIN_FUNC2=101</pre></figure>
@@ -154,7 +154,7 @@ for f in w2/out/release-step9/*.hex; do cmp "$f" "w9/out/release-step9/${f##*/}"
 
 <h3>自審又抓到一個：舊的飛行紀錄會被刪光</h3>
 <p><b>原本以為</b>PX4 只在快滿的時候刪舊紀錄。實際上它會先預留「一個檔案的上限」，預設是 1024 MiB，比整顆 128 MB 的晶片還大。所以它永遠覺得空間不夠，每次開始記錄都把舊的刪光。上限改成 40 MiB 就好了：</p>
-<figure class="src" data-rev="worktree"><figcaption>boards/aeroeggtech/h743-air-pro/init/rc.board_defaults:13–16 — 照 PX4 給另一塊同容量板子的值</figcaption><pre><span class="l" data-n="13"><em># 飛行紀錄：儲存晶片只有 128 MB。預設的單檔上限（1024 MiB）比整顆還大，PX4 會以為永遠不夠放，</em></span><span class="l" data-n="14"><em># 每次開始記錄都先把舊的刪光。40 和 95 是 PX4 給 Kakute H7 mini（同樣 128 MB）的值。</em></span><span class="l hl" data-n="15">param set-default SDLOG_MAX_SIZE 40</span><span class="l hl" data-n="16">param set-default SDLOG_ROTATE 95</span></pre></figure>
+<figure class="src" data-rev="68cafa47ee13b88e7e2940c6061f17f8149a5c1e"><figcaption>boards/aeroeggtech/h743-air-pro/init/rc.board_defaults:13–16 — 照 PX4 給另一塊同容量板子的值</figcaption><pre><span class="l" data-n="13"><em># 飛行紀錄：儲存晶片只有 128 MB。預設的單檔上限（1024 MiB）比整顆還大，PX4 會以為永遠不夠放，</em></span><span class="l" data-n="14"><em># 每次開始記錄都先把舊的刪光。40 和 95 是 PX4 給 Kakute H7 mini（同樣 128 MB）的值。</em></span><span class="l hl" data-n="15">param set-default SDLOG_MAX_SIZE 40</span><span class="l hl" data-n="16">param set-default SDLOG_ROTATE 95</span></pre></figure>
 <p>這個錯編譯器不會講，模擬也不會發現，因為電腦的硬碟夠大。</p>
 
 <h2 id="s4">9.4 常見錯誤</h2>
