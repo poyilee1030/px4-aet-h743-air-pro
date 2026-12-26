@@ -68,6 +68,17 @@
 #define HRT_TIMER          3
 #define HRT_TIMER_CHANNEL  1
 
+/* 馬達輸出。對應關係在 timer_config.cpp。 */
+#define DIRECT_PWM_OUTPUT_CHANNELS  10
+#define BOARD_NUM_IO_TIMERS         3  /* 用到幾個計時器。不寫的話，io_timers[] 的格子會不夠，編不過 */
+#define BOARD_HAS_ON_RESET          1  /* 重開機前先把輸出拉低，見 init.c 的 board_on_reset() */
+
+/* 蜂鳴器：PA15。平常當一般輸出、給低電位；要發聲時才交給 TIM2。 */
+#define TONE_ALARM_TIMER       2
+#define TONE_ALARM_CHANNEL     1
+#define GPIO_TONE_ALARM_IDLE   /* PA15 */ (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTA|GPIO_PIN15)
+#define GPIO_TONE_ALARM        GPIO_TIM2_CH1OUT_2
+
 /* 參數存在 MCU 內部 flash 的最後一個 128 KB 區塊，不依賴板上的儲存晶片。
  * bootloader 也要知道這塊不能擦，見 hw_config.h 的 APP_RESERVATION_SIZE。 */
 #define FLASH_BASED_PARAMS
@@ -108,6 +119,7 @@
 /* 開機最早期就要設定好的腳。 */
 #define PX4_GPIO_INIT_LIST { \
 		PX4_ADC_GPIO, \
+		GPIO_TONE_ALARM_IDLE, \
 	}
 
 #define BOARD_DMA_ALLOC_POOL_SIZE  5120

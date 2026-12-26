@@ -49,6 +49,7 @@ else()
 		init.c
 		led.c
 		spi.cpp
+		timer_config.cpp
 		usb.c
 	)
 	add_dependencies(drivers_board arch_board_hw_info)
@@ -57,6 +58,7 @@ else()
 		PRIVATE
 			arch_spi
 			arch_board_hw_info
+			arch_io_pins
 			drivers__led
 			nuttx_arch
 			nuttx_drivers

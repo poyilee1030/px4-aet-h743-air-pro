@@ -1,0 +1,30 @@
+$ python3 scripts/check_pins.py 第5步的韌體.elf --step 6; echo 結束碼 $?
+不符  PC6 輸出 1: 應為 AF3 TIM8_CH1，韌體是 沒有設定
+不符  PC7 輸出 2: 應為 AF3 TIM8_CH2，韌體是 沒有設定
+不符  PC8 輸出 3: 應為 AF3 TIM8_CH3，韌體是 沒有設定
+不符  PD12 輸出 4: 應為 AF2 TIM4_CH1，韌體是 沒有設定
+不符  PD13 輸出 5: 應為 AF2 TIM4_CH2，韌體是 沒有設定
+不符  PD14 輸出 6: 應為 AF2 TIM4_CH3，韌體是 沒有設定
+不符  PA0 輸出 7: 應為 AF2 TIM5_CH1，韌體是 沒有設定
+不符  PA1 輸出 8: 應為 AF2 TIM5_CH2，韌體是 沒有設定
+不符  PA2 輸出 9: 應為 AF2 TIM5_CH3，韌體是 沒有設定
+不符  PA3 輸出 10: 應為 AF2 TIM5_CH4，韌體是 沒有設定
+不符  PA15 蜂鳴器: 應為 AF1 TIM2_CH1，韌體是 沒有設定
+不符  輸出 1: 應為 PC6 TIM8_CH1，韌體是 沒有
+不符  輸出 2: 應為 PC7 TIM8_CH2，韌體是 沒有
+不符  輸出 3: 應為 PC8 TIM8_CH3，韌體是 沒有
+不符  輸出 4: 應為 PD12 TIM4_CH1，韌體是 沒有
+不符  輸出 5: 應為 PD13 TIM4_CH2，韌體是 沒有
+不符  輸出 6: 應為 PD14 TIM4_CH3，韌體是 沒有
+不符  輸出 7: 應為 PA0 TIM5_CH1，韌體是 沒有
+不符  輸出 8: 應為 PA1 TIM5_CH2，韌體是 沒有
+不符  輸出 9: 應為 PA2 TIM5_CH3，韌體是 沒有
+不符  輸出 10: 應為 PA3 TIM5_CH4，韌體是 沒有
+不符  PA15 蜂鳴器: 腳接到 TIM2，但蜂鳴器程式沒有用這個計時器
+不符  開機時沒有先把輸出拉低：stm32_boardinitialize 的第一個呼叫不是 board_on_reset
+不符  重開機之前沒有把輸出拉低：board_reset 沒有呼叫 board_on_reset
+不符  board_on_reset 確定會拉低的是 0 路，規格有 10 路
+規格要求 30 支腳，韌體動到 19 支，DMA 通道 0+4
+計時器: TIM3 HRT
+結果: 25 項不符
+結束碼 1
