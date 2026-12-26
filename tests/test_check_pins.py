@@ -236,6 +236,15 @@ class CatchesMistakes(unittest.TestCase):
         f = self.fw(); f['low']['count'] = 6
         self.one(self.new(f), '只拉低 6 路')
 
+    def test_storage_clock(self):
+        # 來源 96 MHz 只能除以 2 的次方，所以上限 10 MHz 實際跑 6 MHz。
+        f = self.fw()
+        f['spi'] = [{'bus': 3, 'external': False, 'devices': [{'cs': 0, 'drdy': 0, 'devid': 0x10000, 'type': 0}]}]
+        f['spi_clock'] = {'3': 96_000_000}
+        for limit, real in ((10_000_000, 6_000_000), (5_000_000, 3_000_000), (2_500_000, 1_500_000), (12_000_000, 12_000_000)):
+            f['sd_limit'] = limit
+            self.assertEqual(check_pins.sd_clock(f), (limit, real))
+
     def test_too_many_outputs(self):
         f = self.fw(); f['channels'].append(dict(f['channels'][0]))
         self.one(self.new(f), '9 路輸出')

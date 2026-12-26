@@ -62,7 +62,16 @@ def show(p):
     return s + (f'（初始 {p["init"]}）' if p['init'] is not None else '')
 
 
-def check(fw, spec, step=None, bootloader=False, funcs=None):
+def sd_clock(fw):
+    """回傳 (設定的上限, 實際會跑的時脈)。SPI 只能把來源時脈除以 2、4、8 … 256，所以實際值常常比上限低很多。"""
+    bus = next((b['bus'] for b in fw['spi'] for d in b['devices'] if d['devid'] == 0x10000), None)
+    src = {int(k): v for k, v in fw['spi_clock'].items()}.get(bus)
+    if not fw['sd_limit'] or not src:
+        return fw['sd_limit'], None
+    return fw['sd_limit'], next((src >> n for n in range(1, 9) if src >> n <= fw['sd_limit']), src >> 8)
+
+
+def check(fw, spec, step=None, bootloader=False, funcs=None, sd=None):
     bad = []
     by_pin = {r['pin']: r for r in spec}
     want = {r['pin']: r for r in spec
@@ -141,6 +150,8 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
             bad.append(f'{pin} {r["use"]}: 腳接到 {r["func"][:4]}，但蜂鳴器程式沒有用這個計時器')
         elif kind not in ('', 'spi', 'i2c', 'out', 'tty', 'led', 'tone', 'batt'):
             bad.append(f'規格表 {pin}: 看不懂 expect「{r["expect"]}」')
+    if sd and any(r['expect'].endswith(':mmcsd') for r in want.values()) and sd_clock(fw)[0] != sd:
+        bad.append(f'儲存晶片的時脈上限應為 {sd} Hz，韌體是 {sd_clock(fw)[0]}')
     outs = [r for r in want.values() if r['expect'].startswith('out=')]
     if len(fw['channels']) > len(outs):
         bad.append(f'韌體有 {len(fw["channels"])} 路輸出，規格只有 {len(outs)} 路')
@@ -188,17 +199,21 @@ def main():
     what.add_argument('--step', type=int, help='韌體做到第幾步')
     what.add_argument('--bootloader', action='store_true')
     p.add_argument('--spec', type=Path, default=fwpins.ROOT / 'docs/pins.csv')
+    p.add_argument('--sd-clock', type=int, metavar='HZ', help='儲存晶片的時脈上限應該是多少')
     a = p.parse_args()
     for f in (a.elf, a.spec):
         if not f.is_file():
             fwpins.die(f'找不到 {f}')
     work = Path(os.environ.get('WORK_DIR', fwpins.ROOT / '.work'))
     fw = fwpins.extract(a.elf)
-    bad, want, got = check(fw, load_spec(a.spec), a.step, a.bootloader, pin_functions(work / 'px4'))
+    bad, want, got = check(fw, load_spec(a.spec), a.step, a.bootloader, pin_functions(work / 'px4'), a.sd_clock)
     for b in bad:
         print('不符  ' + b)
     print(f'規格要求 {len(want)} 支腳，韌體動到 {len(got)} 支，DMA 通道 {fw["dma_use"][1]}+{fw["dma_use"][2]}')
     print('計時器: ' + ('、'.join(f'TIM{t} {w}' for t, w in fw['timer_use']) or '沒有用到'))
+    if a.step and sd_clock(fw)[1]:
+        limit, real = sd_clock(fw)
+        print(f'儲存時脈: 上限 {limit / 1e6:g} MHz，實際 {real / 1e6:g} MHz')
     print('結果: ' + (f'{len(bad)} 項不符' if bad else '全部符合'))
     sys.exit(1 if bad else 0)
 
