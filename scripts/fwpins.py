@@ -26,7 +26,7 @@ TIM_BASE = {0x40010000: 1, 0x40000000: 2, 0x40000400: 3, 0x40000800: 4, 0x40000C
 
 
 # 直接碰計時器暫存器的函式，各屬於哪個功能。
-OWNERS = ((r'^hrt_', 'HRT'), (r'^ToneAlarmInterface::', '蜂鳴器'), (r'^uavcan_stm32h7::', 'CAN'))
+OWNERS = ((r'^hrt_', 'HRT'), (r'^ToneAlarmInterface::', '蜂鳴器'), (r'^uavcan_stm32h7::|^TIMX_IRQHandler$', 'CAN'))  # 後者是 CAN 計時器的中斷，定義在同一個檔案
 
 
 def die(msg):
