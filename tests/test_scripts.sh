@@ -20,6 +20,7 @@ leftover() { pgrep -fc -- "$PX4_DIR/build|make -C $PX4_DIR" || true; }
 
 expect_rc "沒給目標就停" 1 "用法" "$REPO_ROOT/scripts/build.sh"
 expect_rc "目標名稱夾帶路徑就停" 1 "目標名稱不對" "$REPO_ROOT/scripts/build.sh" "../x"
+expect_rc "儲存時脈不是數字就停" 1 "SD_CLOCK_HZ 要是正整數" env SD_CLOCK_HZ=5MHz "$REPO_ROOT/scripts/build.sh" no_such_board
 mkdir -p "$OUT_DIR/no_such_board"; touch "$OUT_DIR/no_such_board/no_such_board.px4"
 expect_rc "不存在的板子要回報失敗" 1 "編譯失敗" "$REPO_ROOT/scripts/build.sh" no_such_board
 [[ ! -e "$OUT_DIR/no_such_board/no_such_board.px4" ]] && ok "失敗後沒有留下上次的韌體" || bad "失敗後還留著上次的韌體"
