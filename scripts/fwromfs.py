@@ -24,8 +24,10 @@ class Image:
     def __init__(self, elf_path):
         self.elf = fwpins.Elf(elf_path)
         self.syms = {}
+        self.names = set()   # 所有符號的名字，包括沒有大小的
         for line in fwpins.run('arm-none-eabi-nm', '-S', str(elf_path)).splitlines():
             f = line.split()
+            self.names.add(f[-1])
             if len(f) == 4:
                 self.syms[f[3]] = (int(f[0], 16), int(f[1], 16))
 
