@@ -53,7 +53,7 @@
 
 <h2 id="s2">6.2 board_on_reset() 怎麼讓輸出先安靜</h2>
 <p>晶片剛通電時，腳是空的，沒有高也沒有低。電調看到亂跳的訊號，可能當成油門。所以韌體做的<b>第一件事</b>，是把十支腳都設成低電位：</p>
-@@L boards/aeroeggtech/h743-air-pro/src/init.c 72 90 78,90 開機時最先呼叫；重開機之前 PX4 會再呼叫一次@@
+@@L boards/aeroeggtech/h743-air-pro/src/init.c 74 90 78,90 開機時最先呼叫；重開機之前 PX4 會再呼叫一次@@
 <table>
 <tr><th>時間</th><th>輸出腳的狀態</th></tr>
 <tr><td>通電，bootloader 執行中</td><td><b class="no">沒有設定</b>（bootloader 不碰輸出腳）</td></tr>
@@ -73,7 +73,7 @@
 <tr><td>TIM3</td><td>PX4 的微秒計時</td><td>這塊板子沒有用到它的腳</td></tr>
 <tr><td>TIM6</td><td>留給 CAN</td><td>PX4 預設用 TIM5，會和第 7–10 路撞在一起。Step 8 要改</td></tr>
 </table>
-@@L boards/aeroeggtech/h743-air-pro/src/board_config.h 71 80 72,73,77,78 幾路輸出、幾個計時器、蜂鳴器用誰@@
+@@L boards/aeroeggtech/h743-air-pro/src/board_config.h 71 78 72,73,77,78 幾路輸出、幾個計時器、蜂鳴器用誰@@
 
 <h2 id="s4">6.4 check_pins.py 多查了什麼</h2>
 <h3>先看：原本的韌體少了這一段會怎樣</h3>
