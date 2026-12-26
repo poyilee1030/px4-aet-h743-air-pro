@@ -1,0 +1,187 @@
+{"title": "Step 1：先證明工具沒問題", "summary": "重建編譯環境，把兩塊沒改過的參考板各編兩次，確認每一個 byte 都相同。過程中抓到三個會讓韌體「每次都不一樣」的原因。", "rev": null}
+<span class="badge">Step 1</span>
+<h1>先證明工具沒問題，再動自己的板子</h1>
+<p class="lead">這一章還沒有任何 Air Pro 的程式。它只回答一個問題：在這台電腦上編出來的韌體，可不可信？做法是拿兩塊 PX4 官方已經支援的板子，原封不動編兩次，看結果是不是一個 byte 都不差。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s2">1.2</a></td><td class="new"><code>scripts/setup.sh</code></td><td>安裝編譯器、下載 PX4、裝 Python 套件</td></tr>
+<tr><td><a href="#s3">1.3</a></td><td class="new"><code>scripts/build.sh</code></td><td>編譯一個或多個目標，收集產物</td></tr>
+<tr><td><a href="#s4">1.4</a></td><td class="new"><code>scripts/reproducible.cmake</code></td><td>不讓電腦上的資料夾路徑跑進韌體</td></tr>
+<tr><td><a href="#s4">1.4</a></td><td class="new"><code>scripts/baseline.sh</code></td><td>編兩輪，和記錄的數字比對</td></tr>
+<tr><td>—</td><td class="new"><code>scripts/env.sh</code></td><td>所有版本號只寫在這裡</td></tr>
+<tr><td>—</td><td class="new"><code>tests/test_scripts.sh</code></td><td>檢查上面幾支腳本壞掉時真的會停</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p>同樣的原始碼、同樣的編譯器，換個資料夾、隔一天再編，都應該得到同一個檔案。<b class="key">做不到這點，之後就分不清「韌體變了」是因為改了程式，還是因為重編了一次。</b></p>
+<p>這一步不碰實體板子，也不寫 Air Pro 的設定。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>韌體</b></td><td>燒進飛控晶片、開機就執行的程式</td><td>PX4 編出來的就是它</td></tr>
+<tr><td><b>bootloader</b></td><td>晶片開機後最先跑的一小段程式，負責接收新韌體、寫進去、再跳過去執行</td><td>每塊板子都要編兩個目標：bootloader 和韌體本體</td></tr>
+<tr><td><b>交叉編譯器</b></td><td>在 PC 上執行，產出給另一種 CPU 用的程式。這裡用 <code>arm-none-eabi-gcc</code></td><td>飛控是 ARM 晶片，PC 不是</td></tr>
+<tr><td><b>submodule</b></td><td>git repo 裡面掛著的另一個 git repo，主 repo 只記「要用它的哪個 commit」</td><td>PX4 有三十幾個，作業系統 NuttX 就是其中之一</td></tr>
+<tr><td><b>SHA-256</b></td><td>把任意檔案算成一串固定長度的指紋，差一個 bit 指紋就完全不同</td><td>用來判斷兩個韌體是不是同一個檔案</td></tr>
+</table></div>
+
+<h2 id="s1">1.1 為什麼不直接開始寫 Air Pro 的設定</h2>
+<p>移植失敗的樣子通常是「刷進去，沒反應」。這時候可能的原因有三層：編譯環境有問題、PX4 這個版本有問題、我們寫的設定有問題。先把別人已經能用的板子編過一次，就先排除了第一層的大部分。</p>
+<p>選的兩塊板子也有用意，之後都要拿來對照：</p>
+<table>
+<tr><th>參考板</th><th>和 Air Pro 像在哪</th></tr>
+<tr><td>Holybro Kakute H7</td><td>同樣是 STM32H743，SD 卡也走 SPI，參數也存在晶片內部的 flash</td></tr>
+<tr><td>MicoAir743 v2</td><td>同樣是 STM32H743 加 8 MHz 晶振，同樣有 BMI270</td></tr>
+</table>
+
+<figure class="fig"><svg viewBox="0 0 900 250" role="img" aria-label="從 git clone 到比對基線的流程">
+<defs><marker id="a1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--mut)"/></marker></defs>
+<a href="#s2"><rect x="20" y="60" width="170" height="110" rx="8" class="s-box" style="stroke:var(--host)"/>
+<text class="s-lbl" x="105" y="88" text-anchor="middle" font-weight="700">setup.sh</text>
+<text class="s-sm" x="105" y="112" text-anchor="middle">編譯器 13.2.1</text>
+<text class="s-sm" x="105" y="131" text-anchor="middle">PX4 v1.18.0</text>
+<text class="s-sm" x="105" y="150" text-anchor="middle">Python 套件</text></a>
+<line x1="192" y1="115" x2="236" y2="115" stroke="var(--mut)" stroke-width="2" marker-end="url(#a1)"/>
+<a href="#s3"><rect x="240" y="60" width="190" height="110" rx="8" class="s-box" style="stroke:var(--host)"/>
+<text class="s-lbl" x="335" y="88" text-anchor="middle" font-weight="700">build.sh</text>
+<text class="s-sm" x="335" y="112" text-anchor="middle">還原 PX4 的檔案</text>
+<text class="s-sm" x="335" y="131" text-anchor="middle">疊上 boards/</text>
+<text class="s-sm" x="335" y="150" text-anchor="middle">固定時間與路徑</text></a>
+<line x1="432" y1="115" x2="476" y2="115" stroke="var(--mut)" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="480" y="60" width="170" height="110" rx="8" class="s-box" style="stroke:var(--px4)"/>
+<text class="s-lbl" x="565" y="88" text-anchor="middle" font-weight="700">PX4 的 make</text>
+<text class="s-sm" x="565" y="112" text-anchor="middle">約 1200 個編譯步驟</text>
+<text class="s-sm" x="565" y="131" text-anchor="middle">產出 .elf .bin .px4</text>
+<line x1="652" y1="115" x2="696" y2="115" stroke="var(--mut)" stroke-width="2" marker-end="url(#a1)"/>
+<a href="#s4"><rect x="700" y="60" width="180" height="110" rx="8" class="s-box" style="stroke:var(--host)"/>
+<text class="s-lbl" x="790" y="88" text-anchor="middle" font-weight="700">baseline.sh</text>
+<text class="s-sm" x="790" y="112" text-anchor="middle">整條路再走一次</text>
+<text class="s-sm" x="790" y="131" text-anchor="middle">兩次的 .bin 要相同</text></a>
+<path d="M790,172 C790,225 335,225 335,176" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a1)"/>
+<text class="s-sm" x="562" y="236" text-anchor="middle">第 2 輪</text>
+</svg><figcaption>圖 1.1 — 一次完整的基線。只有紫色那格是 PX4 的東西，其他都是這個 repo 的腳本。</figcaption></figure>
+
+<h2 id="s2">1.2 setup.sh 怎麼從一台空的 Ubuntu 建出編譯環境</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；需要 Ubuntu 24.04、能連網，會用 sudo 裝套件）</figcaption><pre>scripts/setup.sh</pre></figure>
+@@O step01/setup.txt 在一個全新的資料夾執行。這台主機的系統套件之前裝過，所以第一行是「已齊」@@
+<p>再跑一次，它會逐項確認「真的做好了」才跳過：</p>
+@@O step01/setup-again.txt 緊接著再跑一次@@
+<p>你跑出來的 Python 版本和秒數可能不同，這沒關係。PX4 和 gcc 的版本一定要一樣，不一樣它會直接停下來。</p>
+
+<h3>submodule 顯示正常，裡面卻是空的</h3>
+<p>第一次編譯就失敗了，錯誤是找不到 <code>heatshrink_decoder.c</code>。<b>原本以為</b>是漏抓了某個 submodule，但 git 說它好好的：</p>
+@@O step01/submodule.txt 重現當時的狀況@@
+<p>原因是下載到一半中斷。git 先記下 commit，才把檔案放進資料夾；停在這兩步中間，<code>git submodule status</code> 只比 commit，就會說沒問題。所以腳本要問兩個問題：commit 對不對，檔案在不在。</p>
+@@L scripts/setup.sh 47 56 53,55 兩件事都對才算完整@@
+<p>修復時也要多一個選項。git 覺得 commit 已經對了，不加 <code>--force</code> 就不會去補檔案：</p>
+@@L scripts/setup.sh 57 65 62 缺的才抓，抓完再驗一次@@
+
+<h3>為什麼自己寫，不用 PX4 官方的 ubuntu.sh</h3>
+<table>
+<tr><th>考量</th><th>這裡的情況</th></tr>
+<tr><td>裝多少東西</td><td>官方腳本連模擬器和其他晶片的編譯器一起裝，編 STM32H7 用不到</td></tr>
+<tr><td>版本會不會變</td><td>官方的 Python 清單大多沒寫版本上限，明年裝到的會和今天不同。這裡用 <code>requirements.lock</code> 記下實際編過的那一組</td></tr>
+<tr><td>網路</td><td>有一個只給別家板子用的 submodule 放在 gitlab.com，連不到就整個失敗。這裡直接跳過它</td></tr>
+</table>
+
+<h2 id="s3">1.3 build.sh 怎麼編出一塊板子的韌體</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 1.2）</figcaption><pre>scripts/build.sh holybro_kakuteh7_bootloader</pre></figure>
+@@O step01/build.txt 目標名稱是「廠商_板子_種類」@@
+<p>產物在 <code>.work/out/holybro_kakuteh7_bootloader/</code>，同一份程式有三種包裝：</p>
+<table>
+<tr><th>檔案</th><th>內容</th><th>什麼時候用</th></tr>
+<tr><td><code>.elf</code></td><td>程式加上符號表和除錯資訊，不會整個燒進晶片</td><td>Step 2 要從它讀出腳位設定</td></tr>
+<tr><td><code>.bin</code></td><td>實際寫進 flash 的 byte，一個不多一個不少</td><td>比對基線</td></tr>
+<tr><td><code>.px4</code></td><td>一個 JSON 檔，裡面有壓縮過的 .bin、板子代號和編譯時間</td><td>交給 QGroundControl 更新</td></tr>
+</table>
+
+<h3>build.sh 從頭到尾做了什麼</h3>
+<figure class="fig"><svg viewBox="0 0 900 430" role="img" aria-label="build.sh 的流程圖，含結束方式">
+<defs><marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--mut)"/></marker></defs>
+<rect x="30" y="15" width="430" height="52" rx="8" class="s-box"/>
+<text class="s-lbl" x="50" y="37" font-weight="700">① 確認環境建好了、PX4 在釘住的 commit</text>
+<text class="s-sm" x="50" y="56"><tspan data-ref="scripts/build.sh:12" data-expect="環境還沒建好"></tspan></text>
+<rect x="30" y="87" width="430" height="52" rx="8" class="s-box"/>
+<text class="s-lbl" x="50" y="109" font-weight="700">② 上鎖：同時只准一個 build</text>
+<text class="s-sm" x="50" y="128"><tspan data-ref="scripts/build.sh:17" data-expect="flock -n 9"></tspan></text>
+<rect x="14" y="160" width="462" height="215" rx="10" fill="none" stroke="var(--host)" stroke-dasharray="6 4"/>
+<text class="s-sm" x="30" y="180">每個目標重複一次</text>
+<rect x="30" y="190" width="430" height="52" rx="8" class="s-box"/>
+<text class="s-lbl" x="50" y="212" font-weight="700">③ 還原 PX4，再疊上 boards/</text>
+<text class="s-sm" x="50" y="231"><tspan data-ref="scripts/build.sh:38" data-expect="prepare_tree()"></tspan></text>
+<rect x="30" y="252" width="430" height="52" rx="8" class="s-box" style="stroke:var(--px4)"/>
+<text class="s-lbl" x="50" y="274" font-weight="700">④ 在自己的 process group 裡跑 make</text>
+<text class="s-sm" x="50" y="293"><tspan data-ref="scripts/build.sh:67" data-expect="setsid timeout"></tspan></text>
+<rect x="30" y="314" width="430" height="52" rx="8" class="s-box"/>
+<text class="s-lbl" x="50" y="336" font-weight="700">⑤ 三個產物都在才算成功</text>
+<text class="s-sm" x="50" y="355"><tspan data-ref="scripts/build.sh:83" data-expect="n == 3"></tspan></text>
+<g stroke="var(--mut)" stroke-width="2"><line x1="245" y1="68" x2="245" y2="84" marker-end="url(#a2)"/><line x1="245" y1="140" x2="245" y2="157" marker-end="url(#a2)"/><line x1="245" y1="376" x2="245" y2="394" marker-end="url(#a2)"/>
+<line x1="462" y1="41" x2="566" y2="41" marker-end="url(#a2)"/><line x1="462" y1="113" x2="566" y2="113" marker-end="url(#a2)"/><line x1="462" y1="278" x2="566" y2="278" marker-end="url(#a2)"/><line x1="462" y1="340" x2="566" y2="340" marker-end="url(#a2)"/></g>
+<text class="s-lbl" x="575" y="45">不對 → 結束碼 1</text>
+<text class="s-lbl" x="575" y="117">有人在編 → 結束碼 1</text>
+<text class="s-lbl" x="575" y="273">編譯失敗 → 結束碼 1</text>
+<text class="s-lbl" x="575" y="293">超過時間 → 結束碼 124</text>
+<text class="s-lbl" x="575" y="344">少檔 → 結束碼 1</text>
+<text class="s-lbl" x="245" y="414" text-anchor="middle">全部編成 → 結束碼 0</text>
+</svg><figcaption>圖 1.2 — 右邊是每一種離開的方式。不管從哪裡離開，都會經過同一個收尾動作：把還在跑的編譯程序全部收掉。</figcaption></figure>
+
+<h3>為什麼要把 make 放進自己的 process group</h3>
+<p>一次 make 會生出 cmake、ninja 和好幾個 gcc。只對 make 送結束訊號，底下的 gcc 可能繼續跑，下一次編譯就和上一次的殘骸搶同一個資料夾。<b>process group</b> 是 Linux 給「一群相關的程序」的共同編號，對編號前面加負號送訊號，整群都會收到。</p>
+@@L scripts/build.sh 19 29 24,26 先請它們自己結束，5 秒後還在就強制結束@@
+<p>把這段收尾拿掉、在編到一半時中斷，實測留下 9 個程序還在跑。</p>
+
+<h2 id="s4">1.4 baseline.sh 怎麼證明編譯結果可以重現</h2>
+<h3>先跑一次</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；4 核心約 9 分鐘）</figcaption><pre>scripts/baseline.sh</pre></figure>
+@@O step01/baseline.txt 這是第一次記錄基線（加了 --record）。你跑的時候最後一行會是「和基線完全相同」@@
+<p>第一輪和第二輪的 <code>.bin</code> 指紋完全相同，這就是要的結果。<code>.px4</code> 每次都不同，因為裡面寫了打包時間，所以基線只比 <code>.bin</code>。</p>
+
+<h3>原本不會相同：三個混進韌體的東西</h3>
+<p>第一次跑這支腳本時它是失敗的。大小還在變、內容也不同，逐一比對之後找到三個來源：</p>
+<table>
+<tr><th>混進去的東西</th><th>怎麼發現的</th><th>怎麼解決</th></tr>
+<tr><td><b>剛編好的 bootloader</b></td><td>同一塊板子的韌體，先編 bootloader 再編它，比單獨編它大了 256 bytes</td><td>PX4 會把 bootloader 包進韌體，而編 bootloader 會改寫那個檔。改成每個目標開始前都還原一次</td></tr>
+<tr><td><b>編譯的日期時間</b></td><td>兩輪大小相同，SHA-256 不同</td><td><code>ver</code> 指令用 <code>__DATE__</code> 和 <code>__TIME__</code> 印編譯時間。設 <code>SOURCE_DATE_EPOCH</code>，gcc 就改用固定的時間</td></tr>
+<tr><td><b>資料夾的完整路徑</b></td><td>換一個資料夾編，剩 3 個 byte 不同，打開看正好在路徑字串裡</td><td>錯誤訊息用 <code>__FILE__</code> 印檔名。叫 gcc 把開頭換成固定的 <code>/px4</code></td></tr>
+</table>
+<p>時間和路徑的處理都在這一段：</p>
+@@L scripts/build.sh 48 56 51-52,56 固定時間，並把路徑的處理交給 reproducible.cmake@@
+@@L scripts/reproducible.cmake 1 3 3 整個檔案只有一行設定@@
+<p><b>原本以為</b>設環境變數 <code>CXXFLAGS</code> 就能把選項傳給 gcc，結果完全沒作用：PX4 的工具鏈檔用 <code>FORCE</code> 把整串選項蓋掉了。改從 <code>CMAKE_PROJECT_INCLUDE</code> 進去才有效。</p>
+<p>修完之後，在兩個不同的資料夾同時編 Kakute H7，<b class="ok">兩個 .bin 逐 byte 相同</b>。代價是在飛控上打 <code>ver all</code>，看到的日期是 PX4 那個 commit 的時間，不是你編譯的時間。</p>
+
+<h3>基線順便告訴我們：空間很緊</h3>
+<figure class="fig"><svg viewBox="0 0 900 150" role="img" aria-label="Kakute H7 韌體占 flash 的比例">
+<text class="s-lbl" x="30" y="30" font-weight="700">Kakute H7 的 2 MB flash</text>
+<rect x="30" y="45" width="52" height="46" fill="var(--host)" opacity=".75"/>
+<rect x="82" y="45" width="702" height="46" fill="var(--px4)" opacity=".75"/>
+<rect x="784" y="45" width="24" height="46" fill="#2a322b" stroke="var(--mut)"/>
+<rect x="808" y="45" width="52" height="46" fill="var(--hw)" opacity=".75"/>
+<text class="s-sm" x="30" y="112">bootloader 128 KB</text>
+<text class="s-sm" x="433" y="112" text-anchor="middle">韌體，占可用空間 1792 KB 的 96.7%</text>
+<text class="s-sm" x="870" y="112" text-anchor="end">參數 128 KB</text>
+<text class="s-sm" x="796" y="136" text-anchor="middle">只剩約 59 KB</text>
+</svg><figcaption>圖 1.3 — Kakute H7 的韌體沒有編入 CAN 和 OSD，就已經快滿了。Air Pro 兩個都要，之後一定要取捨功能。</figcaption></figure>
+<p>Air Pro 打算用同樣的切法。這個數字在寫任何一行 Air Pro 程式之前就先量到，比 Step 8 編譯爆掉才發現好。</p>
+
+<h2 id="s5">1.5 常見錯誤</h2>
+<div class="err">
+<div><h3>找不到 heatshrink_decoder.c</h3><p>後果：設定階段就失敗。</p><p>正解：submodule 是空的。重跑 <code>scripts/setup.sh</code>，它會補回來。</p></div>
+<div><h3>gcc 版本不同，直接停下</h3><p>後果：<code>setup.sh</code> 不讓你繼續。</p><p>正解：用 Ubuntu 24.04。其他版本的系統會裝到不同的 gcc，韌體大小就不能和基線比。</p></div>
+<div><h3>編到一半改了 build.sh</h3><p>後果：bash 邊跑邊讀檔，後半段讀到錯位的內容，錯誤訊息看起來很荒謬。</p><p>正解：等它跑完再改。</p></div>
+<div><h3>拿 .px4 的指紋來比</h3><p>後果：永遠不同，以為編譯壞了。</p><p>正解：比 <code>.bin</code>。</p></div>
+</div>
+
+<h2 id="s6">1.6 小結與下一步</h2>
+<p>現在有一條可信的路：同樣的輸入一定得到同樣的 <code>.bin</code>。以後只要 <code>.bin</code> 變了，就一定是我們改了什麼。</p>
+<p>這一章的限制：只在一台 Ubuntu 24.04 上驗過，而且系統套件是之前裝好的。參考板也只是編譯過，沒有燒進實體板子。</p>
+<p>下一章要把 Air Pro 的每一支腳寫成規格表，並讓電腦自己去編好的 <code>.elf</code> 裡核對。</p>
+<details><summary>為什麼 <code>git submodule status</code> 正常，編譯還是找不到檔案？</summary><p>它只比 commit，不看檔案在不在。下載中斷時 commit 已經記下，檔案還沒放進去。</p></details>
+<details><summary>兩次編譯的 .bin 大小相同，就能說結果相同嗎？</summary><p>不能。這一章就遇到大小相同、內容不同的情況，差在編進去的時間字串。要比 SHA-256。</p></details>
+<details><summary>為什麼每個目標之前都要還原 PX4 的檔案，不是整批還原一次就好？</summary><p>編 bootloader 會改寫 PX4 裡的 bootloader 檔，後面的韌體會把它包進去。只還原一次，結果就跟編譯順序有關。</p></details>

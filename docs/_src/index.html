@@ -1,0 +1,15 @@
+<span class="badge">PX4 → AET-H743-AIR-PRO</span>
+<h1>把 PX4 移植到飛蛋 H743 Air Pro</h1>
+<p class="lead">這本書跟著移植一起長：每完成一個 step 就多一章，寫的是那一步真的跑過的指令、真的量到的數字，和真的踩到的坑。</p>
+<p>PX4 是開源的飛控軟體，Air Pro 是一塊用 STM32H743 晶片的飛控板。PX4 官方沒有支援這塊板子，所以要自己告訴它：每支腳接到什麼、用哪個計時器、資料存在哪裡。這件事叫<b class="key">移植</b>。</p>
+<div class="note warn"><h3>還不能飛</h3><p>整本書的終點是拆掉螺旋槳的桌上測試。每一章都會寫清楚哪些只是編譯過，哪些在實機上看過。</p></div>
+<h2>怎麼讀</h2>
+<ul>
+<li>所有指令都在 repo 根目錄執行，也就是 <code>git clone</code> 完、<code>cd px4-aet-h743-air-pro</code> 之後的位置。</li>
+<li>左邊有藍條的是要你貼上執行的指令，沒有藍條的黑底區塊是跑出來的結果或原始碼。</li>
+<li>每一章停在它那個 step 完成時的樣子。要重現舊章，先 <code>git checkout</code> 到那一章的版本。</li>
+</ul>
+<p>顏色在每一章都代表同一個角色：</p>
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+<h2>章節</h2>
+@@CARDS@@
