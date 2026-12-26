@@ -29,11 +29,11 @@ else
 	log "系統套件已齊"
 fi
 
-have="$(arm-none-eabi-gcc -dumpfullversion)"
-[[ "$have" == "$GCC_VERSION" ]] || die "arm-none-eabi-gcc 是 $have，基線用的是 $GCC_VERSION"
+check_gcc
 
 # --- 2. PX4 原始碼 -------------------------------------------------------
 mkdir -p "$WORK_DIR"
+take_lock
 if [[ ! -e "$PX4_DIR" ]]; then
 	log "下載 PX4 $PX4_TAG（不含 submodule）"
 	git -c advice.detachedHead=false clone -q --depth 1 --branch "$PX4_TAG" "$PX4_URL" "$PX4_DIR"
@@ -45,14 +45,14 @@ mapfile -t subs < <(git -C "$PX4_DIR" config -f .gitmodules --get-regexp '\.path
 ((${#subs[@]} > 0)) || die "讀不到 submodule 清單"
 
 # 只看 `git submodule status` 不夠：下載中斷時它會顯示 commit 正確，但目錄裡一個檔案都沒有。
-# 所以兩件事都要查：commit 對，而且工作目錄沒有被刪的檔案。
+# 所以兩件事都要查：commit 對，而且檔案和那個 commit 一樣。submodule 裡面還有 submodule，一起查。
 sub_ok() {
-	local s="$1"
+	local s="$1" st
 	[[ -e "$PX4_DIR/$s/.git" ]] || return 1
-	[[ "$(git -C "$PX4_DIR" submodule status -- "$s")" == " "* ]] || return 1
-	[[ -z "$(git -C "$PX4_DIR/$s" ls-files --deleted)" ]] || return 1
-	# index 也可能是空的（還沒 checkout 過），所以再和 HEAD 比一次。
-	git -C "$PX4_DIR/$s" diff --quiet --cached HEAD --
+	st="$(git -C "$PX4_DIR" submodule status --recursive -- "$s")" || return 1
+	# 每一行開頭是空白才代表已下載而且 commit 正確。
+	! grep -q '^[^ ]' <<< "$st" || return 1
+	sub_clean "$s"
 }
 todo=()
 for s in "${subs[@]}"; do sub_ok "$s" || todo+=("$s"); done

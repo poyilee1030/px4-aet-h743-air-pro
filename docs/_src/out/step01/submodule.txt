@@ -1,4 +1,6 @@
-$ git -C src/lib/heatshrink/heatshrink rm -rq --cached .    # 模擬下載中斷
+$ cd src/lib/heatshrink/heatshrink
+$ git rm -rqf .    # 模擬下載中斷：檔案全部不見
+$ cd - > /dev/null
 $ git submodule status src/lib/heatshrink/heatshrink
  052e6de72f67f1777198bce98f3de62f7f3c16a0 src/lib/heatshrink/heatshrink (heads/main)
 $ ls src/lib/heatshrink/heatshrink | wc -l

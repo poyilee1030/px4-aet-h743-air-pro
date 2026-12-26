@@ -26,10 +26,21 @@ measure() {
 		printf '%s\t%d\t%s\n' "$t" "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)"
 	done
 }
-tmp="$(mktemp -d)"; trap 'rm -rf -- "$tmp"' EXIT
+tmp="$(mktemp -d)"
+# 被中斷時把訊號轉給 build.sh，等它收完編譯程序再走。bash 不會自己轉。
+child=""
+cleanup() {
+	if [[ -n "$child" ]]; then kill -TERM "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; fi
+	rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 for round in 1 2; do
 	log "第 $round 輪"
-	"$REPO_ROOT/scripts/build.sh" "${TARGETS[@]}"
+	"$REPO_ROOT/scripts/build.sh" "${TARGETS[@]}" &
+	child=$!
+	wait "$child"
+	child=""
 	measure > "$tmp/$round.tsv"
 done
 diff -u "$tmp/1.tsv" "$tmp/2.tsv" || die "同樣的輸入編兩次，結果不同，基線不能用"

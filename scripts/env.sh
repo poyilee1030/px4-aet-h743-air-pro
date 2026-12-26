@@ -14,7 +14,8 @@ PX4_COMMIT="935addf1d6bec6e955b155494a52e7eb4b750eb3"
 GCC_VERSION="13.2.1"
 
 # PX4 原始碼和 Python 環境放哪裡。預設在 repo 內（已列入 .gitignore），可用環境變數改到別處。
-WORK_DIR="${WORK_DIR:-$REPO_ROOT/.work}"
+# 相對路徑先換成絕對：PX4 的 make 會切換目錄，相對的到那邊就找不到了。
+WORK_DIR="$(realpath -m -- "${WORK_DIR:-$REPO_ROOT/.work}")"
 PX4_DIR="$WORK_DIR/px4"
 VENV_DIR="$WORK_DIR/venv"
 OUT_DIR="$WORK_DIR/out"
@@ -26,4 +27,19 @@ OUT_DIR="$WORK_DIR/out"
 SKIP_SUBMODULES='voxl2|^Tools/simulation|^src/modules/simulation|fuzztest'
 
 die() { echo "錯誤: $*" >&2; exit 1; }
+# setup.sh 和 build.sh 都會改 PX4 的檔案，同時只准一個在跑。鎖跟著程序走，程序結束就放開。
+take_lock() {
+	exec 9> "$WORK_DIR/.build.lock"
+	flock -n 9 || die "另一個 setup.sh 或 build.sh 正在使用 $PX4_DIR"
+}
+# 一個 submodule（連同它裡面的）的檔案是不是和 commit 完全一樣。只看被追蹤的檔案，編譯產物不算。
+sub_clean() {
+	[[ -z "$(git -C "$PX4_DIR/$1" status --porcelain --untracked-files=no)" ]] || return 1
+	git -C "$PX4_DIR/$1" submodule --quiet foreach --recursive \
+		'test -z "$(git status --porcelain --untracked-files=no)"' > /dev/null 2>&1
+}
+check_gcc() {
+	local have; have="$(arm-none-eabi-gcc -dumpfullversion)"
+	[[ "$have" == "$GCC_VERSION" ]] || die "arm-none-eabi-gcc 是 $have，基線用的是 $GCC_VERSION"
+}
 log() { echo "[$(date +%H:%M:%S)] $*"; }

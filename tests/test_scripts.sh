@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 檢查 setup.sh / build.sh 自己的行為：壞掉要停、停了不留程序、修得回來。
 #
-# 用法: tests/test_scripts.sh      需要先跑過 scripts/setup.sh。約 1 分鐘，不會真的編完任何韌體。
+# 用法: tests/test_scripts.sh      需要先跑過 scripts/setup.sh。約 1.5 分鐘，不會真的編完任何韌體。
 # 結束碼 0 = 全過；1 = 有一條沒過。
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
@@ -20,19 +20,51 @@ leftover() { pgrep -fc -- "$PX4_DIR/build|make -C $PX4_DIR" || true; }
 
 expect_rc "沒給目標就停" 1 "用法" "$REPO_ROOT/scripts/build.sh"
 expect_rc "目標名稱夾帶路徑就停" 1 "目標名稱不對" "$REPO_ROOT/scripts/build.sh" "../x"
+mkdir -p "$OUT_DIR/no_such_board"; touch "$OUT_DIR/no_such_board/no_such_board.px4"
 expect_rc "不存在的板子要回報失敗" 1 "編譯失敗" "$REPO_ROOT/scripts/build.sh" no_such_board
+[[ ! -e "$OUT_DIR/no_such_board/no_such_board.px4" ]] && ok "失敗後沒有留下上次的韌體" || bad "失敗後還留著上次的韌體"
+rm -rf -- "${OUT_DIR:?}/no_such_board"
+
+# WORK_DIR 給相對路徑，要換成絕對。
+got="$(cd "$(dirname "$WORK_DIR")" && WORK_DIR="$(basename "$WORK_DIR")" bash -c "source '$REPO_ROOT/scripts/env.sh'; echo \"\$PX4_DIR\"")"
+[[ "$got" == "$PX4_DIR" ]] && ok "WORK_DIR 可以給相對路徑" || bad "WORK_DIR 給相對路徑時得到 $got"
+
+# PATH 前面多了一個版本不對的編譯器。
+fake="$(mktemp -d)"; printf '#!/bin/sh\necho 9.9.9\n' > "$fake/arm-none-eabi-gcc"; chmod +x "$fake/arm-none-eabi-gcc"
+expect_rc "編譯器版本不對就停" 1 "arm-none-eabi-gcc 是 9.9.9" env PATH="$fake:$PATH" "$REPO_ROOT/scripts/build.sh" no_such_board
+rm -rf -- "$fake"
 
 # 逾時：回 124，而且 make / ninja / gcc 全部收掉。
-BUILD_TIMEOUT=12 expect_rc "逾時回 124" 124 "編譯失敗" "$REPO_ROOT/scripts/build.sh" holybro_kakuteh7_default
+# 同一次順便看兩件事：上次同一個目標留下的 NuttX .o 有沒有清掉；使用者自己開著的 venv 有沒有被誤用。
+stale="$PX4_DIR/platforms/nuttx/NuttX/nuttx/sched/test_scripts_stale.o"
+mkdir -p "$PX4_DIR/build"; echo holybro_kakuteh7_default > "$PX4_DIR/build/.last_target"; touch "$stale"
+BUILD_TIMEOUT=12 VIRTUAL_ENV=/no/such/venv expect_rc "逾時回 124" 124 "編譯失敗" "$REPO_ROOT/scripts/build.sh" holybro_kakuteh7_default
+[[ ! -e "$stale" ]] && ok "重編同一個目標會清掉舊的 .o" || bad "舊的 .o 還在"
+rm -f -- "$stale"
+py="$(sed -n 's/^PYTHON_EXECUTABLE:[A-Z]*=//p' "$PX4_DIR/build/holybro_kakuteh7_default/CMakeCache.txt" 2>/dev/null)"
+[[ "$py" == "$VENV_DIR/bin/python" ]] && ok "用的是 setup.sh 建的 Python" || bad "Python 用到「$py」"
 [[ "$(leftover)" == 0 ]] && ok "逾時後沒有殘留程序" || bad "逾時後還有 $(leftover) 個程序"
 
 # 中途被中斷。
 "$REPO_ROOT/scripts/build.sh" holybro_kakuteh7_default > /dev/null 2>&1 &
 pid=$!; sleep 12
 [[ "$(leftover)" != 0 ]] || bad "測試前提不成立：中斷之前就沒有編譯程序"
-expect_rc "編譯中再開一個會被擋下" 1 "另一個 build.sh" "$REPO_ROOT/scripts/build.sh" holybro_kakuteh7_bootloader
+expect_rc "編譯中再開一個會被擋下" 1 "正在使用" "$REPO_ROOT/scripts/build.sh" holybro_kakuteh7_bootloader
+expect_rc "編譯中跑 setup.sh 會被擋下" 1 "正在使用" "$REPO_ROOT/scripts/setup.sh"
 kill -TERM "$pid"; wait "$pid"
 [[ "$(leftover)" == 0 ]] && ok "中斷後沒有殘留程序" || bad "中斷後還有 $(leftover) 個程序"
+
+# baseline.sh 是在 build.sh 外面再包一層，中斷它也要收乾淨。
+"$REPO_ROOT/scripts/baseline.sh" > /dev/null 2>&1 &
+pid=$!; sleep 10
+[[ "$(leftover)" != 0 ]] || bad "測試前提不成立：中斷 baseline.sh 之前就沒有編譯程序"
+kill -TERM "$pid"; wait "$pid"
+[[ "$(leftover)" == 0 ]] && ok "中斷 baseline.sh 後沒有殘留程序" || { bad "中斷 baseline.sh 後還有 $(leftover) 個程序"; pkill -TERM -f -- "$REPO_ROOT/scripts/build.sh"; sleep 6; }
+
+# 有人直接改了 submodule 裡的檔案。
+echo "// test" >> "$PX4_DIR/platforms/nuttx/NuttX/nuttx/sched/init/nx_start.c"
+expect_rc "submodule 被改過就不編" 1 "被改過或不完整" "$REPO_ROOT/scripts/build.sh" no_such_board
+git -C "$PX4_DIR/platforms/nuttx/NuttX/nuttx" checkout -q -- sched/init/nx_start.c
 
 # submodule 的 commit 正確、檔案卻不見：這是下載中斷會留下的樣子。
 s="$PX4_DIR/src/lib/heatshrink/heatshrink"
@@ -41,6 +73,13 @@ git -C "$s" rm -rq --cached . && find "$s" -mindepth 1 -maxdepth 1 ! -name .git 
 	&& ok "前提：git submodule status 看不出檔案不見了" || bad "前提不成立"
 expect_rc "setup.sh 補回不見的 submodule 檔案" 0 "環境就緒" "$REPO_ROOT/scripts/setup.sh"
 [[ -f "$s/heatshrink_decoder.c" ]] && ok "檔案回來了" || bad "檔案沒有回來"
+
+# 同一件事發生在 submodule 裡面的 submodule。
+s="$PX4_DIR/src/modules/mavlink/mavlink"
+git -C "$s" submodule --quiet deinit -f pymavlink
+[[ ! -e "$s/pymavlink/setup.py" ]] || bad "測試前提不成立：pymavlink 還在"
+expect_rc "setup.sh 補回內層的 submodule" 0 "環境就緒" "$REPO_ROOT/scripts/setup.sh"
+[[ -e "$s/pymavlink/setup.py" ]] && ok "內層檔案回來了" || { bad "內層檔案沒有回來"; git -C "$s" submodule --quiet update --init --depth 1; }
 
 # PX4 不在釘住的 commit。
 expect_rc "PX4 commit 不對就停" 1 "釘住的 commit" bash -c "sed 's/^PX4_COMMIT=.*/PX4_COMMIT=0000/' '$REPO_ROOT/scripts/env.sh' > '$WORK_DIR/env.sh' && sed 's/^REPO_ROOT=.*/REPO_ROOT=x/' -i '$WORK_DIR/env.sh' && cp '$REPO_ROOT/scripts/build.sh' '$WORK_DIR/build.sh' && WORK_DIR='$WORK_DIR' bash '$WORK_DIR/build.sh' holybro_kakuteh7_bootloader"

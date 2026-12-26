@@ -110,22 +110,24 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 <h2 id="s2">1.2 setup.sh 怎麼從一台空的 Ubuntu 建出編譯環境</h2>
 <h3>先跑一次</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；需要 Ubuntu 24.04、能連網，會用 sudo 裝套件）</figcaption><pre>scripts/setup.sh</pre></figure>
-<figure class="out"><figcaption>實跑輸出 — 在一個全新的資料夾執行。這台主機的系統套件之前裝過，所以第一行是「已齊」</figcaption><pre>[04:30:06] 系統套件已齊
-[04:30:06] 下載 PX4 v1.18.0（不含 submodule）
-[04:30:14] 下載 25 個 submodule
-[04:31:04] PX4 原始碼完整（25 個 submodule）
-[04:31:04] 安裝 Python 套件
-[04:31:33] 環境就緒: PX4 v1.18.0, gcc 13.2.1, Python 3.13.18</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 在一個全新的資料夾執行。這台主機的系統套件之前裝過，所以第一行是「已齊」</figcaption><pre>[05:03:50] 系統套件已齊
+[05:03:50] 下載 PX4 v1.18.0（不含 submodule）
+[05:04:04] 下載 25 個 submodule
+[05:05:09] PX4 原始碼完整（25 個 submodule）
+[05:05:09] 安裝 Python 套件
+[05:05:40] 環境就緒: PX4 v1.18.0, gcc 13.2.1, Python 3.13.18</pre></figure>
 <p>再跑一次，它會逐項確認「真的做好了」才跳過：</p>
-<figure class="out"><figcaption>實跑輸出 — 緊接著再跑一次</figcaption><pre>[04:31:33] 系統套件已齊
-[04:31:49] PX4 原始碼完整（25 個 submodule）
-[04:31:49] Python 套件已齊
-[04:31:49] 環境就緒: PX4 v1.18.0, gcc 13.2.1, Python 3.13.18</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 緊接著再跑一次</figcaption><pre>[05:05:41] 系統套件已齊
+[05:06:06] PX4 原始碼完整（25 個 submodule）
+[05:06:06] Python 套件已齊
+[05:06:06] 環境就緒: PX4 v1.18.0, gcc 13.2.1, Python 3.13.18</pre></figure>
 <p>你跑出來的 Python 版本和秒數可能不同，這沒關係。PX4 和 gcc 的版本一定要一樣，不一樣它會直接停下來。</p>
 
 <h3>submodule 顯示正常，裡面卻是空的</h3>
 <p>第一次編譯就失敗了，錯誤是找不到 <code>heatshrink_decoder.c</code>。<b>原本以為</b>是漏抓了某個 submodule，但 git 說它好好的：</p>
-<figure class="out"><figcaption>實跑輸出 — 重現當時的狀況</figcaption><pre>$ git -C src/lib/heatshrink/heatshrink rm -rq --cached .    # 模擬下載中斷
+<figure class="out"><figcaption>實跑輸出 — 重現當時的狀況</figcaption><pre>$ cd src/lib/heatshrink/heatshrink
+$ git rm -rqf .    # 模擬下載中斷：檔案全部不見
+$ cd - &gt; /dev/null
 $ git submodule status src/lib/heatshrink/heatshrink
  052e6de72f67f1777198bce98f3de62f7f3c16a0 src/lib/heatshrink/heatshrink (heads/main)
 $ ls src/lib/heatshrink/heatshrink | wc -l
@@ -135,9 +137,10 @@ D  .gitignore
 D  .travis.yml
 D  CONTRIBUTING.md</pre></figure>
 <p>原因是下載到一半中斷。git 先記下 commit，才把檔案放進資料夾；停在這兩步中間，<code>git submodule status</code> 只比 commit，就會說沒問題。所以腳本要問兩個問題：commit 對不對，檔案在不在。</p>
-<figure class="src" data-rev="worktree"><figcaption>scripts/setup.sh:47–56 — 兩件事都對才算完整</figcaption><pre><span class="l" data-n="47"><em># 只看 `git submodule status` 不夠：下載中斷時它會顯示 commit 正確，但目錄裡一個檔案都沒有。</em></span><span class="l" data-n="48"><em># 所以兩件事都要查：commit 對，而且工作目錄沒有被刪的檔案。</em></span><span class="l" data-n="49">sub_ok() {</span><span class="l" data-n="50">	local s="$1"</span><span class="l" data-n="51">	[[ -e "$PX4_DIR/$s/.git" ]] || return 1</span><span class="l" data-n="52">	[[ "$(git -C "$PX4_DIR" submodule status -- "$s")" == " "* ]] || return 1</span><span class="l hl" data-n="53">	[[ -z "$(git -C "$PX4_DIR/$s" ls-files --deleted)" ]] || return 1</span><span class="l" data-n="54"><em>	# index 也可能是空的（還沒 checkout 過），所以再和 HEAD 比一次。</em></span><span class="l hl" data-n="55">	git -C "$PX4_DIR/$s" diff --quiet --cached HEAD --</span><span class="l" data-n="56">}</span></pre></figure>
+<figure class="src" data-rev="worktree"><figcaption>scripts/setup.sh:47–56 — 兩件事都對才算完整</figcaption><pre><span class="l" data-n="47"><em># 只看 `git submodule status` 不夠：下載中斷時它會顯示 commit 正確，但目錄裡一個檔案都沒有。</em></span><span class="l" data-n="48"><em># 所以兩件事都要查：commit 對，而且檔案和那個 commit 一樣。submodule 裡面還有 submodule，一起查。</em></span><span class="l" data-n="49">sub_ok() {</span><span class="l" data-n="50">	local s="$1" st</span><span class="l" data-n="51">	[[ -e "$PX4_DIR/$s/.git" ]] || return 1</span><span class="l hl" data-n="52">	st="$(git -C "$PX4_DIR" submodule status --recursive -- "$s")" || return 1</span><span class="l" data-n="53"><em>	# 每一行開頭是空白才代表已下載而且 commit 正確。</em></span><span class="l hl" data-n="54">	! grep -q '^[^ ]' &lt;&lt;&lt; "$st" || return 1</span><span class="l" data-n="55">	sub_clean "$s"</span><span class="l" data-n="56">}</span></pre></figure>
+<p>第 52 行的 <code>--recursive</code> 是自審時才補的。submodule 裡面還有 submodule，例如 mavlink 裡的 pymavlink；只查外層的話，內層空掉不會被發現。</p>
 <p>修復時也要多一個選項。git 覺得 commit 已經對了，不加 <code>--force</code> 就不會去補檔案：</p>
-<figure class="src" data-rev="worktree"><figcaption>scripts/setup.sh:57–65 — 缺的才抓，抓完再驗一次</figcaption><pre><span class="l" data-n="57">todo=()</span><span class="l" data-n="58">for s in "${subs[@]}"; do sub_ok "$s" || todo+=("$s"); done</span><span class="l" data-n="59">if ((${#todo[@]})); then</span><span class="l" data-n="60">	log "下載 ${#todo[@]} 個 submodule"</span><span class="l" data-n="61"><em>	# --force：commit 已經對、只是檔案不見的時候，沒有它 git 會認為不用做事。</em></span><span class="l hl" data-n="62">	git -C "$PX4_DIR" submodule --quiet update --init --force --recursive --depth 1 --jobs 4 -- "${todo[@]}"</span><span class="l" data-n="63">	for s in "${todo[@]}"; do sub_ok "$s" || die "submodule 還是不完整: $s"; done</span><span class="l" data-n="64">fi</span><span class="l" data-n="65">log "PX4 原始碼完整（${#subs[@]} 個 submodule）"</span></pre></figure>
+<figure class="src" data-rev="worktree"><figcaption>scripts/setup.sh:57–64 — 缺的才抓，抓完再驗一次</figcaption><pre><span class="l" data-n="57">todo=()</span><span class="l" data-n="58">for s in "${subs[@]}"; do sub_ok "$s" || todo+=("$s"); done</span><span class="l" data-n="59">if ((${#todo[@]})); then</span><span class="l" data-n="60">	log "下載 ${#todo[@]} 個 submodule"</span><span class="l" data-n="61"><em>	# --force：commit 已經對、只是檔案不見的時候，沒有它 git 會認為不用做事。</em></span><span class="l hl" data-n="62">	git -C "$PX4_DIR" submodule --quiet update --init --force --recursive --depth 1 --jobs 4 -- "${todo[@]}"</span><span class="l" data-n="63">	for s in "${todo[@]}"; do sub_ok "$s" || die "submodule 還是不完整: $s"; done</span><span class="l" data-n="64">fi</span></pre></figure>
 
 <h3>為什麼自己寫，不用 PX4 官方的 ubuntu.sh</h3>
 <table>
@@ -170,18 +173,18 @@ D  CONTRIBUTING.md</pre></figure>
 <text class="s-sm" x="50" y="56"><tspan data-ref="scripts/build.sh:12" data-expect="環境還沒建好">第 12 行</tspan></text>
 <rect x="30" y="87" width="430" height="52" rx="8" class="s-box"/>
 <text class="s-lbl" x="50" y="109" font-weight="700">② 上鎖：同時只准一個 build</text>
-<text class="s-sm" x="50" y="128"><tspan data-ref="scripts/build.sh:17" data-expect="flock -n 9">第 17 行</tspan></text>
+<text class="s-sm" x="50" y="128"><tspan data-ref="scripts/env.sh:33" data-expect="flock -n 9">第 33 行</tspan></text>
 <rect x="14" y="160" width="462" height="215" rx="10" fill="none" stroke="var(--host)" stroke-dasharray="6 4"/>
 <text class="s-sm" x="30" y="180">每個目標重複一次</text>
 <rect x="30" y="190" width="430" height="52" rx="8" class="s-box"/>
 <text class="s-lbl" x="50" y="212" font-weight="700">③ 還原 PX4，再疊上 boards/</text>
-<text class="s-sm" x="50" y="231"><tspan data-ref="scripts/build.sh:38" data-expect="prepare_tree()">第 38 行</tspan></text>
+<text class="s-sm" x="50" y="231"><tspan data-ref="scripts/build.sh:40" data-expect="prepare_tree()">第 40 行</tspan></text>
 <rect x="30" y="252" width="430" height="52" rx="8" class="s-box" style="stroke:var(--px4)"/>
 <text class="s-lbl" x="50" y="274" font-weight="700">④ 在自己的 process group 裡跑 make</text>
-<text class="s-sm" x="50" y="293"><tspan data-ref="scripts/build.sh:67" data-expect="setsid timeout">第 67 行</tspan></text>
+<text class="s-sm" x="50" y="293"><tspan data-ref="scripts/build.sh:83" data-expect="setsid timeout">第 83 行</tspan></text>
 <rect x="30" y="314" width="430" height="52" rx="8" class="s-box"/>
 <text class="s-lbl" x="50" y="336" font-weight="700">⑤ 三個產物都在才算成功</text>
-<text class="s-sm" x="50" y="355"><tspan data-ref="scripts/build.sh:83" data-expect="n == 3">第 83 行</tspan></text>
+<text class="s-sm" x="50" y="355"><tspan data-ref="scripts/build.sh:99" data-expect="n == 3">第 99 行</tspan></text>
 <g stroke="var(--mut)" stroke-width="2"><line x1="245" y1="68" x2="245" y2="84" marker-end="url(#a2)"/><line x1="245" y1="140" x2="245" y2="157" marker-end="url(#a2)"/><line x1="245" y1="376" x2="245" y2="394" marker-end="url(#a2)"/>
 <line x1="462" y1="41" x2="566" y2="41" marker-end="url(#a2)"/><line x1="462" y1="113" x2="566" y2="113" marker-end="url(#a2)"/><line x1="462" y1="278" x2="566" y2="278" marker-end="url(#a2)"/><line x1="462" y1="340" x2="566" y2="340" marker-end="url(#a2)"/></g>
 <text class="s-lbl" x="575" y="45">不對 → 結束碼 1</text>
@@ -194,8 +197,13 @@ D  CONTRIBUTING.md</pre></figure>
 
 <h3>為什麼要把 make 放進自己的 process group</h3>
 <p>一次 make 會生出 cmake、ninja 和好幾個 gcc。只對 make 送結束訊號，底下的 gcc 可能繼續跑，下一次編譯就和上一次的殘骸搶同一個資料夾。<b>process group</b> 是 Linux 給「一群相關的程序」的共同編號，對編號前面加負號送訊號，整群都會收到。</p>
-<figure class="src" data-rev="worktree"><figcaption>scripts/build.sh:19–29 — 先請它們自己結束，5 秒後還在就強制結束</figcaption><pre><span class="l" data-n="19"><em># make 會生出 cmake、ninja 和一堆 gcc。用 setsid 讓它們自成一個 process group，</em></span><span class="l" data-n="20"><em># 離開時（正常、失敗、Ctrl-C 都算）對整個 group 送訊號，才不會留下孤兒。</em></span><span class="l" data-n="21">pgid=""</span><span class="l" data-n="22">cleanup() {</span><span class="l" data-n="23">	[[ -n "$pgid" ]] || return 0</span><span class="l hl" data-n="24">	kill -TERM -- "-$pgid" 2&gt;/dev/null || return 0</span><span class="l" data-n="25">	for _ in {1..20}; do kill -0 -- "-$pgid" 2&gt;/dev/null || return 0; sleep 0.25; done</span><span class="l hl" data-n="26">	kill -KILL -- "-$pgid" 2&gt;/dev/null || true</span><span class="l" data-n="27">}</span><span class="l" data-n="28">trap cleanup EXIT</span><span class="l" data-n="29">trap 'exit 130' INT TERM</span></pre></figure>
+<figure class="src" data-rev="worktree"><figcaption>scripts/build.sh:20–30 — 先請它們自己結束，5 秒後還在就強制結束</figcaption><pre><span class="l" data-n="20"><em># make 會生出 cmake、ninja 和一堆 gcc。用 setsid 讓它們自成一個 process group，</em></span><span class="l" data-n="21"><em># 離開時（正常、失敗、Ctrl-C 都算）對整個 group 送訊號，才不會留下孤兒。</em></span><span class="l" data-n="22">pgid=""</span><span class="l" data-n="23">cleanup() {</span><span class="l" data-n="24">	[[ -n "$pgid" ]] || return 0</span><span class="l hl" data-n="25">	kill -TERM -- "-$pgid" 2&gt;/dev/null || return 0</span><span class="l" data-n="26">	for _ in {1..20}; do kill -0 -- "-$pgid" 2&gt;/dev/null || return 0; sleep 0.25; done</span><span class="l hl" data-n="27">	kill -KILL -- "-$pgid" 2&gt;/dev/null || true</span><span class="l" data-n="28">}</span><span class="l" data-n="29">trap cleanup EXIT</span><span class="l" data-n="30">trap 'exit 130' INT TERM</span></pre></figure>
 <p>把這段收尾拿掉、在編到一半時中斷，實測留下 9 個程序還在跑。</p>
+
+<h3>為什麼同一塊板子重編，也要當成第一次</h3>
+<p><b>原本以為</b>刪掉 <code>build/</code> 就是從頭編。NuttX 是 PX4 底下的作業系統，它編出來的 <code>.o</code> 不放在 <code>build/</code>，而是散在自己的原始碼資料夾裡。PX4 只在「這次的目標和上次不同」時清掉它們。改了一個 NuttX 設定、再編同一塊板子，就會把舊的 <code>.o</code> 連結進去，而且不會報錯。</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/build.sh:71–78 — 讓每次都當成換了目標；順便丟掉上次的產物</figcaption><pre><span class="l" data-n="71">	b="$PX4_DIR/build/$target"</span><span class="l" data-n="72">	rm -rf -- "$b"</span><span class="l" data-n="73"><em>	# NuttX 的 .o 不在 build/ 裡，而是散在它自己的原始碼目錄。PX4 只在「這次的目標和上次不同」時清掉它們，</em></span><span class="l" data-n="74"><em>	# 所以改了設定再編同一個目標，會連結到舊的 .o。刪掉這個紀錄，讓它每次都清。</em></span><span class="l hl" data-n="75">	rm -f -- "$PX4_DIR/build/.last_target"</span><span class="l" data-n="76"><em>	# 先丟掉上次的產物。不然這次編失敗，資料夾裡還留著舊韌體，看起來像剛編好的。</em></span><span class="l hl" data-n="77">	rm -rf -- "${OUT_DIR:?}/$target"</span><span class="l" data-n="78">	mkdir -p "$OUT_DIR/$target"</span></pre></figure>
+<p>這件事在比對基線時看不出來，因為四個目標輪流編，每次都是「換了目標」。</p>
 
 <h2 id="s4">1.4 baseline.sh 怎麼證明編譯結果可以重現</h2>
 <h3>先跑一次</h3>
@@ -246,7 +254,7 @@ D  CONTRIBUTING.md</pre></figure>
 <tr><td><b>資料夾的完整路徑</b></td><td>換一個資料夾編，剩 3 個 byte 不同，打開看正好在路徑字串裡</td><td>錯誤訊息用 <code>__FILE__</code> 印檔名。叫 gcc 把開頭換成固定的 <code>/px4</code></td></tr>
 </table>
 <p>時間和路徑的處理都在這一段：</p>
-<figure class="src" data-rev="worktree"><figcaption>scripts/build.sh:48–56 — 固定時間，並把路徑的處理交給 reproducible.cmake</figcaption><pre><span class="l" data-n="48"><em># PX4 的 ver 指令用 __DATE__ 和 __TIME__ 把編譯時間編進韌體，同樣的原始碼每次都會得到不同的 .bin。</em></span><span class="l" data-n="49"><em># gcc 看到這個變數就改用它的時間，這裡固定成 PX4 那個 commit 的時間。</em></span><span class="l" data-n="50"><em># 代價：在飛控上打 ver all，看到的是這個時間，不是實際編譯時間。</em></span><span class="l hl" data-n="51">SOURCE_DATE_EPOCH="$(git -C "$PX4_DIR" log -1 --format=%ct)"</span><span class="l hl" data-n="52">export SOURCE_DATE_EPOCH</span><span class="l" data-n="53"><em># 有些錯誤訊息用 __FILE__ 印出檔名，會把這台電腦的完整路徑編進韌體，換個資料夾就得到不同的 .bin。</em></span><span class="l" data-n="54"><em># reproducible.cmake 叫 gcc 把開頭的路徑換成固定的 /px4。</em></span><span class="l" data-n="55"><em># 用 CFLAGS 傳沒有用：PX4 的工具鏈設定會把整串編譯選項強制蓋掉。</em></span><span class="l hl" data-n="56">export CMAKE_ARGS="-DCMAKE_PROJECT_INCLUDE=$REPO_ROOT/scripts/reproducible.cmake"</span></pre></figure>
+<figure class="src" data-rev="worktree"><figcaption>scripts/build.sh:59–67 — 固定時間，並把路徑的處理交給 reproducible.cmake</figcaption><pre><span class="l" data-n="59"><em># PX4 的 ver 指令用 __DATE__ 和 __TIME__ 把編譯時間編進韌體，同樣的原始碼每次都會得到不同的 .bin。</em></span><span class="l" data-n="60"><em># gcc 看到這個變數就改用它的時間，這裡固定成 PX4 那個 commit 的時間。</em></span><span class="l" data-n="61"><em># 代價：在飛控上打 ver all，看到的是這個時間，不是實際編譯時間。</em></span><span class="l hl" data-n="62">SOURCE_DATE_EPOCH="$(git -C "$PX4_DIR" log -1 --format=%ct)"</span><span class="l hl" data-n="63">export SOURCE_DATE_EPOCH</span><span class="l" data-n="64"><em># 有些錯誤訊息用 __FILE__ 印出檔名，會把這台電腦的完整路徑編進韌體，換個資料夾就得到不同的 .bin。</em></span><span class="l" data-n="65"><em># reproducible.cmake 叫 gcc 把開頭的路徑換成固定的 /px4。</em></span><span class="l" data-n="66"><em># 用 CFLAGS 傳沒有用：PX4 的工具鏈設定會把整串編譯選項強制蓋掉。</em></span><span class="l hl" data-n="67">export CMAKE_ARGS="-DCMAKE_PROJECT_INCLUDE=$REPO_ROOT/scripts/reproducible.cmake"</span></pre></figure>
 <figure class="src" data-rev="worktree"><figcaption>scripts/reproducible.cmake:1–3 — 整個檔案只有一行設定</figcaption><pre><span class="l" data-n="1"><em># 由 build.sh 用 CMAKE_PROJECT_INCLUDE 帶進 PX4，在 project() 之後執行。</em></span><span class="l" data-n="2"><em># 讓 __FILE__ 印出 /px4/... 而不是這台電腦上的完整路徑，韌體才不會跟著資料夾位置改變。</em></span><span class="l hl" data-n="3">add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=/px4")</span></pre></figure>
 <p><b>原本以為</b>設環境變數 <code>CXXFLAGS</code> 就能把選項傳給 gcc，結果完全沒作用：PX4 的工具鏈檔用 <code>FORCE</code> 把整串選項蓋掉了。改從 <code>CMAKE_PROJECT_INCLUDE</code> 進去才有效。</p>
 <p>修完之後，在兩個不同的資料夾同時編 Kakute H7，<b class="ok">兩個 .bin 逐 byte 相同</b>。代價是在飛控上打 <code>ver all</code>，看到的日期是 PX4 那個 commit 的時間，不是你編譯的時間。</p>

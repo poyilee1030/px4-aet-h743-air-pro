@@ -77,9 +77,10 @@
 <p>第一次編譯就失敗了，錯誤是找不到 <code>heatshrink_decoder.c</code>。<b>原本以為</b>是漏抓了某個 submodule，但 git 說它好好的：</p>
 @@O step01/submodule.txt 重現當時的狀況@@
 <p>原因是下載到一半中斷。git 先記下 commit，才把檔案放進資料夾；停在這兩步中間，<code>git submodule status</code> 只比 commit，就會說沒問題。所以腳本要問兩個問題：commit 對不對，檔案在不在。</p>
-@@L scripts/setup.sh 47 56 53,55 兩件事都對才算完整@@
+@@L scripts/setup.sh 47 56 52,54 兩件事都對才算完整@@
+<p>第 52 行的 <code>--recursive</code> 是自審時才補的。submodule 裡面還有 submodule，例如 mavlink 裡的 pymavlink；只查外層的話，內層空掉不會被發現。</p>
 <p>修復時也要多一個選項。git 覺得 commit 已經對了，不加 <code>--force</code> 就不會去補檔案：</p>
-@@L scripts/setup.sh 57 65 62 缺的才抓，抓完再驗一次@@
+@@L scripts/setup.sh 57 64 62 缺的才抓，抓完再驗一次@@
 
 <h3>為什麼自己寫，不用 PX4 官方的 ubuntu.sh</h3>
 <table>
@@ -109,18 +110,18 @@
 <text class="s-sm" x="50" y="56"><tspan data-ref="scripts/build.sh:12" data-expect="環境還沒建好"></tspan></text>
 <rect x="30" y="87" width="430" height="52" rx="8" class="s-box"/>
 <text class="s-lbl" x="50" y="109" font-weight="700">② 上鎖：同時只准一個 build</text>
-<text class="s-sm" x="50" y="128"><tspan data-ref="scripts/build.sh:17" data-expect="flock -n 9"></tspan></text>
+<text class="s-sm" x="50" y="128"><tspan data-ref="scripts/env.sh:33" data-expect="flock -n 9"></tspan></text>
 <rect x="14" y="160" width="462" height="215" rx="10" fill="none" stroke="var(--host)" stroke-dasharray="6 4"/>
 <text class="s-sm" x="30" y="180">每個目標重複一次</text>
 <rect x="30" y="190" width="430" height="52" rx="8" class="s-box"/>
 <text class="s-lbl" x="50" y="212" font-weight="700">③ 還原 PX4，再疊上 boards/</text>
-<text class="s-sm" x="50" y="231"><tspan data-ref="scripts/build.sh:38" data-expect="prepare_tree()"></tspan></text>
+<text class="s-sm" x="50" y="231"><tspan data-ref="scripts/build.sh:40" data-expect="prepare_tree()"></tspan></text>
 <rect x="30" y="252" width="430" height="52" rx="8" class="s-box" style="stroke:var(--px4)"/>
 <text class="s-lbl" x="50" y="274" font-weight="700">④ 在自己的 process group 裡跑 make</text>
-<text class="s-sm" x="50" y="293"><tspan data-ref="scripts/build.sh:67" data-expect="setsid timeout"></tspan></text>
+<text class="s-sm" x="50" y="293"><tspan data-ref="scripts/build.sh:83" data-expect="setsid timeout"></tspan></text>
 <rect x="30" y="314" width="430" height="52" rx="8" class="s-box"/>
 <text class="s-lbl" x="50" y="336" font-weight="700">⑤ 三個產物都在才算成功</text>
-<text class="s-sm" x="50" y="355"><tspan data-ref="scripts/build.sh:83" data-expect="n == 3"></tspan></text>
+<text class="s-sm" x="50" y="355"><tspan data-ref="scripts/build.sh:99" data-expect="n == 3"></tspan></text>
 <g stroke="var(--mut)" stroke-width="2"><line x1="245" y1="68" x2="245" y2="84" marker-end="url(#a2)"/><line x1="245" y1="140" x2="245" y2="157" marker-end="url(#a2)"/><line x1="245" y1="376" x2="245" y2="394" marker-end="url(#a2)"/>
 <line x1="462" y1="41" x2="566" y2="41" marker-end="url(#a2)"/><line x1="462" y1="113" x2="566" y2="113" marker-end="url(#a2)"/><line x1="462" y1="278" x2="566" y2="278" marker-end="url(#a2)"/><line x1="462" y1="340" x2="566" y2="340" marker-end="url(#a2)"/></g>
 <text class="s-lbl" x="575" y="45">不對 → 結束碼 1</text>
@@ -133,8 +134,13 @@
 
 <h3>為什麼要把 make 放進自己的 process group</h3>
 <p>一次 make 會生出 cmake、ninja 和好幾個 gcc。只對 make 送結束訊號，底下的 gcc 可能繼續跑，下一次編譯就和上一次的殘骸搶同一個資料夾。<b>process group</b> 是 Linux 給「一群相關的程序」的共同編號，對編號前面加負號送訊號，整群都會收到。</p>
-@@L scripts/build.sh 19 29 24,26 先請它們自己結束，5 秒後還在就強制結束@@
+@@L scripts/build.sh 20 30 25,27 先請它們自己結束，5 秒後還在就強制結束@@
 <p>把這段收尾拿掉、在編到一半時中斷，實測留下 9 個程序還在跑。</p>
+
+<h3>為什麼同一塊板子重編，也要當成第一次</h3>
+<p><b>原本以為</b>刪掉 <code>build/</code> 就是從頭編。NuttX 是 PX4 底下的作業系統，它編出來的 <code>.o</code> 不放在 <code>build/</code>，而是散在自己的原始碼資料夾裡。PX4 只在「這次的目標和上次不同」時清掉它們。改了一個 NuttX 設定、再編同一塊板子，就會把舊的 <code>.o</code> 連結進去，而且不會報錯。</p>
+@@L scripts/build.sh 71 78 75,77 讓每次都當成換了目標；順便丟掉上次的產物@@
+<p>這件事在比對基線時看不出來，因為四個目標輪流編，每次都是「換了目標」。</p>
 
 <h2 id="s4">1.4 baseline.sh 怎麼證明編譯結果可以重現</h2>
 <h3>先跑一次</h3>
@@ -151,7 +157,7 @@
 <tr><td><b>資料夾的完整路徑</b></td><td>換一個資料夾編，剩 3 個 byte 不同，打開看正好在路徑字串裡</td><td>錯誤訊息用 <code>__FILE__</code> 印檔名。叫 gcc 把開頭換成固定的 <code>/px4</code></td></tr>
 </table>
 <p>時間和路徑的處理都在這一段：</p>
-@@L scripts/build.sh 48 56 51-52,56 固定時間，並把路徑的處理交給 reproducible.cmake@@
+@@L scripts/build.sh 59 67 62-63,67 固定時間，並把路徑的處理交給 reproducible.cmake@@
 @@L scripts/reproducible.cmake 1 3 3 整個檔案只有一行設定@@
 <p><b>原本以為</b>設環境變數 <code>CXXFLAGS</code> 就能把選項傳給 gcc，結果完全沒作用：PX4 的工具鏈檔用 <code>FORCE</code> 把整串選項蓋掉了。改從 <code>CMAKE_PROJECT_INCLUDE</code> 進去才有效。</p>
 <p>修完之後，在兩個不同的資料夾同時編 Kakute H7，<b class="ok">兩個 .bin 逐 byte 相同</b>。代價是在飛控上打 <code>ver all</code>，看到的日期是 PX4 那個 commit 的時間，不是你編譯的時間。</p>

@@ -9,7 +9,7 @@
 | 建環境、補齊缺的東西 | `scripts/setup.sh` | 第一次約 2 分鐘，之後約 10 秒 |
 | 編譯一個目標 | `scripts/build.sh <廠商>_<板子>_default` | 約 2 分鐘 |
 | 和基線比對 | `scripts/baseline.sh` | 約 9 分鐘 |
-| 檢查腳本自己的行為 | `tests/test_scripts.sh` | 約 1 分鐘 |
+| 檢查腳本自己的行為 | `tests/test_scripts.sh` | 約 1.5 分鐘 |
 | 產生教學頁 | `python3 scripts/build_book.py` | 1 秒 |
 | 檢查教學頁 | `python3 scripts/build_book.py --check && python3 scripts/check_book.py docs` | 1 秒 |
 
