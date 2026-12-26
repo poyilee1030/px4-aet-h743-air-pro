@@ -23,7 +23,7 @@ class Image:
 
     def __init__(self, elf_path):
         self.elf = fwpins.Elf(elf_path)
-        self.syms = {}
+        self.syms, self.params = {}, None
         self.names = set()   # 所有符號的名字，包括沒有大小的
         for line in fwpins.run('arm-none-eabi-nm', '-S', str(elf_path)).splitlines():
             f = line.split()
@@ -108,8 +108,11 @@ def commands(img):
 
 
 def has_param(img, name):
-    """參數名稱在韌體裡以字串存在。編譯器可能把它併進更長字串的尾巴，所以只要求後面是結尾。"""
-    return any(name.encode() + b'\0' in b for _, b in img.elf.secs)
+    """韌體的參數表裡有沒有這個名字。每一項是 8 bytes：名稱的位址，加上預設值。"""
+    if img.params is None:
+        d = img.symbol('_ZN3px4L10parametersE')
+        img.params = {img.cstr(p) for p, _ in struct.iter_unpack('<II', d)}
+    return name in img.params
 
 
 def script(img, tail):

@@ -15,16 +15,17 @@
 - **螺旋槳全部拆掉，放到別的房間。** 整份說明都不需要它們。
 - 第 1 到 3 節只插 USB，不接電池。第 4 節才接電池，第一次要用可以限流的電源，或在電池線串一個 smoke stopper（防短路限流器）。
 - 板上儲存晶片裡的 ArduPilot 飛行紀錄要留的話，先用 Mission Planner 下載。PX4 可能會把那顆晶片重新格式化。
-- 每一節最後都有「停下來的條件」。碰到就停，不要跳到下一節。
+- 看到「停下來的條件」就停，不要跳到下一節。
+- `flash-win11.md` 裡寫的 `step3` 檔案，是上一次給你的那一組。留在 `C:\px4`，不要刪，也不要被這一組蓋掉。
 
-**打指令的地方：** QGroundControl 的 **Analyze Tools** → **MAVLink Console**。`listener` 印出來的內容很長，只看說明裡提到的欄位就好。
+**打指令的地方：** QGroundControl 的 **Analyze Tools** → **MAVLink Console**。`param` 開頭的可以整段貼上；其他指令**一次只貼一行**，跑完再貼下一行。`listener` 印出來的內容很長，只看說明裡提到的欄位就好。
 
 ## 1. 燒錄
 
-**目前板子上是最小韌體（`step3`）：** 進 DFU 之後直接寫入，**不用清空**，參數會留著。做法和 `flash-win11.md` 第 1 節相同，把新的檔案放進 `C:\px4`，開 PowerShell：
+**目前板子上是最小韌體（`step3`）：** 進 DFU 之後直接寫入，**不用清空**，參數會留著。做法和 `flash-win11.md` 第 1 節相同，把這次的檔案全部放進新的資料夾 `C:\px4\step9`，開 PowerShell：
 
 ```powershell
-cd C:\px4
+cd C:\px4\step9
 $cli = "C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\STM32_Programmer_CLI.exe"
 (Get-FileHash aet-h743-air-pro-step9.hex).Hash
 Get-Content SHA256SUMS
@@ -59,7 +60,7 @@ ver all
 dmesg
 ```
 
-**正常：** `ver all` 有 `AEROEGGTECH_H743_AIR_PRO` 和 `v1.18.0`。`dmesg` 裡有幾行 `command not found`（例如 `rgbled`、`px4io`）沒關係，那是這塊板子沒有的東西。把 `dmesg` 整段存下來。
+**正常：** `ver all` 有 **AEROEGGTECH_H743_AIR_PRO** 和 `v1.18.0`。`dmesg` 裡有幾行 `command not found`（例如 `rgbled`、`px4io`）沒關係，那是這塊板子沒有的東西。把 `dmesg` 整段存下來。
 
 **先選機架。** 不選的話，多旋翼的控制程式不會啟動。四軸 X 型是 4001，其他機型在 QGroundControl 的 **Vehicle Setup** → **Airframe** 選：
 
@@ -201,14 +202,13 @@ dshot status
 
 ### 4.3 每顆馬達
 
-一次一個。每個指令只轉 2 秒：
+一次一顆，轉 2 秒就自己停：
 
 ```
 actuator_test set -m 1 -v 0.1 -t 2
-actuator_test set -m 2 -v 0.1 -t 2
-actuator_test set -m 3 -v 0.1 -t 2
-actuator_test set -m 4 -v 0.1 -t 2
 ```
+
+**等它停了**，再把 `-m 1` 改成 2、3、4 各打一次。一次貼好幾行的話，馬達會一起轉，就分不出來了。
 
 0.1 不會轉的話，改成 0.15 再試。不要超過 0.2。
 
@@ -221,37 +221,56 @@ actuator_test set -m 4 -v 0.1 -t 2
 | 3 | 左前 | 順時針 |
 | 4 | 右後 | 順時針 |
 
-這是四軸 X 的編號，**和 Betaflight、ArduPilot 不同**。原本接好的線，順序多半要改：
+這是四軸 X 的編號，和 ArduPilot 相同，**和 Betaflight 不同**。照 Betaflight 接的線，順序要改：
 
 - **位置不對：** 不用動線，把 `PWM_MAIN_FUNC1` 到 `PWM_MAIN_FUNC4` 的數字對調。例如打馬達 1 卻是左後在轉，而左後的線接在輸出 1，就把 `PWM_MAIN_FUNC1` 改成 102。
 - **轉向不對：** 拔掉電池，把那顆馬達三條線的任兩條對調，或在電調的設定軟體裡改方向。
 
-改完從 4.3 重做一次，四顆都對才算過。
+改完打 `param save` 和 `reboot`，從 4.3 重做一次，四顆都對才算過。
 
 ### 4.4 其他輸出（要用到再測）
 
-1 到 10 都要確認的話，拿一顆電調的訊號線輪流接。先拔電池，把線移到輸出 5，再設定：
+1 到 10 都要確認的話，拿一顆電調的訊號線輪流接。DShot 只在開機時設定有指定馬達的輸出，所以先全部指定好，再重開。
+
+1. 拔電池，USB 留著，打：
 
 ```
 param set PWM_MAIN_FUNC5 105
+param set PWM_MAIN_FUNC6 106
+param set PWM_MAIN_FUNC7 107
+param set PWM_MAIN_FUNC8 108
+param set PWM_MAIN_FUNC9 109
+param set PWM_MAIN_FUNC10 110
+param save
+reboot
 ```
 
-接回電池，等電調開機音結束：
+2. 把訊號線移到輸出 5，接回電池，等電調開機音結束，打：
 
 ```
 actuator_test set -m 5 -v 0.1 -t 2
 ```
 
-6 到 10 一樣，把兩個指令裡的 5 換掉。測完設回 0：
+3. 6 到 10 一樣：拔電池、移線、接電池，把 `-m 5` 的數字換掉。
+
+測完把 5 到 10 設回 0：
 
 ```
 param set PWM_MAIN_FUNC5 0
+param set PWM_MAIN_FUNC6 0
+param set PWM_MAIN_FUNC7 0
+param set PWM_MAIN_FUNC8 0
+param set PWM_MAIN_FUNC9 0
+param set PWM_MAIN_FUNC10 0
 param save
+reboot
 ```
 
 ### 4.5 重開 10 次
 
-接著電池，拔插電池 5 次，再用 `reboot` 重開 5 次。
+1. **先拔掉 USB。** USB 插著的話飛控不會斷電，等於沒測到開機那一刻。
+2. 拔插電池 5 次，每次等 15 秒。
+3. 插上 USB 連線，電池留著，用 `reboot` 重開 5 次。
 
 **正常：** 10 次裡，沒有一顆馬達自己轉或抖動。**有任何一次就停**，記下是插電那一刻、前 5 秒，還是之後。
 
@@ -302,13 +321,15 @@ logger status
 logger off
 ```
 
-**正常：** 第二次的 `dropouts` 是 0。`Wrote` 的數字除以 `avg`，大約是 10 分鐘。
+**正常：** 第二次的 `dropouts` 是 0。
 
-`avg` 超過 180 KiB/s 的話，不到 10 分鐘就會把晶片寫滿，記下數字，改成記錄 5 分鐘。
+一個檔案到 40 MiB 就會換下一個，所以 10 分鐘可能有兩三個檔案。`avg` 超過 130 KiB/s 的話，10 分鐘會超過晶片放得下的量，PX4 會刪掉最舊的檔案；記下數字，改成記錄 5 分鐘。
 
-用 QGroundControl 的 **Analyze Tools** → **Log Download** 抓下來，用 [PlotJuggler](https://plotjuggler.io/) 打開，看得到資料、長度大約 10 分鐘就算過。（上傳到 logs.px4.io 也可以看，但別人可能看得到，裡面會有 GPS 位置。）
+**抓下來之後再開始下一次記錄。** 空間不夠時，PX4 會在開始記錄時刪掉最舊的。
 
-最後拔插電源 5 次，每次都打 `df -h`，每次都要看得到 `/fs/microsd`。
+用 QGroundControl 的 **Analyze Tools** → **Log Download** 抓下來，用 [PlotJuggler](https://plotjuggler.io/) 打開，看得到資料、全部的檔案加起來大約 10 分鐘就算過。（上傳到 logs.px4.io 也可以看，但別人可能看得到，裡面會有 GPS 位置。）
+
+最後重新上電 5 次（USB 和電池都拔掉才算），每次都打 `df -h`，每次都要看得到 `/fs/microsd`。
 
 ## 6. 周邊
 

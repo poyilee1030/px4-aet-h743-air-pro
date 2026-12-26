@@ -27,6 +27,8 @@ LIMITS = {      # 合格的範圍。模擬器會替 GPS 和氣壓計加雜訊，
 
 def judge(track, disarmed):
     """track: [(秒, 階段, 高度, 水平距離, 傾斜角度)]。回傳不合格的清單，空的就是合格。"""
+    if any(not math.isfinite(v) for r in track for v in (r[2], r[3], r[4])):
+        return ['模擬器的資料裡有不是數字的值，這次不算']
     bad = []
     hover = [r for r in track if r[1] == 'hover']
     end = [r for r in track if r[1] == 'landed']
@@ -89,7 +91,9 @@ class Vehicle:
             if self.zero is None:
                 self.zero, self.t0 = (lat, lon, alt), t
             w, x, y, z = msg.attitude_quaternion
-            tilt = math.degrees(math.acos(max(-1.0, min(1.0, 1 - 2 * (x * x + y * y)))))
+            up = 1 - 2 * (x * x + y * y)
+            # max/min 會把「不是數字」變成 1，看起來像完全水平，所以要先擋。
+            tilt = math.degrees(math.acos(max(-1.0, min(1.0, up)))) if math.isfinite(up) else math.nan
             north = math.radians(lat - self.zero[0]) * 6371000
             east = math.radians(lon - self.zero[1]) * 6371000 * math.cos(math.radians(lat))
             self.track.append((t - self.t0, self.phase, alt - self.zero[2], math.hypot(north, east), tilt))

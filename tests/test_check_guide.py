@@ -32,6 +32,7 @@ class Guide(unittest.TestCase):
 
     def test_unknown_command(self): self.assertEqual(why('icm42688p status'), ['韌體沒有指令 icm42688p'])
     def test_unknown_param(self): self.assertEqual(why('param set SYS_HAS_MAGG 0'), ['韌體沒有參數 SYS_HAS_MAGG'])
+    def test_param_missing_its_beginning(self): self.assertEqual(why('param set HAS_MAG 0'), ['韌體沒有參數 HAS_MAG'])
     def test_unknown_topic(self): self.assertEqual(why('listener sensor_acel'), ['韌體沒有主題 sensor_acel'])
     def test_unknown_frame(self): self.assertEqual(why('param set SYS_AUTOSTART 4999'), ['韌體沒有機架 4999'])
     def test_unlisted_pin(self): self.assertEqual(why('gpio write D15 1'), ['docs/pins.csv 沒有腳位 D15'])

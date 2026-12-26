@@ -27,6 +27,7 @@ class Judge(unittest.TestCase):
     def test_too_low(self): self.one(judge(flight(alt=ALT - 3), True), '高度差了')
     def test_drifts(self): self.one(judge(flight(drift=3.0), True), '水平飄了')
     def test_tips_over(self): self.one(judge(flight(tilt=170.0), True), '傾斜到 170')
+    def test_not_a_number(self): self.one(judge(flight(tilt=float('nan')), True), '不是數字')
     def test_short_hover(self): self.one(judge(flight(hover=3), True), '時間不夠')
     def test_ends_in_the_air(self): self.one(judge(flight(end=1.0), True), '落地後的高度')
     def test_stays_armed(self): self.one(judge(flight(), False), '沒有自動上鎖')

@@ -32,7 +32,8 @@ tmp="$(mktemp -d "$OUT_DIR/.release.XXXXXX")"; trap 'rm -rf -- "$tmp"' EXIT
 	echo
 	echo "檔案 | 儲存時脈上限 Hz | bootloader bytes | 韌體 bytes"
 } > "$tmp/BUILD-INFO.txt"
-for hz in 10000000 5000000 2500000; do
+# 正常版放最後：編譯的產物資料夾只有一個，最後留在那裡的才會是正常版。
+for hz in 2500000 5000000 10000000; do
 	# 正常版的檔名不加時脈，換過時脈的要看得出來，才不會混在一起。
 	out="$name"; ((hz == 10000000)) || out+="-sd$hz"
 	log "儲存時脈上限 $hz Hz"
