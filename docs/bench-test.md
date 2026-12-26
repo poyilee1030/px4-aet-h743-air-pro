@@ -61,7 +61,7 @@ dmesg
 
 **正常：** `ver all` 有 `AEROEGGTECH_H743_AIR_PRO` 和 `v1.18.0`。`dmesg` 裡有幾行 `command not found`（例如 `rgbled`、`px4io`）沒關係，那是這塊板子沒有的東西。把 `dmesg` 整段存下來。
 
-**先選機架，不然 PX4 不會算姿態。** 四軸 X 型是 4001，其他機型在 QGroundControl 的 **Vehicle Setup** → **Airframe** 選：
+**先選機架。** 不選的話，多旋翼的控制程式不會啟動。四軸 X 型是 4001，其他機型在 QGroundControl 的 **Vehicle Setup** → **Airframe** 選：
 
 ```
 param set SYS_AUTOSTART 4001

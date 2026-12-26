@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Step 9：模擬起降、拆槳測試說明、完整測試版</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>:root{color-scheme:dark;--bg:#121512;--panel:#1a1f1b;--line:#323a33;--ink:#e6e9e1;--mut:#9ea99d;
+--host:#86b9f5;--px4:#c6a8f7;--board:#7fd592;--hw:#e8bd5a;--bad:#ff8d7e;--good:#7fd592;--key:#f0d58a}
+*{box-sizing:border-box}html{scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main,nav.bar{max-width:67.5rem;margin:0 auto;padding:0 1.25rem}
+nav.bar{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem;padding-bottom:1rem;font-size:15px}
+nav.bar.top{border-bottom:1px solid var(--line)}nav.bar.bot{border-top:1px solid var(--line);margin-top:4rem}
+a{color:var(--host);text-underline-offset:3px}.off{color:var(--mut)}
+h1{font-size:2.5rem;line-height:1.2;margin:.6rem 0 1rem;letter-spacing:.01em}
+h2{font-size:1.65rem;line-height:1.3;margin:3.6rem 0 1rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:2.2rem 0 .6rem}
+.badge{display:inline-block;background:var(--board);color:#0d140e;font-weight:700;border-radius:4px;padding:.05rem .6rem;margin-top:2.2rem}
+.lead{font-size:1.12rem}b.ok{color:var(--good)}b.no{color:var(--bad)}b.key{color:var(--key)}
+code,pre,.s-mono,.s-key{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-variant-ligatures:none}
+code{font-size:.88em;background:#232a24;border-radius:4px;padding:.08em .34em}
+table{border-collapse:collapse;width:100%;margin:1.1rem 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}td.new::after{content:"新增";color:var(--board);font-size:12.5px;margin-left:.5em}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;font-size:15px;color:var(--mut);margin:1rem 0}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.45em}
+.c-host{background:var(--host)}.c-px4{background:var(--px4)}.c-board{background:var(--board)}.c-hw{background:var(--hw)}
+.card,.note{background:var(--panel);border-radius:8px;padding:1rem 1.25rem;margin:1.3rem 0}
+.card h3,.note h3{margin-top:.2rem}.note.warn{outline:1px solid var(--bad)}
+.src,.cmd,.out{margin:1.2rem 0;border-radius:8px;overflow:hidden;background:#0c0f0c}
+.src figcaption,.cmd figcaption,.out figcaption{font-size:14px;padding:.4rem .9rem;color:var(--mut);background:var(--panel)}
+.cmd{border-left:4px solid var(--host)}.cmd figcaption{color:var(--host)}
+pre{margin:0;padding:.8rem .9rem;font-size:14px;line-height:1.6;overflow-x:auto}
+.src pre span.l{display:block;padding-left:3.6rem;position:relative}
+.src pre span.l::before{content:attr(data-n);position:absolute;left:0;width:2.8rem;text-align:right;color:#667066;user-select:none}
+.src pre span.hl{background:#24331f;box-shadow:inset 3px 0 var(--board)}.src pre em{font-style:normal;color:#93a58f}
+.out b.n,ol.n li::marker{color:var(--key)}
+figure.fig{margin:1.6rem 0;background:var(--panel);border-radius:8px;padding:1rem}
+figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:var(--mut);font-size:15px;margin-top:.6rem}
+.s-box{fill:#20271f;stroke:var(--line)}.s-lbl{font-size:13px;fill:var(--ink)}.s-sm{font-size:11.5px;fill:var(--mut)}
+.s-mono{font-size:11.5px;fill:var(--ink)}.s-key{font-size:12.5px;fill:var(--key)}
+.err{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.err>div{background:var(--panel);border-radius:8px;padding:.9rem 1.1rem}
+.err h3{margin:.1rem 0 .4rem;color:var(--bad)}.err p{margin:.35rem 0}
+details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
+</style></head>
+<body>
+<nav class="bar top"><a href="step08.html">← Step 8：遙控、GPS、數傳、CAN、圖傳</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 9</span>
+<h1>交給你之前，在電腦上能查的都查完</h1>
+<p class="lead">韌體的功能已經齊了。這一章做三件交貨前的事：讓飛控程式在電腦裡真的飛一次、寫出你在桌上要做的測試、把檔案打包好，並證明別人照著做會得到同一份檔案。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s1">9.1</a></td><td class="new"><code>scripts/sim.sh、sim_flight.py</code></td><td>模擬起飛、停留、降落，自己判斷合不合格</td></tr>
+<tr><td><a href="#s2">9.2</a></td><td class="new"><code>docs/bench-test.md</code></td><td>拆槳測試說明</td></tr>
+<tr><td><a href="#s2">9.2</a></td><td class="new"><code>scripts/check_guide.py</code></td><td>核對說明裡的指令和參數，韌體認不認得</td></tr>
+<tr><td><a href="#s3">9.3</a></td><td><code>scripts/package.sh</code></td><td>三種儲存時脈一起打包</td></tr>
+<tr><td><a href="#s3">9.3</a></td><td class="new"><code>scripts/pinout.py、docs/pinout.md</code></td><td>從規格表產生腳位對照表</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">模擬證明的是「PX4 會飛」，不是「這塊板子會飛」。</b></p>
+<p>模擬用的是同一份 PX4 原始碼，但感測器、馬達、腳位都是假的。Air Pro 的部分還是只做到<b>編譯過、核對過</b>。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>SITL</b></td><td>把飛控程式編成一般的電腦程式來跑</td><td>不用板子就能執行 PX4</td></tr>
+<tr><td><b>SIH</b></td><td>PX4 內建的小型模擬器，會算重力、推力，產生假的感測器讀值</td><td>不用另外裝模擬軟體，也不用畫面</td></tr>
+<tr><td><b>真值</b></td><td>模擬器自己知道的真實位置和姿態</td><td>PX4 只能用感測器去猜，猜錯了自己不會知道</td></tr>
+<tr><td><b>解鎖（arm）</b></td><td>允許馬達轉動。相反是上鎖</td><td>落地後要自動上鎖，才算完整飛完</td></tr>
+</table></div>
+
+<h2 id="s1">9.1 sim_flight.py 怎麼判斷飛得好不好</h2>
+<h3>先看：一次合格的飛行</h3>
+<figure class="fig"><svg viewBox="0 0 900 340" role="img" aria-label="模擬飛行的高度隨時間變化：約 4 秒起飛，21 到 31 秒停在 10 公尺，51 秒落地">
+<rect x="374" y="30" width="152" height="87" fill="var(--board)" opacity=".16"/>
+<line x1="60" y1="290" x2="880" y2="290" stroke="var(--line)"/><text class="s-sm" x="50" y="295" text-anchor="end">0 m</text>
+<line x1="60" y1="182" x2="880" y2="182" stroke="var(--line)"/><text class="s-sm" x="50" y="187" text-anchor="end">5 m</text>
+<line x1="60" y1="73" x2="880" y2="73" stroke="var(--line)"/><text class="s-sm" x="50" y="78" text-anchor="end">10 m</text>
+<text class="s-sm" x="60" y="315" text-anchor="middle">0 秒</text>
+<text class="s-sm" x="212" y="315" text-anchor="middle">10 秒</text>
+<text class="s-sm" x="364" y="315" text-anchor="middle">20 秒</text>
+<text class="s-sm" x="516" y="315" text-anchor="middle">30 秒</text>
+<text class="s-sm" x="667" y="315" text-anchor="middle">40 秒</text>
+<text class="s-sm" x="819" y="315" text-anchor="middle">50 秒</text>
+<polyline points="60,290.0 65,290.0 70,290.0 75,290.0 79,290.0 84,290.0 89,290.0 94,290.0 99,290.0 104,290.0 109,290.0 113,290.0 118,290.0 123,290.0 128,290.0 133,290.0 138,290.0 143,290.0 147,290.0 152,290.0 157,290.0 162,290.0 167,290.0 172,290.0 177,290.0 181,289.1 186,286.6 191,282.5 196,277.2 201,270.7 206,263.1 211,255.5 215,247.9 220,239.7 225,231.1 230,222.1 235,212.6 240,202.7 245,192.5 250,181.7 254,170.8 259,159.9 264,149.3 269,138.7 274,128.2 279,117.7 284,107.9 288,98.8 293,90.2 298,82.5 303,76.3 308,73.1 313,71.3 318,69.8 322,68.8 327,68.4 332,68.4 337,68.6 342,69.0 347,69.8 352,71.1 356,72.6 361,74.3 366,75.9 371,77.1 376,77.7 381,78.2 386,78.9 390,79.8 395,81.1 400,82.0 405,83.0 410,84.2 415,85.4 420,86.8 424,88.1 429,89.5 434,90.4 439,91.1 444,91.3 449,91.0 454,90.7 458,90.5 463,89.9 468,89.0 473,88.3 478,87.6 483,86.7 488,85.7 492,84.6 497,83.8 502,82.9 507,81.8 512,80.6 517,79.3 522,77.8 526,76.4 531,76.0 536,78.5 541,85.1 546,93.6 551,101.8 556,109.3 561,117.1 565,124.4 570,131.6 575,138.9 580,146.3 585,153.6 590,161.1 595,168.6 599,176.0 604,183.3 609,190.1 614,196.7 619,203.2 624,209.3 629,215.1 633,220.5 638,225.5 643,229.9 648,234.1 653,237.9 658,241.4 663,244.7 667,248.0 672,251.4 677,254.8 682,258.0 687,261.5 692,265.6 697,270.1 701,274.9 706,278.2 711,280.7 716,283.2 721,285.2 726,287.1 731,289.0 735,291.1 740,292.9 745,293.2 750,293.2 755,293.2 760,293.2 765,293.2 769,293.2 774,293.2 779,293.2 784,293.2 789,293.2 794,293.2 799,293.2 803,293.2 808,293.2 813,293.2 818,293.2 823,293.2 828,293.2 833,293.2 833,293.2" fill="none" stroke="var(--px4)" stroke-width="3"/>
+<text class="s-lbl" x="292" y="215" text-anchor="middle">起飛</text>
+<text class="s-lbl" x="450" y="50" text-anchor="middle">停留 10 秒</text>
+<text class="s-lbl" x="732" y="215" text-anchor="middle">降落</text>
+</svg><figcaption>圖 9.1 — 模擬器算出來的真實高度。綠色是合格範圍：停在空中的 10 秒，離 10 公尺不能超過 2 公尺</figcaption></figure>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；第一次約 5 分鐘，之後約 1 分鐘）</figcaption><pre>scripts/sim.sh</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 高度和水平位置會飄，是因為模擬器替 GPS 和氣壓計加了雜訊</figcaption><pre>[14:43:38] 編譯模擬版
+[14:43:39] 開始模擬
+停在空中: 高度 9.17 到 9.85 公尺，水平最多飄 0.77 公尺
+全程最多傾斜 4.6 度
+結果: 起飛、停留、降落都合格
+[14:44:32] 模擬結束
+結束碼 0</pre></figure>
+<p>腳本讀的是模擬器的真值，不是 PX4 回報的位置。PX4 如果把位置猜錯，它回報的數字還是會很漂亮。</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/sim_flight.py:20–25 — 四個合格條件</figcaption><pre><span class="l" data-n="20">LIMITS = {      # 合格的範圍。模擬器會替 GPS 和氣壓計加雜訊，正常的飛行也會飄，量到的數字在 docs/baseline.md。</span><span class="l hl" data-n="21">    'climb': 2.0,     # 停在空中時，離 ALT 最多差幾公尺</span><span class="l hl" data-n="22">    'drift': 2.0,     # 停在空中時，水平最多飄幾公尺</span><span class="l hl" data-n="23">    'tilt': 30.0,     # 全程最多傾斜幾度</span><span class="l hl" data-n="24">    'ground': 0.3,    # 落地後的高度，離起飛點最多差幾公尺</span><span class="l" data-n="25">}</span></pre></figure>
+<h3>再看：故意弄壞，它抓不抓得到</h3>
+<p>只看過合格的結果，不能證明檢查有用。所以把馬達 1 和馬達 2 的輸出對調，再飛一次：</p>
+<figure class="cmd"><figcaption>貼上執行（應該要不合格）</figcaption><pre>scripts/sim.sh PWM_MAIN_FUNC1=102 PWM_MAIN_FUNC2=101</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 還沒離地就翻過去了</figcaption><pre>[14:42:52] 編譯模擬版
+[14:42:52] 開始模擬
+全程最多傾斜 169.0 度
+不合格  沒有飛到 10 公尺，最高只到 0.0 公尺
+不合格  傾斜到 169 度
+結果: 2 項不合格
+[14:43:38] 模擬結束
+結束碼 1</pre></figure>
+<div class="note warn"><h3>這就是為什麼 Step 11 要拆槳逐顆核對</h3>
+<p>兩顆馬達的編號對調，程式不會報錯，也照樣讓你解鎖。真的飛機會在離地的那一刻翻過去。</p></div>
+<p><b>原本以為</b>真值訊息會附上時間，直接拿來算停留了幾秒就好。PX4 沒有填那一欄，永遠是 0，第一次的結果因此是「停在空中的時間不夠」。現在改從同一條連線的馬達訊息讀模擬時間。</p>
+
+<h2 id="s2">9.2 check_guide.py 怎麼確認說明沒寫錯</h2>
+<p>測試說明有 50 行要你打的指令。打錯一個字，或那個功能根本沒編進去，你會在板子前面卡住，也分不出是說明錯還是板子壞。所以每一行都和韌體核對：</p>
+<figure class="out"><figcaption>實跑輸出 — 指令、參數、主題、機架編號、腳位，名字都要存在</figcaption><pre>結果: 50 行指令、17 個參數，韌體都認得</pre></figure>
+<table>
+<tr><th>它查得到</th><th>它查不到</th></tr>
+<tr><td>指令沒編進韌體、參數名稱拼錯、機架編號不存在</td><td>選項的意思寫錯、「正常會看到什麼」寫錯</td></tr>
+</table>
+<p>右邊那一欄是我讀 PX4 的程式寫的，沒有在實機上看過。所以說明最後請你回報「和說明不一樣的地方」。</p>
+<p>寫說明的時候，也發現兩件照順序做才不會卡住的事：</p>
+<table>
+<tr><th>如果跳過</th><th>會怎樣</th></tr>
+<tr><td>先選機架（<code>SYS_AUTOSTART</code>）</td><td>多旋翼的控制程式不會啟動，等於少測一大半</td></tr>
+<tr><td>沒有羅盤時把 <code>SYS_HAS_MAG</code> 改成 0</td><td>一直警告找不到羅盤，也不讓解鎖</td></tr>
+</table>
+
+<h2 id="s3">9.3 package.sh 怎麼打包，又怎麼證明可以重做</h2>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 6 分鐘）</figcaption><pre>scripts/package.sh 9</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 三個檔案只差儲存晶片的時脈，所以大小相同</figcaption><pre>AET-H743-AIR-PRO 測試版韌體，做到第 9 步。只編譯和核對過，不能飛。
+PX4: v1.18.0 (935addf1d6bec6e955b155494a52e7eb4b750eb3)
+本 repo: 6f93f42a408f7a63734cb571f41e77e0e90c41b0
+編譯器: 13.2.1
+
+檔案 | 儲存時脈上限 Hz | bootloader bytes | 韌體 bytes
+aet-h743-air-pro-step9.hex | 10000000 | 39616 | 1577696
+aet-h743-air-pro-step9-sd5000000.hex | 5000000 | 39616 | 1577696
+aet-h743-air-pro-step9-sd2500000.hex | 2500000 | 39616 | 1577696</pre></figure>
+<p>一次給三個，是因為 Step 12 如果發現儲存晶片太快讀不穩，你可以馬上換下一個，不用等我重編。</p>
+<h3>換一個空的資料夾，重做一次</h3>
+<p>同一份原始碼，重新下載 PX4、重新建環境、重新編譯，再比每個檔案的校驗碼：</p>
+<figure class="out"><figcaption>實跑輸出 — 左邊是交給你的，右邊是從空的資料夾重建的</figcaption><pre>$ paste &lt;(cut -c1-16,65- 交付的/SHA256SUMS) &lt;(cut -c1-16 重建的/SHA256SUMS)
+66a46a0f7f18f958  aet-h743-air-pro-step9-sd2500000.hex 66a46a0f7f18f958
+5c64e508dff29dc2  aet-h743-air-pro-step9-sd5000000.hex 5c64e508dff29dc2
+b3536e8f653ad61e  aet-h743-air-pro-step9.hex b3536e8f653ad61e
+$ cmp 逐個比對 .hex
+相同 aet-h743-air-pro-step9-sd2500000.hex
+相同 aet-h743-air-pro-step9-sd5000000.hex
+相同 aet-h743-air-pro-step9.hex</pre></figure>
+<p><b>這一步抓到一個錯。</b> <code>package.sh</code> 在全新的環境會直接失敗，因為它要用的輸出資料夾還不存在。我這邊的資料夾早就有了，所以平常怎麼跑都不會發現。</p>
+
+<h2 id="s4">9.4 常見錯誤</h2>
+<div class="err">
+<div><h3>模擬合格，就拿去試飛</h3><p>後果：模擬沒有測到這塊板子的任何一支腳、任何一顆感測器的方向。</p><p>正解：照測試說明，一節一節在桌上做。</p></div>
+<div><h3>燒完測試版，馬達線照原本 Betaflight 的順序</h3><p>後果：編號對不上，就是上面翻過去的那種情形。</p><p>正解：測試說明 4.3 逐顆核對，改 <code>PWM_MAIN_FUNC</code>。</p></div>
+<div><h3>從 ArduPilot 直接燒，沒有清空</h3><p>後果：PX4 會去讀 ArduPilot 留在同一個位置的資料。</p><p>正解：先清空再燒。從最小韌體燒過來就不用。</p></div>
+<div><h3>改了 docs/pins.csv，沒有重新產生對照表</h3><p>後果：給人看的表和核對用的表不一樣。</p><p>正解：<code>python3 scripts/pinout.py</code>。忘了的話，<code>package.sh</code> 會停下來。</p></div>
+</div>
+
+<h2 id="s5">9.5 小結與下一步</h2>
+<p>雲端能做的都做完了。接下來的 Step 4、10 到 14 都要板子在你手上。</p>
+<p>這一章的限制：<b class="no">完整測試版沒有上過實機</b>，測試說明也還沒有人照著做過。</p>
+<p>順序是：先用最小韌體做 Step 4，確定退得回 ArduPilot，再燒這一份。</p>
+<details><summary>為什麼不直接用完整版做 Step 4？</summary><p>功能越多，開機失敗時越難知道是哪裡錯。最小韌體只有燈、USB 和參數，它開得起來，就代表時脈、記憶體、燒錄位址都對。</p></details>
+<details><summary>模擬會飛，那 Air Pro 的姿態控制還需要調嗎？</summary><p>要。模擬的飛機重量、馬達推力都是理想值。你的飛機要另外調參數，那是試飛階段的事。</p></details>
+<details><summary>兩次編出來完全相同，為什麼重要？</summary><p>這樣任何人都能確認，你手上的檔案就是這份公開的原始碼編出來的，中間沒有多加東西。</p></details>
+</main><nav class="bar bot"><a href="step08.html">← Step 8：遙控、GPS、數傳、CAN、圖傳</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</body></html>
