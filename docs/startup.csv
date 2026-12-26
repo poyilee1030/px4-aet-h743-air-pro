@@ -10,7 +10,8 @@ step,until,script,name,expect,when,source,note
 5,,defaults,BAT2_V_DIV,11.0,,PR35612,分壓比；要用電表校正
 5,,defaults,BAT2_A_PER_V,40.0,,推論,PR35612 沒有寫第二組的電流比例，先用和第一組相同的值
 7,,defaults,SYS_DM_BACKEND,1,[ $STORAGE_AVAILABLE = no ],PX4,儲存晶片掛載失敗時，任務資料改放記憶體
-8,,extras,atxxxx,spi=2,,PR35612,類比圖傳的字幕晶片；由 OSD_ATXXXX_CFG 決定要不要真的啟動
-8,,defaults,RC_INPUT_PROTO,6,,主人的接收機是 ELRS,CRSF 協定
+8,,extras,atxxxx,spi=2,! param compare OSD_ATXXXX_CFG 0,PR35612,類比圖傳的字幕晶片；驅動自己不看 0，要由腳本擋
+8,,defaults,RC_CRSF_PRT_CFG,300,,主人的接收機是 ELRS,CRSF 協定，接在 RC 序列埠
+8,,defaults,RC_CRSF_TEL_EN,1,,PX4,把飛行資料傳回遙控器
 8,,defaults,OSD_ATXXXX_CFG,1,,推論,NTSC；攝影機是 PAL 要改成 2
 8,,defaults,MSP_OSD_CONFIG,103,,推論+照片,數位圖傳接在 UART5（TEL3）
