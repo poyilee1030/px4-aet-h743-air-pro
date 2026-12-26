@@ -39,7 +39,7 @@ restore_px4() {
 }
 prepare_tree() {
 	restore_px4
-	rsync -a --exclude .gitkeep "$REPO_ROOT/boards/" "$PX4_DIR/boards/"
+	rsync -a "$REPO_ROOT/boards/" "$PX4_DIR/boards/"
 }
 
 # restore_px4 管不到 submodule 裡面。有人在那裡改過東西就停下，不替他丟掉。

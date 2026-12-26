@@ -25,6 +25,9 @@ expect_rc "不存在的板子要回報失敗" 1 "編譯失敗" "$REPO_ROOT/scrip
 [[ ! -e "$OUT_DIR/no_such_board/no_such_board.px4" ]] && ok "失敗後沒有留下上次的韌體" || bad "失敗後還留著上次的韌體"
 rm -rf -- "${OUT_DIR:?}/no_such_board"
 
+# 燒錄說明是第 3 步的，拿去配別的韌體會讓人燒錯檔案。
+expect_rc "說明沒寫到的步驟不打包" 1 "先更新說明" "$REPO_ROOT/scripts/package.sh" 99
+
 # WORK_DIR 給相對路徑，要換成絕對。
 got="$(cd "$(dirname "$WORK_DIR")" && WORK_DIR="$(basename "$WORK_DIR")" bash -c "source '$REPO_ROOT/scripts/env.sh'; echo \"\$PX4_DIR\"")"
 [[ "$got" == "$PX4_DIR" ]] && ok "WORK_DIR 可以給相對路徑" || bad "WORK_DIR 給相對路徑時得到 $got"
