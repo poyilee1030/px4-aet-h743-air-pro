@@ -262,9 +262,15 @@ def extract(elf_path):
     # 已經由上面的資料表涵蓋的函式：它們的參數來自變數，追不到常數是正常的。
     covered = re.compile(r'up_setup|up_shutdown|up_attach|stm32_i2c|stm32_spi\dselect|io_timer|led_init|phy_set_led|spi_|'
                          r'px4_gpio_init|board_on_reset|dshot|up_set_|up_rs485|board_control_spi|stm32_spiinitialize')
+    t['low'] = {'count': 0, 'by': []}  # 「輸出拉低」做幾支腳、誰會呼叫它
     t['adc_mask'] = None  # board_adc 真的會去讀的類比通道，一個位元代表一個通道
     for name, body in functions(elf_path):
         calls, consts, touched = trace(body, elf)
+        if name == 'board_on_reset' and any(c == 'io_timer_channel_get_gpio_output' for _, c, _ in calls):
+            t['low']['count'] = max([int(m.group(1)) for _, op, a in body if op.startswith('cmp')
+                                     for m in [re.search(r'#(\d+)$', a)] if m], default=0)
+        # 開機時要是第一件事，所以記下它是第幾個呼叫。
+        t['low']['by'] += [[name, k] for k, (_, c, _) in enumerate(calls) if c == 'board_on_reset']
         for _, callee, reg in calls:
             if callee.startswith('ADC::ADC('):
                 t['adc_mask'] = reg.get('r2')

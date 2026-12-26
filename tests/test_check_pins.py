@@ -214,6 +214,32 @@ class CatchesMistakes(unittest.TestCase):
         self.assertEqual(self.tone_board(2), [])
         self.one(self.tone_board(12), 'PA15', '沒有用這個計時器')
 
+    def test_buzzer_idles_low(self):
+        # 不發聲時，PX4 會把蜂鳴器的腳交回一般輸出。低電位可以，高電位會讓蜂鳴器一直通電。
+        f, s = self.fw(), copy.deepcopy(KAKUTE)
+        f['timer_use'] = [x for x in f['timer_use'] if x[0] != 2] + [(2, '蜂鳴器')]
+        s.append({'pin': 'PA15', 'func': 'TIM2_CH1', 'mode': 'ALT', 'af': 1, 'init': None, 'use': '蜂鳴器',
+                  'expect': 'tone', 'step': 6, 'boot': '0'})
+        f['pins'] += [{'pin': 'PA15', 'mode': 'ALT', 'af': 1, 'pull': '', 'init': None, 'where': 'x'},
+                      {'pin': 'PA15', 'mode': 'OUT', 'af': None, 'pull': '', 'init': 0, 'where': 'x'}]
+        self.assertEqual([b for b in self.new(f, s) if 'PA15' in b], [])
+        f['pins'][-1]['init'] = 1
+        self.one(self.new(f, s), 'PA15', '初始 1')
+
+    def test_outputs_are_low_before_anything_else(self):
+        # Kakute H7 的 ELF 真的有做這兩件事，所以從它讀出來的必須是對的。
+        self.assertEqual(FW['low'], {'count': 8, 'by': [['stm32_boardinitialize', 0], ['board_reset', 1]]})
+        f = self.fw(); f['low']['by'] = [['stm32_boardinitialize', 2], ['board_reset', 1]]
+        self.one(self.new(f), '開機時沒有先把輸出拉低')
+        f = self.fw(); f['low']['by'] = [['stm32_boardinitialize', 0]]
+        self.one(self.new(f), '重開機之前沒有把輸出拉低')
+        f = self.fw(); f['low']['count'] = 6
+        self.one(self.new(f), '只拉低 6 路')
+
+    def test_too_many_outputs(self):
+        f = self.fw(); f['channels'].append(dict(f['channels'][0]))
+        self.one(self.new(f), '9 路輸出')
+
     def test_battery_reads_the_wrong_channel(self):
         s = copy.deepcopy(KAKUTE)
         for r in s:

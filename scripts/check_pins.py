@@ -89,6 +89,9 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
             if r and same(p, r):
                 continue
             # bootloader 交棒前會把自己用過的腳還原成輸入，這是正常的。
+            # 蜂鳴器不發聲的時候，腳會交回一般輸出、低電位。
+            if r and r['expect'] == 'tone' and p['mode'] == 'OUT' and p['init'] == 0:
+                continue
             if r and bootloader and p['mode'] == 'IN' and p['where'] == 'board_deinit':
                 continue
             if r:
@@ -138,6 +141,17 @@ def check(fw, spec, step=None, bootloader=False, funcs=None):
             bad.append(f'{pin} {r["use"]}: 腳接到 {r["func"][:4]}，但蜂鳴器程式沒有用這個計時器')
         elif kind not in ('', 'spi', 'i2c', 'out', 'tty', 'led', 'tone', 'batt'):
             bad.append(f'規格表 {pin}: 看不懂 expect「{r["expect"]}」')
+    outs = [r for r in want.values() if r['expect'].startswith('out=')]
+    if len(fw['channels']) > len(outs):
+        bad.append(f'韌體有 {len(fw["channels"])} 路輸出，規格只有 {len(outs)} 路')
+    if outs:  # 開機第一件事、重開機之前，每一路輸出都要先拉低
+        low = dict(fw['low']['by'])
+        if low.get('stm32_boardinitialize') != 0:
+            bad.append('開機時沒有先把輸出拉低：stm32_boardinitialize 的第一個呼叫不是 board_on_reset')
+        if 'board_reset' not in low:
+            bad.append('重開機之前沒有把輸出拉低：board_reset 沒有呼叫 board_on_reset')
+        if fw['low']['count'] != len(outs):
+            bad.append(f'board_on_reset 只拉低 {fw["low"]["count"]} 路，規格有 {len(outs)} 路')
     if any(r['func'].startswith('CAN') for r in want.values()) and 'CAN' not in [w for _, w in fw['timer_use']]:
         bad.append('規格有 CAN，但找不到它用哪個計時器，衝突檢查不可信')
 

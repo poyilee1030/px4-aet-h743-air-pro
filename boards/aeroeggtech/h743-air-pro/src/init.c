@@ -50,6 +50,8 @@
 
 #include <drivers/drv_hrt.h>
 #include <drivers/drv_board_led.h>
+#include <drivers/drv_pwm_output.h>
+#include <px4_arch/io_timer.h>
 #include <px4_platform_common/init.h>
 #include <systemlib/px4_macros.h>
 #include <px4_platform/board_dma_alloc.h>
@@ -69,8 +71,24 @@ __EXPORT void board_peripheral_reset(int ms)
 	UNUSED(ms);
 }
 
+/* 把 10 路輸出都設成一般輸出、低電位，電調才不會收到像油門的訊號。
+ * 開機最早期呼叫一次（status 為負）；重開機之前 PX4 會再呼叫一次，這時多等 100 毫秒，讓電調看到訊號停了。 */
+__EXPORT void board_on_reset(int status)
+{
+	for (int i = 0; i < DIRECT_PWM_OUTPUT_CHANNELS; ++i) {
+		px4_arch_configgpio(io_timer_channel_get_gpio_output(i));
+	}
+
+	if (status >= 0) {
+		up_mdelay(100);
+	}
+}
+
 __EXPORT void stm32_boardinitialize(void)
 {
+	/* 第一件事：馬達輸出拉低。 */
+	board_on_reset(-1);
+
 	board_autoled_initialize();
 
 	const uint32_t gpio[] = PX4_GPIO_INIT_LIST;
