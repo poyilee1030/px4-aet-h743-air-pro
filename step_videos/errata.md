@@ -5,3 +5,4 @@
 | 章節 | 原句 | 為什麼錯 | 正確 | 根據 | 已改 |
 |---|---|---|---|---|---|
 | 1.3 圖 1.2 | ② 上鎖：同時只准一個 build，第 33 行 | 圖在講 `build.sh`，但 `build.sh` 第 33 行是註解。這是另一個檔的行號 | `scripts/env.sh` 第 33 行（`build.sh` 第 18 行呼叫它） | `git show c6bfce6:scripts/env.sh` | |
+| 6.6 自我測驗第 2 題 | 「把 timer_config.cpp 的第一行和第二行對調」 | 說得不清楚。檔案裡有兩張表，前兩行是計時器表；對調那兩行，輸出編號不會變 | 要對調的是通道表 `timer_io_channels[]` 的前兩行，答案（PC6 變 PC7）才成立 | `timer_config.cpp@3a983e2` 45–62 行 | |
