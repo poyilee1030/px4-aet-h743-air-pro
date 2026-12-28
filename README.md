@@ -1,6 +1,6 @@
 # PX4 for 飛蛋 AET-H743-AIR-PRO
 
-把 PX4 v1.18.0 移植到 AeroEggTech（飛蛋）AET-H743-AIR-PRO 飛控。這是個人移植，不是飛蛋或 PX4 官方的產品。
+把 PX4 v1.17.0 移植到 AeroEggTech（飛蛋）AET-H743-AIR-PRO 飛控。這是個人移植，不是飛蛋或 PX4 官方的產品。
 
 > **不能飛。** 目前還沒有任何 Air Pro 韌體在實機上跑過。
 
@@ -12,7 +12,7 @@
 | 參考板（Kakute H7、MicoAir743 v2）編譯 | 編譯過，兩次結果相同 |
 | 腳位規格表與自動核對 | 58 支腳有出處；工具用 Kakute H7 的韌體驗過 |
 | Air Pro 最小韌體（燈、USB、參數） | 編譯過，腳位核對全部符合 |
-| 兩顆 IMU、氣壓計、電池量測 | 編譯過，腳位和開機腳本核對符合，方向換算用 9 組已知答案驗過 |
+| 兩顆 IMU、氣壓計、電池量測 | 編譯過，腳位和開機腳本核對符合，方向換算用 10 組已知答案驗過 |
 | 10 路輸出、蜂鳴器 | 編譯過，輸出編號和計時器核對符合，開機時先拉低 |
 | 板載儲存、飛行紀錄 | 編譯過，掛載失敗時會改用記憶體開機；能不能讀寫要實機才知道 |
 | 遙控（ELRS）、GPS、數傳、CAN、圖傳字幕、外接羅盤 | 編譯過，54 支腳全部核對符合；還沒接過任何設備 |
@@ -39,6 +39,8 @@ scripts/build.sh holybro_kakuteh7_bootloader      # 先編一個小的，確認�
 
 ```bash
 git checkout e103a5d        # 第一次燒錄用 Step 3 的最小韌體：這是它合併時的版本
+# 那時用的是 PX4 v1.18.0，這三個檔案換成現在的，才會編出 v1.17.0
+git checkout main -- scripts/env.sh docs/flash-win11.md boards/aeroeggtech/h743-air-pro/src/hw_config.h
 scripts/package.sh 3        # 3 是「做到第 3 步」，約 2 分鐘
 git checkout main
 ```

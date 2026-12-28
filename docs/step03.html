@@ -87,27 +87,27 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 <h3>先跑一次</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/package.sh 3</pre></figure>
 <figure class="out"><figcaption>實跑輸出 — 3 是「做到第 3 步」，核對腳位時要用</figcaption><pre>$ scripts/package.sh 3
-[05:27:15] 開始 aeroeggtech_h743-air-pro_bootloader
-[05:27:42] 完成 aeroeggtech_h743-air-pro_bootloader（27 秒）
-     39608  e30c275068d50441  aeroeggtech_h743-air-pro_bootloader.bin
-     51943  a9514465cf5b0c1b  aeroeggtech_h743-air-pro_bootloader.px4
-[05:27:42] 開始 aeroeggtech_h743-air-pro_default
-[05:28:51] 完成 aeroeggtech_h743-air-pro_default（69 秒）
-    720728  194c9504815ccfd6  aeroeggtech_h743-air-pro_default.bin
-    708487  f5c3776652cfeb5f  aeroeggtech_h743-air-pro_default.px4
-[05:28:51] 核對 bootloader 的腳位
+[20:56:22] 開始 aeroeggtech_h743-air-pro_bootloader
+[20:56:39] 完成 aeroeggtech_h743-air-pro_bootloader（17 秒）
+     39316  6c160544905b3685  aeroeggtech_h743-air-pro_bootloader.bin
+     50675  367db13c86068bb0  aeroeggtech_h743-air-pro_bootloader.px4
+[20:56:39] 開始 aeroeggtech_h743-air-pro_default
+[20:57:14] 完成 aeroeggtech_h743-air-pro_default（35 秒）
+    704792  85b0b20e4407a095  aeroeggtech_h743-air-pro_default.bin
+    691307  2da9216d325f6582  aeroeggtech_h743-air-pro_default.px4
+[20:57:14] 核對 bootloader 的腳位
 規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
 計時器: 沒有用到
 結果: 全部符合
-[05:28:52] 核對韌體的腳位
+[20:57:15] 核對韌體的腳位
 規格要求 5 支腳，韌體動到 5 支，DMA 通道 0+0
 計時器: TIM3 HRT
 結果: 全部符合
-[05:28:54] 合併成 .hex
-bootloader 0x08000000 到 0x08009ab7     39,608 bytes，用掉 30.2%
-韌體         0x08020000 到 0x080cff57    720,728 bytes，用掉 39.3%
+[20:57:16] 合併成 .hex
+bootloader 0x08000000 到 0x08009993     39,316 bytes，用掉 30.0%
+韌體         0x08020000 到 0x080cc117    704,792 bytes，用掉 38.4%
 參數區      0x081e0000 之後沒有寫入任何東西
-[05:28:54] 完成: /home/user/w2/out/release-step3</pre></figure>
+[20:57:16] 完成: …/.work/out/release-step3</pre></figure>
 <p>這份輸出裡有兩個「全部符合」和一張位址表。任何一項不對，它就停下來，也不會留下可以燒的檔案。</p>
 <figure class="src" data-rev="e103a5d989c08de3dc45cbc96a30fab4aa3e77ba"><figcaption>scripts/package.sh:23–36 — 先核對，全部通過才產生檔案</figcaption><pre><span class="l" data-n="23">log "核對 bootloader 的腳位"</span><span class="l hl" data-n="24">python3 "$REPO_ROOT/scripts/check_pins.py" "$boot.elf" --bootloader</span><span class="l" data-n="25">log "核對韌體的腳位"</span><span class="l hl" data-n="26">python3 "$REPO_ROOT/scripts/check_pins.py" "$app.elf" --step "$step"</span><span class="l" data-n="27"> </span><span class="l" data-n="28"><em># 先放暫存資料夾，全部成功才換成正式的名字。</em></span><span class="l" data-n="29">tmp="$(mktemp -d "$OUT_DIR/.release.XXXXXX")"; trap 'rm -rf -- "$tmp"' EXIT</span><span class="l" data-n="30">log "合併成 .hex"</span><span class="l hl" data-n="31">python3 "$REPO_ROOT/scripts/make_hex.py" "$boot.bin" "$app.px4" "$tmp/$name.hex"</span><span class="l" data-n="32">cp -- "$app.px4" "$tmp/$name.px4"</span><span class="l" data-n="33">cp -- "$REPO_ROOT/docs/flash-win11.md" "$tmp/"</span><span class="l" data-n="34">(cd "$tmp" &amp;&amp; sha256sum "$name.hex" "$name.px4" &gt; SHA256SUMS)</span><span class="l hl" data-n="35">chmod 755 "$tmp"; mv -- "$tmp" "$dest"</span><span class="l" data-n="36">log "完成: $dest"</span></pre></figure>
 
@@ -197,12 +197,12 @@ boards/aeroeggtech/h743-air-pro/src/usb.c</pre></figure>
 <h3>參數區是 flash 的最後一塊</h3>
 <figure class="fig"><svg viewBox="0 0 900 170" role="img" aria-label="2 MB flash 的分配">
 <rect x="30" y="40" width="54" height="50" fill="var(--px4)" opacity=".75"/>
-<rect x="84" y="40" width="303" height="50" fill="var(--board)" opacity=".75"/>
-<rect x="387" y="40" width="429" height="50" fill="#2a322b" stroke="var(--mut)"/>
+<rect x="84" y="40" width="296" height="50" fill="var(--board)" opacity=".75"/>
+<rect x="380" y="40" width="436" height="50" fill="#2a322b" stroke="var(--mut)"/>
 <rect x="816" y="40" width="54" height="50" fill="var(--hw)" opacity=".75"/>
 <text class="s-sm" x="30" y="28">0x08000000</text><text class="s-sm" x="110" y="28">0x08020000</text><text class="s-sm" x="870" y="28" text-anchor="end">0x081E0000</text>
 <text class="s-sm" x="30" y="112">bootloader</text><text class="s-sm" x="30" y="130">第 0 塊</text>
-<text class="s-sm" x="235" y="112" text-anchor="middle">最小韌體，39.3%</text>
+<text class="s-sm" x="235" y="112" text-anchor="middle">最小韌體，38.4%</text>
 <text class="s-sm" x="601" y="112" text-anchor="middle">還空著，之後的功能放這裡</text>
 <text class="s-sm" x="870" y="112" text-anchor="end">參數</text><text class="s-sm" x="870" y="130" text-anchor="end">第 15 塊</text>
 <text class="s-sm" x="450" y="156" text-anchor="middle">更新韌體時只擦第 1 到 14 塊，所以參數不會不見</text>
@@ -216,7 +216,7 @@ boards/aeroeggtech/h743-air-pro/src/usb.c</pre></figure>
 <figure class="out"><figcaption>實跑輸出 — 9 條測試</figcaption><pre>$ python3 tests/test_make_hex.py
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.393s
+Ran 9 tests in 0.403s
 
 OK</pre></figure>
 <p>產生的 <code>.hex</code> 用另一套工具 <code>arm-none-eabi-objcopy</code> 解回來，和原本的檔案逐 byte 比對。自己寫、自己驗的話，格式理解錯了也看不出來。</p>

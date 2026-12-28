@@ -1,6 +1,6 @@
 # 給 agent 和新 session 的入口
 
-把 PX4 v1.18.0 移植到飛蛋 AET-H743-AIR-PRO。先讀 `ROADMAP.md`（規則在第 5 節），再讀 `docs/baseline.md` 最後一段。
+把 PX4 v1.17.0 移植到飛蛋 AET-H743-AIR-PRO。先讀 `ROADMAP.md`（規則在第 5 節），再讀 `docs/baseline.md` 最後一段。
 
 ## 指令（都在 repo 根目錄執行）
 

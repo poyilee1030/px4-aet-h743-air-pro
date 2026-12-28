@@ -17,7 +17,7 @@
 
 ### 板子（事實來源：ArduPilot PR #35612 的 `hwdef.dat`）
 
-| 項目 | 內容 | PX4 v1.18.0 有沒有驅動 |
+| 項目 | 內容 | PX4 v1.17.0 有沒有驅動 |
 |---|---|---|
 | MCU | STM32H743，8 MHz 晶振，2 MB flash | 有，同款 MCU 的板子很多 |
 | IMU1 | ICM-45686，SPI1，CS PA4 | `icm45686` |
@@ -36,11 +36,11 @@
 
 | 項目 | 選用 | 說明 |
 |---|---|---|
-| PX4 | **v1.18.0**（`935addf1d6be`） | 官方標示 Stable |
-| PX4 後備 | v1.17.0（`d6f12ad1c4f7`） | 已確認同樣有 ICM-45686 和 SPA06 驅動 |
+| PX4 | **v1.17.0**（`d6f12ad1c4f7`） | 正式發行版，有這塊板子要的全部驅動 |
+| PX4 後備 | v1.18.0（`935addf1d6be`） | 板級設定在它上面編過、核對過，見 D1 |
 | 編譯環境 | Ubuntu 24.04、gcc-arm-none-eabi 13.2.rel1 | 雲端主機：4 核心、15 GB RAM |
 | 刷機工具 | STM32CubeProgrammer 2.24 | Win11，走 USB DFU |
-| 地面站 | QGroundControl v5.1.3 | Win11 |
+| 地面站 | QGroundControl v5.1.5 | Win11 |
 
 ## 3. 審查結果
 
@@ -60,7 +60,7 @@
 
 | # | 缺口 | 影響 | 排在 |
 |---|---|---|---|
-| G1 | ArduPilot 和 PX4 的 IMU 座標定義不同，方向值不能照抄。ArduPilot 的 `YAW_90` 換算成 PX4 是 `ROLL_180_YAW_90`（代碼 10）。換算規則已用 MicoAir743v2 和 743-Lite 兩塊兩邊都支援的板子對過 | 抄錯的話姿態是反的，一起飛就翻 | 5、10 |
+| G1 | ArduPilot 和 PX4 的 IMU 座標定義不同，方向值不能照抄。ArduPilot 的 `YAW_90` 換算成 PX4 是 `ROLL_180_YAW_90`（代碼 10）。換算規則已用 7 塊兩邊都支援的板子對過 | 抄錯的話姿態是反的，一起飛就翻 | 5、10 |
 | G2 | 儲存晶片走 SPI，查到的規格書沒寫 SPI 模式的細節 | 可能掛載失敗或太慢。**整個專案風險最高的一點** | 7、12 |
 | G3 | PX4 開機掛載失敗時會**自動格式化**儲存晶片。Step 7 讀程式發現：它寫死用 FAT32，而 128 MB 切不出 FAT32 要的叢集數，應該每次都失敗 | 原有的紀錄大概不會被清掉，但還是先備份；空白或壞掉的晶片要手動 `mkfatfs -F 16 /dev/mmcsd0` | 3、4、7、12 |
 | G4 | 沒有 USB 供電偵測腳 | PX4 預設靠它決定要不要開 USB，不處理就連不上電腦 | 3、4 |
@@ -69,11 +69,15 @@
 | G7 | 依 `hwdef`，ArduPilot 把參數存在 flash 最後兩個區塊，和 PX4 的參數區重疊 | 首刷前要整顆備份再全清 | 3、4 |
 | G8 | 沒有這塊板專屬的 USB 識別碼 | QGroundControl 可能不會自動認出板子，見 D4 | 3、4 |
 | G9 | SBUS 沒有硬體反相 | 要靠 MCU 內部反相。已選 ELRS（D8），用不到反相，只確認編譯 | 8 |
-| G10 | Kakute H7 官方韌體已經用掉 1792 KB 的 96.7%（Step 1 量到），而 Air Pro 還要多放 CAN 和 OSD | 功能全開會放不下，要取捨。Step 8 只編多旋翼要用的，用掉 86.0% | 3、8 |
+| G10 | Kakute H7 官方韌體已經用掉 1792 KB 的 96.2%（Step 1 量到），而 Air Pro 還要多放 CAN 和 OSD | 功能全開會放不下，要取捨。Step 8 只編多旋翼要用的，用掉 84.4% | 3、8 |
 
 ## 4. 決策紀錄
 
-- **D1 用 v1.18.0，不用 main。** 要的驅動穩定版都有，main 每天在變，出問題時分不清是誰造成的。退回條件：同一個 PX4 或 NuttX 底層問題卡超過兩輪刷機還沒定位，就改用 v1.17.0。代價是重編並重跑 Step 1 的基線，板級設定預期只要小改。
+- **D1 用 v1.17.0，不用 main。**（板子主人 2026-12-28 決定，原本是 v1.18.0）要的驅動發行版都有，main 每天在變，出問題時分不清是誰造成的。和 v1.18.0 相比少了三樣，都和這塊板子有關：
+  - 參數區壞掉時的自動修復。寫參數途中斷電，有機會讓那一塊 flash 讀了就當機，之後每次開機都起不來；v1.18.0 的 bootloader 會自己清掉它。在這一版要進 DFU 全清再重燒，參數會不見。
+  - `SDLOG_MAX_SIZE` 和 `SDLOG_ROTATE`。這一版剩不到 50 MiB 就不記錄，128 MB 的晶片要自己清舊紀錄，見 `docs/bench-test.md` 第 5 節。
+  - 空白參數區的處理。全清後到第一次存參數之前，開機會印 `param import failed`。
+  退回條件：同一個 PX4 或 NuttX 底層問題卡超過兩輪刷機還沒定位，就改用 v1.18.0。代價是重編並重跑基線，再把那兩個紀錄參數加回來。
 - **D2 參數存在 MCU 內部 flash 的最後 128 KB，不存在儲存晶片。** 儲存晶片是最沒把握的部分，參數不該跟它綁在一起。Kakute H7 用同樣做法。代價是韌體上限變成 1792 KB。
 - **D3 儲存晶片的 SPI 時脈先保守。** 上限設 10 MHz，和 PR #35612 給 Air Pro 的設定一致，實機穩定後再往上調。退回條件：降到 2.5 MHz 仍掛不上，就先不靠它，參數照常運作，紀錄改走 USB 傳到電腦。
 - **D4 USB 識別碼：先用 pid.codes 的測試號碼 `0x1209:0x0001`。**（Step 3 決定）PX4 官方文件明講不要借用別家的識別碼。代價有三個：QGroundControl 要手動選序列埠；更新韌體走 DFU；測試號碼不該隨成品散布，所以編好的韌體不放進這個公開 repo。日後要給別人用，再去申請正式號碼。
@@ -128,7 +132,7 @@
 
 Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點知道最基本的開機和 USB 通不通，也讓問題容易定位。
 
-**時間。** 雲端編一塊板子的韌體約 100 秒，全部基線約 9 分鐘（Step 1 量到，4 核心）。實機 step 要看你什麼時候方便，而且第一次很可能不會過，請預留重刷的時間。
+**時間。** 編一塊板子的韌體約 1 分鐘，全部基線約 5 分鐘（Step 1 量到，12 執行緒）。實機 step 要看你什麼時候方便，而且第一次很可能不會過，請預留重刷的時間。
 
 ## 7. 各 Step 詳述
 
@@ -189,7 +193,7 @@ Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點�
 ### Step 5：IMU、氣壓計、電池量測
 
 - [x] IMU1、IMU2、氣壓計的啟動設定，方向依 G1 換算
-- [x] 方向換算寫成測試，用 9 組已知答案（6 塊參考板）驗證
+- [x] 方向換算寫成測試，用 10 組已知答案（7 塊參考板）驗證
 - [x] 兩組電池電壓和電流：分壓 11、電流 40 A/V，來自 `hwdef`，要用電表校正
 
 **驗收：** 編譯通過；ELF 腳位檢查通過；方向換算測試通過，而且改錯會紅。
@@ -230,7 +234,7 @@ Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點�
 - [x] 腳位逐一對照表
 - [x] 用 PX4 內建模擬跑一次多旋翼起降，確認飛控程式本身正常；**這不能驗證板子**
 
-**驗收：** 從乾淨環境重建出來的韌體，和發出去的大小一致；模擬起降完成且自動結束。（2026-12-26 達成：三個檔案逐 byte 相同，見 `docs/baseline.md`）
+**驗收：** 從乾淨環境重建出來的韌體，和發出去的大小一致；模擬起降完成且自動結束。（2026-12-28 用 v1.17.0 重新達成：三個檔案逐 byte 相同，見 `docs/baseline.md`）
 
 ### Step 10：🔧 感測器讀值與方向
 
@@ -300,10 +304,11 @@ Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點�
 
 ## 11. 來源（查證於 2026-12-26）
 
+- PX4 v1.17.0 發行頁：<https://github.com/PX4/PX4-Autopilot/releases/tag/v1.17.0>
 - PX4 v1.18 版本說明：<https://docs.px4.io/v1.18/en/releases/1.18.html>
 - PX4 原始碼（v1.18.0、v1.17.0 的驅動、參考板、開機腳本、板子支援文件）：<https://github.com/PX4/PX4-Autopilot>
 - Air Pro 腳位：<https://github.com/ArduPilot/ardupilot/pull/35612>（讀到的版本 `df5d87e4cdf0`）
 - 姊妹板 Air：<https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_HAL_ChibiOS/hwdef/AET_H743_Air/README.md>
-- QGroundControl v5.1.3：<https://newreleases.io/project/github/mavlink/qgroundcontrol/release/v5.1.3>
+- QGroundControl v5.1.5：<https://github.com/mavlink/qgroundcontrol/releases/tag/v5.1.5>
 - STM32CubeProgrammer 2.24：<https://community.st.com/stm32cubeprogrammer-mcus-30/stm32cubeprogrammer-v2-24-released-169542>
 - 規劃方法：<https://github.com/poyilee1030/mySkills/tree/main/project-bootstrap>

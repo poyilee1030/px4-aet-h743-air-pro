@@ -36,7 +36,7 @@ class Guide(unittest.TestCase):
     def test_unknown_topic(self): self.assertEqual(why('listener sensor_acel'), ['韌體沒有主題 sensor_acel'])
     def test_unknown_frame(self): self.assertEqual(why('param set SYS_AUTOSTART 4999'), ['韌體沒有機架 4999'])
     def test_unlisted_pin(self): self.assertEqual(why('gpio write D15 1'), ['docs/pins.csv 沒有腳位 D15'])
-    def test_param_in_prose(self): self.assertEqual(why('ver all', prose='改 `COM_ARM_SDCARD`'), ['韌體沒有參數 COM_ARM_SDCARD'])
+    def test_param_in_prose(self): self.assertEqual(why('ver all', prose='改 `COM_ARM_NOPE`'), ['韌體沒有參數 COM_ARM_NOPE'])
 
     def test_powershell_is_skipped(self):
         self.assertEqual(cg.parse('```powershell\nGet-FileHash x\n```\n```\nver all\n```')[0], [(5, 'ver all')])

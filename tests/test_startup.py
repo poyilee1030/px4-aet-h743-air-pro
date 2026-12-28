@@ -145,7 +145,7 @@ class CheckStartup(unittest.TestCase):
         self.one(run(good.replace('CFG 0', 'CFG 1')), 'atxxxx', 'CFG 1')
 
     def test_supply_breaker_is_rejected(self):
-        # 這個開關在 PX4 v1.18 會連低電壓警告一起關掉。
+        # 這個開關在 PX4 v1.17 會連低電壓警告一起關掉。
         self.one(self.run_check(new='param set-default CBRK_SUPPLY_CHK 894281\n', where='defaults'), 'CBRK_SUPPLY_CHK')
 
     def test_wrong_parameter_value(self):

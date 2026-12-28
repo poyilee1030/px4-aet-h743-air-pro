@@ -18,7 +18,7 @@ take_lock
 
 # PX4 模擬版的編號。每個編號用不同的網路埠，用 9 比較不會撞到你自己開著的模擬器。
 n=9
-bin="$PX4_DIR/build/px4_sitl_sih"
+bin="$PX4_DIR/build/px4_sitl_default"
 dir="$OUT_DIR/sim"
 rm -rf -- "${dir:?}"; mkdir -p "$dir"
 
@@ -36,7 +36,7 @@ trap 'exit 130' INT TERM
 export PATH="$VENV_DIR/bin:$PATH" VIRTUAL_ENV="$VENV_DIR" GIT_SUBMODULES_ARE_EVIL=1
 unset PYTHON_EXECUTABLE
 log "編譯模擬版"
-setsid timeout "${BUILD_TIMEOUT:-1500}" make -C "$PX4_DIR" px4_sitl_sih > "$dir/build.log" 2>&1 9>&- &
+setsid timeout "${BUILD_TIMEOUT:-1500}" make -C "$PX4_DIR" px4_sitl_default > "$dir/build.log" 2>&1 9>&- &
 pgid=$!
 rc=0; wait "$pgid" || rc=$?
 cleanup; pgid=""
@@ -45,7 +45,7 @@ if ((rc != 0)); then tail -n 30 "$dir/build.log" >&2; ((rc == 124)) && exit 124;
 log "開始模擬"
 # 每次都從空的資料夾開始，上一次改過的參數才不會留下來。
 mkdir "$dir/run"
-PX4_SIM_MODEL=sihsim_quadx setsid "$bin/bin/px4" -d -i "$n" -w "$dir/run" "$bin/etc" > "$dir/px4.log" 2>&1 9>&- &
+PX4_SIMULATOR=sihsim PX4_SIM_MODEL=sihsim_quadx setsid "$bin/bin/px4" -d -i "$n" -w "$dir/run" "$bin/etc" > "$dir/px4.log" 2>&1 9>&- &
 pgid=$!
 rc=0
 timeout "${SIM_TIMEOUT:-300}" "$VENV_DIR/bin/python" "$REPO_ROOT/scripts/sim_flight.py" "$n" "$dir/flight.csv" "$@" &

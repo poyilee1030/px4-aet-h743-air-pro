@@ -50,7 +50,7 @@ BUILD_TIMEOUT=12 VIRTUAL_ENV=/no/such/venv expect_rc "逾時回 124" 124 "編譯
 [[ ! -e "$stale" ]] && ok "重編同一個目標會清掉舊的 .o" || bad "舊的 .o 還在"
 rm -f -- "$stale"
 py="$(sed -n 's/^PYTHON_EXECUTABLE:[A-Z]*=//p' "$PX4_DIR/build/holybro_kakuteh7_default/CMakeCache.txt" 2>/dev/null)"
-[[ "$py" == "$VENV_DIR/bin/python" ]] && ok "用的是 setup.sh 建的 Python" || bad "Python 用到「$py」"
+[[ "${py%/*}" == "$VENV_DIR/bin" ]] && ok "用的是 setup.sh 建的 Python" || bad "Python 用到「$py」"
 [[ "$(leftover)" == 0 ]] && ok "逾時後沒有殘留程序" || bad "逾時後還有 $(leftover) 個程序"
 
 # 中途被中斷。

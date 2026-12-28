@@ -60,9 +60,9 @@ ver all
 dmesg
 ```
 
-**正常：** `ver all` 有 **AEROEGGTECH_H743_AIR_PRO** 和 `v1.18.0`。`dmesg` 裡有幾行 `command not found`（例如 `rgbled`、`px4io`）沒關係，那是這塊板子沒有的東西。把 `dmesg` 整段存下來。
+**正常：** `ver all` 有 **AEROEGGTECH_H743_AIR_PRO** 和 `v1.17.0`。`dmesg` 裡有幾行 `command not found`（例如 `rgbled`、`px4io`）沒關係，那是這塊板子沒有的東西。把 `dmesg` 整段存下來。
 
-**先選機架。** 不選的話，多旋翼的控制程式不會啟動。四軸 X 型是 4001，其他機型在 QGroundControl 的 **Vehicle Setup** → **Airframe** 選：
+**先選機架。** 不選的話，多旋翼的控制程式不會啟動，開機時會響錯誤音，`dmesg` 裡有 `No airframe file found`。選好、重開之後就不該再有。四軸 X 型是 4001，其他機型在 QGroundControl 的 **Vehicle Configuration** → **Airframe** 選：
 
 ```
 param set SYS_AUTOSTART 4001
@@ -309,6 +309,10 @@ reboot
 
 ### 記錄 10 分鐘
 
+**先確認空間夠。** `df -h` 裡 `/fs/microsd` 的可用空間要有 100 MB 以上。不夠的話，先把要留的紀錄抓下來，再到 QGroundControl 的 **Onboard Logs** 按 **Erase All**。
+
+這個版本的 PX4 **剩不到 50 MiB 就不記錄**，會說 `Not logging, storage is almost full`；要剩不到整顆的 10% 才會自己刪舊的。所以存了大約 70 MB 之後，它既不刪也不記，要自己清。
+
 ```
 logger on
 logger status
@@ -323,11 +327,11 @@ logger off
 
 **正常：** 第二次的 `dropouts` 是 0。
 
-一個檔案到 40 MiB 就會換下一個，所以 10 分鐘可能有兩三個檔案。`avg` 超過 130 KiB/s 的話，10 分鐘會超過晶片放得下的量，PX4 會刪掉最舊的檔案；記下數字，改成記錄 5 分鐘。
+PX4 不會限制檔案大小，寫滿為止。`avg` 超過 130 KiB/s 的話，10 分鐘可能把晶片寫滿；記下數字，改成記錄 5 分鐘。
 
-**抓下來之後再開始下一次記錄。** 空間不夠時，PX4 會在開始記錄時刪掉最舊的。
+**抓下來、清掉之後，再開始下一次記錄。**
 
-用 QGroundControl 的 **Analyze Tools** → **Log Download** 抓下來，用 [PlotJuggler](https://plotjuggler.io/) 打開，看得到資料、全部的檔案加起來大約 10 分鐘就算過。（上傳到 logs.px4.io 也可以看，但別人可能看得到，裡面會有 GPS 位置。）
+用 QGroundControl 的 **Analyze Tools** → **Onboard Logs** 抓下來，用 [PlotJuggler](https://plotjuggler.io/) 打開，看得到資料、長度大約 10 分鐘就算過。（上傳到 logs.px4.io 也可以看，但別人可能看得到，裡面會有 GPS 位置。）
 
 最後重新上電 5 次（USB 和電池都拔掉才算），每次都打 `df -h`，每次都要看得到 `/fs/microsd`。
 
@@ -344,7 +348,7 @@ listener input_rc
 
 **正常：** `Valid known packet CRCs` 一直增加，`Invalid CRCs` 幾乎不動。`rc_lost` 是 False，`values` 會跟著搖桿變。
 
-到 QGroundControl 的 **Vehicle Setup** → **Radio** 做校正，每個通道的方向和行程都要對。
+到 QGroundControl 的 **Vehicle Configuration** → **Radio** 做校正，每個通道的方向和行程都要對。
 
 **接著關掉遙控器**，等 2 秒，再打一次 `listener input_rc`。
 
@@ -360,7 +364,7 @@ SBUS 接收機要改兩個參數再重開：`RC_CRSF_PRT_CFG` 改成 0，`RC_SBU
 listener battery_status
 ```
 
-看 `voltage_v`。和電表差超過 2% 的話，到 QGroundControl 的 **Vehicle Setup** → **Power** 輸入電表的數字，讓它算新的 `BAT1_V_DIV`。電流也要用電流表校正，預設值只是起點。順便設好電池的節數 `BAT1_N_CELLS`。
+看 `voltage_v`。和電表差超過 2% 的話，到 QGroundControl 的 **Vehicle Configuration** → **Power** 輸入電表的數字，讓它算新的 `BAT1_V_DIV`。電流也要用電流表校正，預設值只是起點。順便設好電池的節數 `BAT1_N_CELLS`。
 
 ### 6.3 蜂鳴器、相機切換
 

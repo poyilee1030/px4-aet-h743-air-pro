@@ -37,11 +37,13 @@ def errors(fw=FW, spec=KAKUTE, step=8, boot=False):
 
 class RealFirmware(unittest.TestCase):
     def test_kakute_matches_independent_source(self):
-        # 只有這三項不同，而且都查過：PX4 多設了 IMU 的資料就緒腳；RSSI 腳先當類比、又被設成輸入；
-        # 只有一顆 LED，編譯器把那張表省掉了（腳位仍從 led_init 讀得到）。
+        # 只有這四項不同，而且都查過：PX4 多設了 IMU 的資料就緒腳；RSSI 腳先當類比、又被設成輸入；
+        # 只有一顆 LED，編譯器把那張表省掉了（腳位仍從 led_init 讀得到）；
+        # PX4 v1.17 的 Kakute H7 在 board_on_reset 把輸出腳設成輸入，不是拉低（v1.18 才改成拉低）。
         self.assertEqual(sorted(errors()), [
             'PC5 類比 RSSI: PX4_GPIO_INIT_LIST 又把它設成 輸入',
             'PE1: SPI4 DRDY 設成 輸入，規格表沒有這支腳',
+            'board_on_reset 確定會拉低的是 0 路，規格有 8 路',
             '資料表 g_ledmap 被編譯器最佳化掉，讀不到裡面的腳位'])
 
     def test_serial_port_dma_is_counted(self):
@@ -230,8 +232,8 @@ class CatchesMistakes(unittest.TestCase):
         self.one(self.new(f, s), 'PA15', '初始 1')
 
     def test_outputs_are_low_before_anything_else(self):
-        # Kakute H7 的 ELF 真的有做這兩件事，所以從它讀出來的必須是對的。
-        self.assertEqual(FW['low'], {'count': 8, 'by': [['stm32_boardinitialize', 0], ['board_reset', 1]]})
+        # Kakute H7 這兩個地方都有呼叫 board_on_reset，但設成輸入，不是拉低，所以拉低的是 0 路。
+        self.assertEqual(FW['low'], {'count': 0, 'by': [['stm32_boardinitialize', 0], ['board_reset', 1]]})
         f = self.fw(); f['low']['by'] = [['stm32_boardinitialize', 2], ['board_reset', 1]]
         self.one(self.new(f), '開機時沒有先把輸出拉低')
         f = self.fw(); f['low']['by'] = [['stm32_boardinitialize', 0]]

@@ -6,9 +6,9 @@
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 PX4_URL="https://github.com/PX4/PX4-Autopilot.git"
-PX4_TAG="v1.18.0"
+PX4_TAG="v1.17.0"
 # tag 可以被移動，commit 不行，所以真正比對的是這個值。
-PX4_COMMIT="935addf1d6bec6e955b155494a52e7eb4b750eb3"
+PX4_COMMIT="d6f12ad1c4f70ad3230afd7d86e971421e02fef4"
 
 # apt 裡的 arm-none-eabi-gcc 版本。換了版本，韌體大小就會變，基線不能直接比。
 GCC_VERSION="13.2.1"

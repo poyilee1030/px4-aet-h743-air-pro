@@ -122,7 +122,9 @@ ver all
 dmesg
 ```
 
-`ver all` 裡要看到 `AEROEGGTECH_H743_AIR_PRO`。
+`ver all` 裡要看到 `AEROEGGTECH_H743_AIR_PRO` 和 `v1.17.0`。
+
+`dmesg` 裡有 `param import failed` 是正常的：晶片剛清空，還沒有存過參數，這個版本的 PX4 會當成讀取失敗。做完第 6 節就不該再出現，**還出現的話要回報**。
 
 ## 6. 測試參數會不會記住
 

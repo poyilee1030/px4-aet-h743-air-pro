@@ -1,5 +1,6 @@
 px4_board,sensor,bus,ap_rotation,ap_source
-micoair/h743-lite,icm45686,3,ROLL_180_YAW_90,MicoAir743-Lite
+cubepilot/cubeorangeplus,icm45686,1,ROLL_180_YAW_135,CubeOrangePlus
+px4/fmu-v6x,icm45686,1,YAW_90,Pixhawk6X（HOLYBRO_6X_REV8）
 micoair/h743-v2,bmi270,3,ROLL_180,MicoAir743v2
 micoair/h743-v2,bmi088,2,ROLL_180_YAW_270,MicoAir743v2
 holybro/kakuteh7v2,bmi270,,ROLL_180,KakuteH7v2
