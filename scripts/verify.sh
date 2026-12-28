@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 編譯 Air Pro 的 bootloader 和韌體，然後跑完所有能在雲端做的檢查。
+# 編譯 Air Pro 的 bootloader 和韌體，然後跑完所有不用板子就能做的檢查。
 #
 # 用法: scripts/verify.sh <做到第幾步>       例: scripts/verify.sh 5
 # 環境變數 SD_CLOCK_HZ：儲存晶片的時脈上限，不設就用板級設定裡的 10000000。只有第 7 步以後有用。
