@@ -36,7 +36,7 @@
 <tr><th>看到什麼</th><th>最小韌體能推論出什麼</th></tr>
 <tr><td>完全沒有燈</td><td>bootloader 沒跑：時脈、燒錄位址，或燈的極性猜反了</td></tr>
 <tr><td>綠燈一直閃，藍燈不閃</td><td>bootloader 正常，韌體沒跑起來</td></tr>
-<tr><td>綠燈閃、藍燈快閃，電腦看不到 COM 埠</td><td>韌體在跑，問題在 USB</td></tr>
+<tr><td>綠燈閃、藍燈快閃，電腦看不到序列埠</td><td>韌體在跑，問題在 USB</td></tr>
 <tr><td>紅燈亮著</td><td>韌體跑到一半，參數區或當機紀錄出錯，細節在 <code>dmesg</code></td></tr>
 <tr><td>都正常，但參數重開就忘</td><td>問題在 flash 的參數區</td></tr>
 </table>
@@ -44,6 +44,8 @@
 <h2 id="s2">3.2 package.sh 怎麼做出一份可以燒的韌體</h2>
 <h3>先跑一次</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/package.sh 3</pre></figure>
+<div class="note warn"><h3>這一章編出來的韌體不要燒</h3>
+<p>它的 USB 認得到，卻完全不能通訊。原因和修法在<a href="step04.html#s4">第 4 章</a>。要燒的最小韌體，請回到 <code>main</code> 用 <code>scripts/package_minimal.sh</code> 做。</p></div>
 @@O step03/package.txt 3 是「做到第 3 步」，核對腳位時要用@@
 <p>這份輸出裡有兩個「全部符合」和一張位址表。任何一項不對，它就停下來，也不會留下可以燒的檔案。</p>
 @@L scripts/package.sh 23 36 24,26,31,35 先核對，全部通過才產生檔案@@
@@ -105,7 +107,7 @@
 <text class="s-sm" x="760" y="112" text-anchor="middle">最後打開 USB 連線</text>
 <g stroke="var(--mut)" stroke-width="2"><line x1="352" y1="88" x2="385" y2="88" marker-end="url(#c1)"/><line x1="602" y1="88" x2="635" y2="88" marker-end="url(#c1)"/></g>
 <rect x="20" y="165" width="330" height="40" rx="6" fill="#7fd592" opacity=".8"/><text x="185" y="190" text-anchor="middle" font-size="15" fill="#0d140e" font-weight="700">綠燈閃</text>
-<rect x="640" y="165" width="240" height="40" rx="6" fill="#86b9f5" opacity=".8"/><text x="760" y="190" text-anchor="middle" font-size="15" fill="#0d140e" font-weight="700">藍燈快閃（還不能解鎖）</text>
+<rect x="640" y="165" width="240" height="40" rx="6" fill="#86b9f5" opacity=".8"/><text x="760" y="190" text-anchor="middle" font-size="15" fill="#0d140e" font-weight="700">綠燈恆亮，藍燈快閃</text>
 <text class="s-sm" x="20" y="236">這是從程式碼推出來的順序，還沒在實機上看過</text>
 </svg><figcaption>圖 3.1 — 兩種燈分屬兩個程式。停在哪一種燈，就知道卡在哪一段。</figcaption></figure>
 <h3>參數區是 flash 的最後一塊</h3>

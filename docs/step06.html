@@ -71,6 +71,8 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 <h2 id="s1">6.1 timer_config.cpp 怎麼決定第幾路輸出接哪支腳</h2>
 <h3>先看結果：核對工具讀到的韌體</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 6</pre></figure>
+<div class="note warn"><h3>這一章編出來的韌體不要燒</h3>
+<p>它的 USB 認得到，卻完全不能通訊。原因和修法在<a href="step04.html#s4">第 4 章</a>。這裡只拿它來核對。</p></div>
 <figure class="out"><figcaption>實跑輸出 — 計時器那一行列出每個計時器給誰用</figcaption><pre>$ scripts/verify.sh 6
 [21:09:15] 開始 aeroeggtech_h743-air-pro_bootloader
 [21:09:32] 完成 aeroeggtech_h743-air-pro_bootloader（17 秒）

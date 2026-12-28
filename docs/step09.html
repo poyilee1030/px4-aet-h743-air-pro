@@ -170,9 +170,9 @@ for f in .work/out/release-step9/*.hex; do cmp "$f" ".work/clean/out/release-ste
 </div>
 
 <h2 id="s5">9.5 小結與下一步</h2>
-<p>雲端能做的都做完了。接下來的 Step 4、10 到 14 都要板子在你手上。</p>
+<p>不用板子能做的都做完了。接下來的 Step 10 到 14 都要板子在你手上。</p>
 <p>這一章的限制：<b class="no">完整測試版沒有上過實機</b>，測試說明也還沒有人照著做過。</p>
-<p>順序是：先用最小韌體做 Step 4，確定退得回 ArduPilot，再燒這一份。</p>
+<p>順序是：先用最小韌體做完<a href="step04.html">第 4 章</a>，確定退得回 ArduPilot，再燒這一份。</p>
 <details><summary>為什麼不直接用完整版做 Step 4？</summary><p>功能越多，開機失敗時越難知道是哪裡錯。最小韌體只有燈、USB 和參數，它開得起來，就代表時脈、記憶體、燒錄位址都對。</p></details>
 <details><summary>模擬會飛，那 Air Pro 的姿態控制還需要調嗎？</summary><p>要。模擬的飛機重量、馬達推力都是理想值。你的飛機要另外調參數，那是試飛階段的事。</p></details>
 <details><summary>兩次編出來完全相同，為什麼重要？</summary><p>這樣任何人都能確認，你手上的檔案就是這份公開的原始碼編出來的，中間沒有多加東西。</p></details>

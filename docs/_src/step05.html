@@ -83,6 +83,8 @@ python3 scripts/rotation.py icm45686 ROLL_180_YAW_90</pre></figure>
 @@O step05/red.txt 用第 3 章的最小韌體，要求第 5 步的功能@@
 <p>寫好設定、重新編譯之後，再跑一次。這次用 <code>verify.sh</code>，它會編譯並跑完所有檢查：</p>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 5</pre></figure>
+<div class="note warn"><h3>這一章編出來的韌體不要燒</h3>
+<p>它的 USB 認得到，卻完全不能通訊。原因和修法在<a href="step04.html#s4">第 4 章</a>。這裡只拿它來核對。</p></div>
 @@O step05/verify.txt 腳位、開機腳本、大小與位址，三種檢查都要過@@
 
 <h3>規格表長什麼樣</h3>

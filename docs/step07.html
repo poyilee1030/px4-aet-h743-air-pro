@@ -94,6 +94,8 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；每個約 2 分鐘，只挑需要的）</figcaption><pre>scripts/verify.sh 7                          # 上限 10 MHz
 SD_CLOCK_HZ=5000000 scripts/verify.sh 7      # 上限 5 MHz
 SD_CLOCK_HZ=2500000 scripts/verify.sh 7      # 上限 2.5 MHz</pre></figure>
+<div class="note warn"><h3>這一章編出來的韌體不要燒</h3>
+<p>它的 USB 認得到，卻完全不能通訊。原因和修法在<a href="step04.html#s4">第 4 章</a>。這裡只拿它來核對。</p></div>
 <figure class="out"><figcaption>實跑輸出 — 三個版本各自從韌體裡讀出來的時脈</figcaption><pre>$ scripts/verify.sh 7 | grep -E '儲存時脈|全部通過'
 儲存時脈: 上限 10 MHz，實際 6 MHz
 [21:12:59] 第 7 步的檢查全部通過

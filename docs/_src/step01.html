@@ -25,7 +25,7 @@
 <tr><td><b>韌體</b></td><td>燒進飛控晶片、開機就執行的程式</td><td>PX4 編出來的就是它</td></tr>
 <tr><td><b>bootloader</b></td><td>晶片開機後最先跑的一小段程式，負責接收新韌體、寫進去、再跳過去執行</td><td>每塊板子都要編兩個目標：bootloader 和韌體本體</td></tr>
 <tr><td><b>交叉編譯器</b></td><td>在 PC 上執行，產出給另一種 CPU 用的程式。這裡用 <code>arm-none-eabi-gcc</code></td><td>飛控是 ARM 晶片，PC 不是</td></tr>
-<tr><td><b>submodule</b></td><td>git repo 裡面掛著的另一個 git repo，主 repo 只記「要用它的哪個 commit」</td><td>PX4 有三十幾個，作業系統 NuttX 就是其中之一</td></tr>
+<tr><td><b>submodule</b></td><td>git repo 裡面掛著的另一個 git repo，主 repo 只記「要用它的哪個 commit」</td><td>PX4 有將近三十個，作業系統 NuttX 就是其中之一</td></tr>
 <tr><td><b>SHA-256</b></td><td>把任意檔案算成一串固定長度的指紋，差一個 bit 指紋就完全不同</td><td>用來判斷兩個韌體是不是同一個檔案</td></tr>
 </table></div>
 
