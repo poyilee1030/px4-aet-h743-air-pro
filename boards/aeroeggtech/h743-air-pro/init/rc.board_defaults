@@ -10,11 +10,6 @@ then
 	param set-default SYS_DM_BACKEND 1
 fi
 
-# 飛行紀錄：儲存晶片只有 128 MB。預設的單檔上限（1024 MiB）比整顆還大，PX4 會以為永遠不夠放，
-# 每次開始記錄都先把舊的刪光。40 和 95 是 PX4 給 Kakute H7 mini（同樣 128 MB）的值。
-param set-default SDLOG_MAX_SIZE 40
-param set-default SDLOG_ROTATE 95
-
 # 電池：分壓 11 倍、電流 40 A/V，來自 ArduPilot 給這塊板子的設定。第二組的電流比例沒有資料，先填一樣的。
 # 這些只是起點，要用電表和電流表校正過才準。
 param set-default BAT1_V_DIV 11.0

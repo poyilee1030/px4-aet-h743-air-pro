@@ -1,9 +1,8 @@
-cd /home/user
-cut -c1-16,65- w2/out/release-step9/SHA256SUMS
-ea600d33981857a7  aet-h743-air-pro-step9-sd2500000.hex
-7a9419e7b9f445f0  aet-h743-air-pro-step9-sd5000000.hex
-2ca76cc0914a80e5  aet-h743-air-pro-step9.hex
-for f in w2/out/release-step9/*.hex; do cmp "$f" "w9/out/release-step9/${f##*/}" && echo "相同 ${f##*/}"; done
+cut -c1-16,65- .work/out/release-step9/SHA256SUMS
+b0d58636ea24b067  aet-h743-air-pro-step9.hex
+94ac926dedadf344  aet-h743-air-pro-step9-sd2500000.hex
+14fd88b3040ae1a7  aet-h743-air-pro-step9-sd5000000.hex
+for f in .work/out/release-step9/*.hex; do cmp "$f" ".work/clean/out/release-step9/${f##*/}" && echo "相同 ${f##*/}"; done
+相同 aet-h743-air-pro-step9.hex
 相同 aet-h743-air-pro-step9-sd2500000.hex
 相同 aet-h743-air-pro-step9-sd5000000.hex
-相同 aet-h743-air-pro-step9.hex

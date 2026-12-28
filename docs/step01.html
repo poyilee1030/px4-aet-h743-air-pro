@@ -85,7 +85,7 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 <a href="#s2"><rect x="20" y="60" width="170" height="110" rx="8" class="s-box" style="stroke:var(--host)"/>
 <text class="s-lbl" x="105" y="88" text-anchor="middle" font-weight="700">setup.sh</text>
 <text class="s-sm" x="105" y="112" text-anchor="middle">編譯器 13.2.1</text>
-<text class="s-sm" x="105" y="131" text-anchor="middle">PX4 v1.18.0</text>
+<text class="s-sm" x="105" y="131" text-anchor="middle">PX4 v1.17.0</text>
 <text class="s-sm" x="105" y="150" text-anchor="middle">Python 套件</text></a>
 <line x1="192" y1="115" x2="236" y2="115" stroke="var(--mut)" stroke-width="2" marker-end="url(#a1)"/>
 <a href="#s3"><rect x="240" y="60" width="190" height="110" rx="8" class="s-box" style="stroke:var(--host)"/>
@@ -110,17 +110,17 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 <h2 id="s2">1.2 setup.sh 怎麼從一台空的 Ubuntu 建出編譯環境</h2>
 <h3>先跑一次</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；需要 Ubuntu 24.04、能連網，會用 sudo 裝套件）</figcaption><pre>scripts/setup.sh</pre></figure>
-<figure class="out"><figcaption>實跑輸出 — 在一個全新的資料夾執行。這台主機的系統套件之前裝過，所以第一行是「已齊」</figcaption><pre>[05:03:50] 系統套件已齊
-[05:03:50] 下載 PX4 v1.18.0（不含 submodule）
-[05:04:04] 下載 25 個 submodule
-[05:05:09] PX4 原始碼完整（25 個 submodule）
-[05:05:09] 安裝 Python 套件
-[05:05:40] 環境就緒: PX4 v1.18.0, gcc 13.2.1, Python 3.13.18</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 在一個全新的資料夾執行。這台主機的系統套件之前裝過，所以第一行是「已齊」；PX4 取自同一台電腦上的副本，所以下載特別快</figcaption><pre>[21:20:53] 系統套件已齊
+[21:20:53] 下載 PX4 v1.17.0（不含 submodule）
+[21:20:57] 下載 22 個 submodule
+[21:21:04] PX4 原始碼完整（22 個 submodule）
+[21:21:04] 安裝 Python 套件
+[21:21:38] 環境就緒: PX4 v1.17.0, gcc 13.2.1, Python 3.12.3</pre></figure>
 <p>再跑一次，它會逐項確認「真的做好了」才跳過：</p>
-<figure class="out"><figcaption>實跑輸出 — 緊接著再跑一次</figcaption><pre>[05:05:41] 系統套件已齊
-[05:06:06] PX4 原始碼完整（25 個 submodule）
-[05:06:06] Python 套件已齊
-[05:06:06] 環境就緒: PX4 v1.18.0, gcc 13.2.1, Python 3.13.18</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 緊接著再跑一次</figcaption><pre>[21:06:10] 系統套件已齊
+[21:06:11] PX4 原始碼完整（22 個 submodule）
+[21:06:11] Python 套件已齊
+[21:06:11] 環境就緒: PX4 v1.17.0, gcc 13.2.1, Python 3.12.3</pre></figure>
 <p>你跑出來的 Python 版本和秒數可能不同，這沒關係。PX4 和 gcc 的版本一定要一樣，不一樣它會直接停下來。</p>
 
 <h3>submodule 顯示正常，裡面卻是空的</h3>
@@ -153,10 +153,10 @@ D  CONTRIBUTING.md</pre></figure>
 <h2 id="s3">1.3 build.sh 怎麼編出一塊板子的韌體</h2>
 <h3>先跑一次</h3>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；先跑過 1.2）</figcaption><pre>scripts/build.sh holybro_kakuteh7_bootloader</pre></figure>
-<figure class="out"><figcaption>實跑輸出 — 目標名稱是「廠商_板子_種類」</figcaption><pre>[04:36:45] 開始 holybro_kakuteh7_bootloader
-[04:37:21] 完成 holybro_kakuteh7_bootloader（36 秒）
-     42128  f66a5dcccbebf25b  holybro_kakuteh7_bootloader.bin
-     54287  8ca602dc64507367  holybro_kakuteh7_bootloader.px4</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 目標名稱是「廠商_板子_種類」</figcaption><pre>[21:01:01] 開始 holybro_kakuteh7_bootloader
+[21:01:18] 完成 holybro_kakuteh7_bootloader（17 秒）
+     41828  0f5fafec813bdfa4  holybro_kakuteh7_bootloader.bin
+     53043  7878cdc291291add  holybro_kakuteh7_bootloader.px4</pre></figure>
 <p>產物在 <code>.work/out/holybro_kakuteh7_bootloader/</code>，同一份程式有三種包裝：</p>
 <table>
 <tr><th>檔案</th><th>內容</th><th>什麼時候用</th></tr>
@@ -207,49 +207,49 @@ D  CONTRIBUTING.md</pre></figure>
 
 <h2 id="s4">1.4 baseline.sh 怎麼證明編譯結果可以重現</h2>
 <h3>先跑一次</h3>
-<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；4 核心約 9 分鐘）</figcaption><pre>scripts/baseline.sh</pre></figure>
-<figure class="out"><figcaption>實跑輸出 — 這是第一次記錄基線（加了 --record）。你跑的時候最後一行會是「和基線完全相同」</figcaption><pre>[04:47:22] 第 1 輪
-[04:47:22] 開始 holybro_kakuteh7_bootloader
-[04:47:50] 完成 holybro_kakuteh7_bootloader（28 秒）
-     42128  f66a5dcccbebf25b  holybro_kakuteh7_bootloader.bin
-     54287  12b93f76491106d1  holybro_kakuteh7_bootloader.px4
-[04:47:51] 開始 holybro_kakuteh7_default
-[04:49:27] 完成 holybro_kakuteh7_default（96 秒）
-   1774980  badeecda537f8ea5  holybro_kakuteh7_default.bin
-   1704020  8c1207d3bca84227  holybro_kakuteh7_default.px4
-[04:49:27] 開始 micoair_h743-v2_bootloader
-[04:49:54] 完成 micoair_h743-v2_bootloader（27 秒）
-     41300  410057ff9cc55c3b  micoair_h743-v2_bootloader.bin
-     53571  f805a88d30348556  micoair_h743-v2_bootloader.px4
-[04:49:54] 開始 micoair_h743-v2_default
-[04:51:30] 完成 micoair_h743-v2_default（96 秒）
-   1860916  65049b16564aad46  micoair_h743-v2_default.bin
-   1761852  7a91f8da82a9d772  micoair_h743-v2_default.px4
-[04:51:31] 第 2 輪
-[04:51:31] 開始 holybro_kakuteh7_bootloader
-[04:51:58] 完成 holybro_kakuteh7_bootloader（27 秒）
-     42128  f66a5dcccbebf25b  holybro_kakuteh7_bootloader.bin
-     54287  a2e33011dcb5ea7b  holybro_kakuteh7_bootloader.px4
-[04:51:59] 開始 holybro_kakuteh7_default
-[04:53:42] 完成 holybro_kakuteh7_default（103 秒）
-   1774980  badeecda537f8ea5  holybro_kakuteh7_default.bin
-   1704020  48cd43156a4c5772  holybro_kakuteh7_default.px4
-[04:53:42] 開始 micoair_h743-v2_bootloader
-[04:54:09] 完成 micoair_h743-v2_bootloader（27 秒）
-     41300  410057ff9cc55c3b  micoair_h743-v2_bootloader.bin
-     53571  24db0bc68082fe3d  micoair_h743-v2_bootloader.px4
-[04:54:09] 開始 micoair_h743-v2_default
-[04:55:45] 完成 micoair_h743-v2_default（96 秒）
-   1860916  65049b16564aad46  micoair_h743-v2_default.bin
-   1761852  21716f31874953cf  micoair_h743-v2_default.px4
-[04:55:45] 已寫入 /home/claude/px4-aet-h743-air-pro/docs/baseline.tsv</pre></figure>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；4 核心約 9 分鐘，12 執行緒約 5 分鐘）</figcaption><pre>scripts/baseline.sh</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 這是第一次記錄基線（加了 --record）。你跑的時候最後一行會是「和基線完全相同」</figcaption><pre>[21:01:18] 第 1 輪
+[21:01:18] 開始 holybro_kakuteh7_bootloader
+[21:01:35] 完成 holybro_kakuteh7_bootloader（17 秒）
+     41828  0f5fafec813bdfa4  holybro_kakuteh7_bootloader.bin
+     53043  b8aef290acee094c  holybro_kakuteh7_bootloader.px4
+[21:01:35] 開始 holybro_kakuteh7_default
+[21:02:30] 完成 holybro_kakuteh7_default（55 秒）
+   1764684  15739d3910d2d7e6  holybro_kakuteh7_default.bin
+   1666740  e0c4522c066e751b  holybro_kakuteh7_default.px4
+[21:02:30] 開始 micoair_h743-v2_bootloader
+[21:02:47] 完成 micoair_h743-v2_bootloader（17 秒）
+     41024  10e26980260dcdde  micoair_h743-v2_bootloader.bin
+     52351  bd5fb40629edaee3  micoair_h743-v2_bootloader.px4
+[21:02:47] 開始 micoair_h743-v2_default
+[21:03:44] 完成 micoair_h743-v2_default（57 秒）
+   1903376  23e7fd6ebf8d354a  micoair_h743-v2_default.bin
+   1775752  ad404f1a4eac6fd1  micoair_h743-v2_default.px4
+[21:03:44] 第 2 輪
+[21:03:44] 開始 holybro_kakuteh7_bootloader
+[21:04:01] 完成 holybro_kakuteh7_bootloader（17 秒）
+     41828  0f5fafec813bdfa4  holybro_kakuteh7_bootloader.bin
+     53043  96456d0b5cd84d34  holybro_kakuteh7_bootloader.px4
+[21:04:02] 開始 holybro_kakuteh7_default
+[21:04:55] 完成 holybro_kakuteh7_default（53 秒）
+   1764684  15739d3910d2d7e6  holybro_kakuteh7_default.bin
+   1666740  d2dc2ac8e722f410  holybro_kakuteh7_default.px4
+[21:04:55] 開始 micoair_h743-v2_bootloader
+[21:05:12] 完成 micoair_h743-v2_bootloader（17 秒）
+     41024  10e26980260dcdde  micoair_h743-v2_bootloader.bin
+     52351  2a942b21edac4b76  micoair_h743-v2_bootloader.px4
+[21:05:12] 開始 micoair_h743-v2_default
+[21:06:10] 完成 micoair_h743-v2_default（58 秒）
+   1903376  23e7fd6ebf8d354a  micoair_h743-v2_default.bin
+   1775752  9210924858b45da3  micoair_h743-v2_default.px4
+[21:06:10] 已寫入 …/docs/baseline.tsv</pre></figure>
 <p>第一輪和第二輪的 <code>.bin</code> 指紋完全相同，這就是要的結果。<code>.px4</code> 每次都不同，因為裡面寫了打包時間，所以基線只比 <code>.bin</code>。</p>
 
 <h3>原本不會相同：三個混進韌體的東西</h3>
 <p>第一次跑這支腳本時它是失敗的。大小還在變、內容也不同，逐一比對之後找到三個來源：</p>
 <table>
 <tr><th>混進去的東西</th><th>怎麼發現的</th><th>怎麼解決</th></tr>
-<tr><td><b>剛編好的 bootloader</b></td><td>同一塊板子的韌體，先編 bootloader 再編它，比單獨編它大了 256 bytes</td><td>PX4 會把 bootloader 包進韌體，而編 bootloader 會改寫那個檔。改成每個目標開始前都還原一次</td></tr>
+<tr><td><b>剛編好的 bootloader</b></td><td>同一塊板子的韌體，先編 bootloader 再編它，和單獨編它的結果不一樣</td><td>PX4 會把 bootloader 包進韌體，而編 bootloader 會改寫那個檔。改成每個目標開始前都還原一次</td></tr>
 <tr><td><b>編譯的日期時間</b></td><td>兩輪大小相同，SHA-256 不同</td><td><code>ver</code> 指令用 <code>__DATE__</code> 和 <code>__TIME__</code> 印編譯時間。設 <code>SOURCE_DATE_EPOCH</code>，gcc 就改用固定的時間</td></tr>
 <tr><td><b>資料夾的完整路徑</b></td><td>換一個資料夾編，剩 3 個 byte 不同，打開看正好在路徑字串裡</td><td>錯誤訊息用 <code>__FILE__</code> 印檔名。叫 gcc 把開頭換成固定的 <code>/px4</code></td></tr>
 </table>
@@ -263,13 +263,13 @@ D  CONTRIBUTING.md</pre></figure>
 <figure class="fig"><svg viewBox="0 0 900 150" role="img" aria-label="Kakute H7 韌體占 flash 的比例">
 <text class="s-lbl" x="30" y="30" font-weight="700">Kakute H7 的 2 MB flash</text>
 <rect x="30" y="45" width="52" height="46" fill="var(--host)" opacity=".75"/>
-<rect x="82" y="45" width="702" height="46" fill="var(--px4)" opacity=".75"/>
-<rect x="784" y="45" width="24" height="46" fill="#2a322b" stroke="var(--mut)"/>
+<rect x="82" y="45" width="698" height="46" fill="var(--px4)" opacity=".75"/>
+<rect x="780" y="45" width="28" height="46" fill="#2a322b" stroke="var(--mut)"/>
 <rect x="808" y="45" width="52" height="46" fill="var(--hw)" opacity=".75"/>
 <text class="s-sm" x="30" y="112">bootloader 128 KB</text>
-<text class="s-sm" x="433" y="112" text-anchor="middle">韌體，占可用空間 1792 KB 的 96.7%</text>
+<text class="s-sm" x="433" y="112" text-anchor="middle">韌體，占可用空間 1792 KB 的 96.2%</text>
 <text class="s-sm" x="870" y="112" text-anchor="end">參數 128 KB</text>
-<text class="s-sm" x="796" y="136" text-anchor="middle">只剩約 59 KB</text>
+<text class="s-sm" x="796" y="136" text-anchor="middle">只剩約 69 KB</text>
 </svg><figcaption>圖 1.3 — Kakute H7 的韌體沒有編入 CAN 和 OSD，就已經快滿了。Air Pro 兩個都要，之後一定要取捨功能。</figcaption></figure>
 <p>Air Pro 打算用同樣的切法。這個數字在寫任何一行 Air Pro 程式之前就先量到，比 Step 8 編譯爆掉才發現好。</p>
 

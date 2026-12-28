@@ -1,6 +1,6 @@
 # 給 agent 和新 session 的入口
 
-把 PX4 v1.18.0 移植到飛蛋 AET-H743-AIR-PRO。先讀 `ROADMAP.md`（規則在第 5 節），再讀 `docs/baseline.md` 最後一段。
+把 PX4 v1.17.0 移植到飛蛋 AET-H743-AIR-PRO。先讀 `ROADMAP.md`（規則在第 5 節），再讀 `docs/baseline.md` 最後一段。
 
 ## 指令（都在 repo 根目錄執行）
 
@@ -14,7 +14,7 @@
 | 編譯並跑完所有核對 | `scripts/verify.sh <做到第幾步>`（`package.sh` 也會先跑它） | 約 2 分鐘 |
 | 檢查合併檔工具 | `python3 tests/test_make_hex.py` | 1 秒 |
 | 核對韌體的腳位 | `python3 scripts/check_pins.py <elf> --step <做到第幾步>`，bootloader 用 `--bootloader` | 1 秒 |
-| 檢查核對工具自己 | `python3 tests/test_check_pins.py`（要先編過 holybro_kakuteh7 的兩個目標） | 1 秒 |
+| 檢查核對工具自己 | `python3 tests/test_check_pins.py`（要先編過 holybro_kakuteh7 的兩個目標和 Air Pro 的韌體） | 1 秒 |
 | 核對開機腳本 | `python3 scripts/check_startup.py <elf> --step <做到第幾步>` | 1 秒 |
 | 檢查開機腳本核對工具和方向換算 | `python3 tests/test_startup.py` | 約 5 秒 |
 | 模擬起飛、停留、降落 | `scripts/sim.sh [參數=值 ...]` | 第一次約 5 分鐘，之後約 1 分鐘 |

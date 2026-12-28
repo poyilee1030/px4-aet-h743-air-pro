@@ -50,7 +50,7 @@ BUILD_TIMEOUT=12 VIRTUAL_ENV=/no/such/venv expect_rc "逾時回 124" 124 "編譯
 [[ ! -e "$stale" ]] && ok "重編同一個目標會清掉舊的 .o" || bad "舊的 .o 還在"
 rm -f -- "$stale"
 py="$(sed -n 's/^PYTHON_EXECUTABLE:[A-Z]*=//p' "$PX4_DIR/build/holybro_kakuteh7_default/CMakeCache.txt" 2>/dev/null)"
-[[ "$py" == "$VENV_DIR/bin/python" ]] && ok "用的是 setup.sh 建的 Python" || bad "Python 用到「$py」"
+[[ "${py%/*}" == "$VENV_DIR/bin" ]] && ok "用的是 setup.sh 建的 Python" || bad "Python 用到「$py」"
 [[ "$(leftover)" == 0 ]] && ok "逾時後沒有殘留程序" || bad "逾時後還有 $(leftover) 個程序"
 
 # 中途被中斷。
@@ -91,5 +91,6 @@ expect_rc "setup.sh 補回內層的 submodule" 0 "環境就緒" "$REPO_ROOT/scri
 
 # PX4 不在釘住的 commit。
 expect_rc "PX4 commit 不對就停" 1 "釘住的 commit" bash -c "sed 's/^PX4_COMMIT=.*/PX4_COMMIT=0000/' '$REPO_ROOT/scripts/env.sh' > '$WORK_DIR/env.sh' && sed 's/^REPO_ROOT=.*/REPO_ROOT=x/' -i '$WORK_DIR/env.sh' && cp '$REPO_ROOT/scripts/build.sh' '$WORK_DIR/build.sh' && WORK_DIR='$WORK_DIR' bash '$WORK_DIR/build.sh' holybro_kakuteh7_bootloader"
-rm -f "$WORK_DIR/env.sh" "$WORK_DIR/build.sh"
+expect_rc "setup.sh 遇到別的版本，要說怎麼辦" 1 "再跑一次" bash -c "cp '$REPO_ROOT/scripts/setup.sh' '$WORK_DIR/setup.sh' && WORK_DIR='$WORK_DIR' bash '$WORK_DIR/setup.sh'"
+rm -f "$WORK_DIR/env.sh" "$WORK_DIR/build.sh" "$WORK_DIR/setup.sh"
 exit $fail

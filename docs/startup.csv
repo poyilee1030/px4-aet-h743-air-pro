@@ -15,5 +15,3 @@ step,until,script,name,expect,when,source,note
 8,,defaults,RC_CRSF_TEL_EN,1,,PX4,把飛行資料傳回遙控器
 8,,defaults,OSD_ATXXXX_CFG,1,,推論,NTSC；攝影機是 PAL 要改成 2
 8,,defaults,MSP_OSD_CONFIG,103,,推論+照片,數位圖傳接在 UART5（TEL3）
-9,,defaults,SDLOG_MAX_SIZE,40,,PX4,預設 1024 MiB 比整顆晶片還大，每次開始記錄都會先刪光舊的；照 PX4 給 Kakute H7 mini 的值
-9,,defaults,SDLOG_ROTATE,95,,PX4,最多用到 95%；照 PX4 給 Kakute H7 mini 的值

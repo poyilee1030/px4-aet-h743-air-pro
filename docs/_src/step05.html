@@ -1,4 +1,4 @@
-{"title": "Step 5：陀螺儀、氣壓計、電池", "summary": "把兩顆 IMU、氣壓計和兩組電池接上 PX4。ArduPilot 寫的方向不能直接照抄，差了繞 x 軸 180 度，用九組已知答案驗證換算。", "rev": "bba785096726c76e69594ae1b42fec5e9b14bbf2"}
+{"title": "Step 5：陀螺儀、氣壓計、電池", "summary": "把兩顆 IMU、氣壓計和兩組電池接上 PX4。ArduPilot 寫的方向不能直接照抄，差了繞 x 軸 180 度，用十組已知答案驗證換算。", "rev": "bba785096726c76e69594ae1b42fec5e9b14bbf2"}
 <span class="badge">Step 5</span>
 <h1>感測器的方向，照抄就會翻機</h1>
 <p class="lead">這一章讓韌體認得板子上的感測器：兩顆 IMU、一顆氣壓計、兩組電池的電壓和電流。最危險的不是「讀不到」，而是「讀到了，方向卻是錯的」：飛控會往錯的方向修正，一離地就翻。</p>
@@ -6,7 +6,7 @@
 <table>
 <tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
 <tr><td><a href="#s2">5.2</a></td><td class="new"><code>scripts/rotation.py</code></td><td>把 ArduPilot 寫的方向換算成 PX4 的編號</td></tr>
-<tr><td><a href="#s2">5.2</a></td><td class="new"><code>tests/rotation_cases.csv</code></td><td>九組已知答案</td></tr>
+<tr><td><a href="#s2">5.2</a></td><td class="new"><code>tests/rotation_cases.csv</code></td><td>已知答案</td></tr>
 <tr><td><a href="#s3">5.3</a></td><td class="new"><code>docs/startup.csv</code></td><td>開機時該啟動什麼、預設參數該是多少</td></tr>
 <tr><td><a href="#s3">5.3</a></td><td class="new"><code>scripts/check_startup.py</code></td><td>韌體裡的開機腳本和規格表比對</td></tr>
 <tr><td><a href="#s3">5.3</a></td><td class="new"><code>scripts/fwromfs.py</code></td><td>從 .elf 解出開機腳本</td></tr>
@@ -75,7 +75,7 @@ python3 scripts/rotation.py icm45686 ROLL_180_YAW_90</pre></figure>
 <h3>怎麼知道換算是對的</h3>
 <p>這是整章最重要的問題。自己推導、自己寫測試，推錯了兩邊會一起錯。所以找<b>兩邊都支援的板子</b>當考題：題目是 ArduPilot 對那塊板子寫的方向，答案是 PX4 官方自己在用的編號。</p>
 @@L tests/rotation_cases.csv 1 10 2-3 強調的兩列和 Air Pro 用的是同樣的 IMU@@
-<p>九組全部答對。答案不抄在這張表裡，測試時直接從 PX4 的原始碼讀。</p>
+<p>上面是當時的九組。第一列的 MicoAir743-Lite 在 PX4 v1.17.0 還不存在，現在換成 Cube Orange+ 和 Pixhawk 6X，變成十組，全部答對。Pixhawk 6X 那一題兩邊寫的正好是 <code>YAW_90</code> 和 10，和 Air Pro 的 IMU1 完全相同。答案不抄在這張表裡，測試時直接從 PX4 的原始碼讀。</p>
 <p>有一塊板子的 MPU6000 對不上，因為那顆晶片的 PX4 驅動處理座標的方式不同。所以 <code>rotation.py</code> 有一張清單，<b>沒有查過的驅動就拒絕換算</b>。</p>
 
 <h2 id="s3">5.3 check_startup.py 怎麼核對開機時會做什麼</h2>
@@ -124,7 +124,7 @@ python3 scripts/rotation.py icm45686 ROLL_180_YAW_90</pre></figure>
 <tr><td>第二組電流 40 A/V</td><td>沒有資料，先填和第一組相同</td><td><b class="no">猜的</b></td></tr>
 </table>
 <h3>低電壓保護差點被關掉</h3>
-<p>PX4 解鎖前會檢查 5V 電源，這塊板子量不到 5V。很多官方板子的做法是設一個參數 <code>CBRK_SUPPLY_CHK</code> 把檢查關掉，第 3 章也照做了。但讀 v1.18.0 的程式才發現，<b class="no">那個參數會連電池檢查一起關掉</b>，包括低電壓警告和自動返航、降落。</p>
+<p>PX4 解鎖前會檢查 5V 電源，這塊板子量不到 5V。很多官方板子的做法是設一個參數 <code>CBRK_SUPPLY_CHK</code> 把檢查關掉，第 3 章也照做了。但讀 v1.17.0 的程式才發現，<b class="no">那個參數會連電池檢查一起關掉</b>，包括低電壓警告和自動返航、降落。</p>
 @@L boards/aeroeggtech/h743-air-pro/src/board_config.h 103 106 106 改成固定回答「USB 插著」，只略過 5V 檢查@@
 <p>第二組電池也有一個陷阱：PX4 預設把它停用，不設 <code>BAT2_SOURCE</code> 的話，讀到了也不會回報。</p>
 <p>板子不會回報「這組電池有沒有接」。設定成換算後低於 5.6 V 就當作沒接，免得只插 USB 時出現一顆電壓很低的假電池。</p>
@@ -138,7 +138,7 @@ python3 scripts/rotation.py icm45686 ROLL_180_YAW_90</pre></figure>
 </div>
 
 <h2 id="s7">5.7 小結與下一步</h2>
-<p>韌體現在認得所有板上的感測器，方向經過九組已知答案驗證，開機腳本也有了自動核對。</p>
+<p>韌體現在認得所有板上的感測器，方向經過十組已知答案驗證，開機腳本也有了自動核對。</p>
 <p>這一章的限制：<b class="no">沒有上過實機</b>。而且方向換算是對的，不代表 ArduPilot 那份定義寫的方向就是對的，它本身還沒有合併。</p>
 <p>下一章接上十路輸出和蜂鳴器。</p>
 <details><summary>把 -R 10 改成 -R 2，檢查會說什麼？</summary><p>「icm45686: 應為 -s -b 1 -R 10 start，韌體是 -s -b 1 -R 2 start」。編譯不會有任何抱怨。</p></details>

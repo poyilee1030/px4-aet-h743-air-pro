@@ -227,7 +227,7 @@ u = g('g_uart_devs')
 o['uart_order'] = [] if u is None else [str(u[i]) for i in rng(u) if int(u[i])]
 t, c = g('io_timers'), g('timer_io_channels')
 o['timers'] = [] if t is None else [dict(base=int(t[i]['base']), dma_map_up=int(t[i]['dshot']['dma_map_up'])) for i in rng(t) if int(t[i]['base'])]
-o['channels'] = [] if c is None else [dict(gpio=int(c[i]['gpio_out']), timer=int(c[i]['timer_index']), ch=int(c[i]['timer_channel']))
+o['channels'] = [] if c is None else [dict(gpio=int(c[i]['gpio_out']), timer=int(c[i]['timer_index']), ch=int(c[i]['timer_channel']) - 1)  # v1.17 從 1 數，v1.18 改成從 0 數
     for i in rng(c) if int(c[i]['gpio_out'])]
 v = g('g_ledmap')
 o['led'] = [] if v is None else [int(v[i]) for i in rng(v) if int(v[i])]

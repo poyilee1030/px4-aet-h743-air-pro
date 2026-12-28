@@ -1,35 +1,35 @@
-[04:47:22] 第 1 輪
-[04:47:22] 開始 holybro_kakuteh7_bootloader
-[04:47:50] 完成 holybro_kakuteh7_bootloader（28 秒）
-     42128  f66a5dcccbebf25b  holybro_kakuteh7_bootloader.bin
-     54287  12b93f76491106d1  holybro_kakuteh7_bootloader.px4
-[04:47:51] 開始 holybro_kakuteh7_default
-[04:49:27] 完成 holybro_kakuteh7_default（96 秒）
-   1774980  badeecda537f8ea5  holybro_kakuteh7_default.bin
-   1704020  8c1207d3bca84227  holybro_kakuteh7_default.px4
-[04:49:27] 開始 micoair_h743-v2_bootloader
-[04:49:54] 完成 micoair_h743-v2_bootloader（27 秒）
-     41300  410057ff9cc55c3b  micoair_h743-v2_bootloader.bin
-     53571  f805a88d30348556  micoair_h743-v2_bootloader.px4
-[04:49:54] 開始 micoair_h743-v2_default
-[04:51:30] 完成 micoair_h743-v2_default（96 秒）
-   1860916  65049b16564aad46  micoair_h743-v2_default.bin
-   1761852  7a91f8da82a9d772  micoair_h743-v2_default.px4
-[04:51:31] 第 2 輪
-[04:51:31] 開始 holybro_kakuteh7_bootloader
-[04:51:58] 完成 holybro_kakuteh7_bootloader（27 秒）
-     42128  f66a5dcccbebf25b  holybro_kakuteh7_bootloader.bin
-     54287  a2e33011dcb5ea7b  holybro_kakuteh7_bootloader.px4
-[04:51:59] 開始 holybro_kakuteh7_default
-[04:53:42] 完成 holybro_kakuteh7_default（103 秒）
-   1774980  badeecda537f8ea5  holybro_kakuteh7_default.bin
-   1704020  48cd43156a4c5772  holybro_kakuteh7_default.px4
-[04:53:42] 開始 micoair_h743-v2_bootloader
-[04:54:09] 完成 micoair_h743-v2_bootloader（27 秒）
-     41300  410057ff9cc55c3b  micoair_h743-v2_bootloader.bin
-     53571  24db0bc68082fe3d  micoair_h743-v2_bootloader.px4
-[04:54:09] 開始 micoair_h743-v2_default
-[04:55:45] 完成 micoair_h743-v2_default（96 秒）
-   1860916  65049b16564aad46  micoair_h743-v2_default.bin
-   1761852  21716f31874953cf  micoair_h743-v2_default.px4
-[04:55:45] 已寫入 /home/claude/px4-aet-h743-air-pro/docs/baseline.tsv
+[21:01:18] 第 1 輪
+[21:01:18] 開始 holybro_kakuteh7_bootloader
+[21:01:35] 完成 holybro_kakuteh7_bootloader（17 秒）
+     41828  0f5fafec813bdfa4  holybro_kakuteh7_bootloader.bin
+     53043  b8aef290acee094c  holybro_kakuteh7_bootloader.px4
+[21:01:35] 開始 holybro_kakuteh7_default
+[21:02:30] 完成 holybro_kakuteh7_default（55 秒）
+   1764684  15739d3910d2d7e6  holybro_kakuteh7_default.bin
+   1666740  e0c4522c066e751b  holybro_kakuteh7_default.px4
+[21:02:30] 開始 micoair_h743-v2_bootloader
+[21:02:47] 完成 micoair_h743-v2_bootloader（17 秒）
+     41024  10e26980260dcdde  micoair_h743-v2_bootloader.bin
+     52351  bd5fb40629edaee3  micoair_h743-v2_bootloader.px4
+[21:02:47] 開始 micoair_h743-v2_default
+[21:03:44] 完成 micoair_h743-v2_default（57 秒）
+   1903376  23e7fd6ebf8d354a  micoair_h743-v2_default.bin
+   1775752  ad404f1a4eac6fd1  micoair_h743-v2_default.px4
+[21:03:44] 第 2 輪
+[21:03:44] 開始 holybro_kakuteh7_bootloader
+[21:04:01] 完成 holybro_kakuteh7_bootloader（17 秒）
+     41828  0f5fafec813bdfa4  holybro_kakuteh7_bootloader.bin
+     53043  96456d0b5cd84d34  holybro_kakuteh7_bootloader.px4
+[21:04:02] 開始 holybro_kakuteh7_default
+[21:04:55] 完成 holybro_kakuteh7_default（53 秒）
+   1764684  15739d3910d2d7e6  holybro_kakuteh7_default.bin
+   1666740  d2dc2ac8e722f410  holybro_kakuteh7_default.px4
+[21:04:55] 開始 micoair_h743-v2_bootloader
+[21:05:12] 完成 micoair_h743-v2_bootloader（17 秒）
+     41024  10e26980260dcdde  micoair_h743-v2_bootloader.bin
+     52351  2a942b21edac4b76  micoair_h743-v2_bootloader.px4
+[21:05:12] 開始 micoair_h743-v2_default
+[21:06:10] 完成 micoair_h743-v2_default（58 秒）
+   1903376  23e7fd6ebf8d354a  micoair_h743-v2_default.bin
+   1775752  9210924858b45da3  micoair_h743-v2_default.px4
+[21:06:10] 已寫入 …/docs/baseline.tsv

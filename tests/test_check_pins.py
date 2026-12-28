@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """檢查 check_pins.py 自己可不可信。
 
-用法: python3 tests/test_check_pins.py     需要先編過 holybro_kakuteh7_default（scripts/build.sh）
+用法: python3 tests/test_check_pins.py     需要先編過 holybro_kakuteh7 的兩個目標和 Air Pro 的韌體（scripts/build.sh）
 答案的來源不是我們自己的程式：Kakute H7 的腳位取自 ArduPilot 對同一塊板子的公開定義，
 讀出來的是 PX4 編好的 ELF。兩個互不相干的專案對得起來，才能說讀法是對的。
 結束碼：0 = 全過；1 = 有沒過的；2 = 缺少 ELF。
@@ -21,9 +21,10 @@ import fwpins  # noqa: E402
 WORK = Path(os.environ.get('WORK_DIR', ROOT / '.work'))
 ELF = WORK / 'out/holybro_kakuteh7_default/holybro_kakuteh7_default.elf'
 BOOT = WORK / 'out/holybro_kakuteh7_bootloader/holybro_kakuteh7_bootloader.elf'
-for p in (ELF, BOOT):
+AIRPRO_ELF = WORK / 'out/aeroeggtech_h743-air-pro_default/aeroeggtech_h743-air-pro_default.elf'
+for p in (ELF, BOOT, AIRPRO_ELF):
     if not p.is_file():
-        fwpins.die(f'找不到 {p}，先跑 scripts/build.sh holybro_kakuteh7_bootloader holybro_kakuteh7_default')
+        fwpins.die(f'找不到 {p}，先跑 scripts/build.sh holybro_kakuteh7_bootloader holybro_kakuteh7_default aeroeggtech_h743-air-pro_default')
 
 FUNCS = check_pins.pin_functions(WORK / 'px4')
 KAKUTE = check_pins.load_spec(ROOT / 'tests/kakuteh7_pins.csv')
@@ -37,11 +38,13 @@ def errors(fw=FW, spec=KAKUTE, step=8, boot=False):
 
 class RealFirmware(unittest.TestCase):
     def test_kakute_matches_independent_source(self):
-        # 只有這三項不同，而且都查過：PX4 多設了 IMU 的資料就緒腳；RSSI 腳先當類比、又被設成輸入；
-        # 只有一顆 LED，編譯器把那張表省掉了（腳位仍從 led_init 讀得到）。
+        # 只有這四項不同，而且都查過：PX4 多設了 IMU 的資料就緒腳；RSSI 腳先當類比、又被設成輸入；
+        # 只有一顆 LED，編譯器把那張表省掉了（腳位仍從 led_init 讀得到）；
+        # PX4 v1.17 的 Kakute H7 在 board_on_reset 把輸出腳設成輸入，不是拉低（v1.18 才改成拉低）。
         self.assertEqual(sorted(errors()), [
             'PC5 類比 RSSI: PX4_GPIO_INIT_LIST 又把它設成 輸入',
             'PE1: SPI4 DRDY 設成 輸入，規格表沒有這支腳',
+            'board_on_reset 確定會拉低的是 0 路，規格有 8 路',
             '資料表 g_ledmap 被編譯器最佳化掉，讀不到裡面的腳位'])
 
     def test_serial_port_dma_is_counted(self):
@@ -230,8 +233,10 @@ class CatchesMistakes(unittest.TestCase):
         self.one(self.new(f, s), 'PA15', '初始 1')
 
     def test_outputs_are_low_before_anything_else(self):
-        # Kakute H7 的 ELF 真的有做這兩件事，所以從它讀出來的必須是對的。
-        self.assertEqual(FW['low'], {'count': 8, 'by': [['stm32_boardinitialize', 0], ['board_reset', 1]]})
+        # Kakute H7 這兩個地方都有呼叫 board_on_reset，但設成輸入，不是拉低，所以拉低的是 0 路。
+        self.assertEqual(FW['low'], {'count': 0, 'by': [['stm32_boardinitialize', 0], ['board_reset', 1]]})
+        # 0 路也可能是工具壞了、什麼都沒讀到。所以再讀一份真的有拉低的韌體。
+        self.assertEqual(fwpins.extract(AIRPRO_ELF)['low'], {'count': 10, 'by': [['stm32_boardinitialize', 0], ['board_reset', 1]]})
         f = self.fw(); f['low']['by'] = [['stm32_boardinitialize', 2], ['board_reset', 1]]
         self.one(self.new(f), '開機時沒有先把輸出拉低')
         f = self.fw(); f['low']['by'] = [['stm32_boardinitialize', 0]]

@@ -66,6 +66,10 @@
 #define APP_RESERVATION_SIZE           (128 * 1024)    /* 結尾留給參數 */
 #define BOARD_FIRST_FLASH_SECTOR_TO_ERASE  1
 
+/* PX4 v1.17 的 bootloader 沒有這個值就編不過。它原本用來在韌體裡找「開機多等幾秒」的標記，
+ * 我們的韌體沒有放標記，所以找不到，照 BOOTLOADER_DELAY 等。0x1a0 是 PX4 其他 H743 板子的值。 */
+#define BOOT_DELAY_ADDRESS             0x000001a0
+
 #define OSC_FREQ                       8
 
 #define BOARD_PIN_LED_ACTIVITY         GPIO_nLED_BLUE

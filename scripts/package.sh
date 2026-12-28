@@ -2,7 +2,7 @@
 # 把要拿去燒的檔案、說明和校驗碼放進同一個資料夾。每個版本都先跑完 verify.sh 才會放進去。
 #
 # 用法: scripts/package.sh <做到第幾步>       例: scripts/package.sh 9
-# 產出在 $OUT_DIR/release-step<N>/：三種儲存時脈的 .hex、說明、腳位對照表、BUILD-INFO.txt、SHA256SUMS。
+# 產出在 $OUT_DIR/release-step<N>/：三種儲存時脈的 .bin（dfu-util 用）和 .hex（STM32CubeProgrammer 用）、說明、腳位對照表、BUILD-INFO.txt、SHA256SUMS。
 # 任何一項檢查沒過就停，不會留下半套檔案。結束碼 0 = 可以拿去燒；1 = 有問題。
 set -euo pipefail
 # shellcheck source=scripts/env.sh
@@ -15,9 +15,9 @@ boot="$OUT_DIR/${board}_bootloader/${board}_bootloader"
 app="$OUT_DIR/${board}_default/${board}_default"
 dest="$OUT_DIR/release-step$step"
 name="aet-h743-air-pro-step$step"
-docs=(bench-test.md flash-win11.md pinout.md)
+docs=(bench-test.md flash-ubuntu.md pinout.md)
 # 說明寫死了檔名，也寫了這份韌體有哪些功能。說明還沒更新到這一步，就不該把它附上去。
-grep -qF "$name.hex" "$REPO_ROOT/docs/bench-test.md" || die "docs/bench-test.md 還沒寫到第 $step 步，先更新說明"
+grep -qF "$name.bin" "$REPO_ROOT/docs/bench-test.md" || die "docs/bench-test.md 還沒寫到第 $step 步，先更新說明"
 python3 "$REPO_ROOT/scripts/pinout.py" --check || die "腳位對照表要重新產生"
 rm -rf -- "$dest"
 
@@ -39,12 +39,12 @@ for hz in 2500000 5000000 10000000; do
 	log "儲存時脈上限 $hz Hz"
 	SD_CLOCK_HZ="$hz" "$REPO_ROOT/scripts/verify.sh" "$step"
 	python3 "$REPO_ROOT/scripts/check_guide.py" "$REPO_ROOT/docs/bench-test.md" "$app.elf"
-	python3 "$REPO_ROOT/scripts/make_hex.py" "$boot.bin" "$app.px4" "$tmp/$out.hex"
+	python3 "$REPO_ROOT/scripts/make_hex.py" "$boot.bin" "$app.px4" "$tmp/$out.hex" "$tmp/$out.bin"
 	echo "$out.hex | $hz | $(stat -c %s "$boot.bin") | $(stat -c %s "$app.bin")" >> "$tmp/BUILD-INFO.txt"
-	grep -qF "$out.hex" "$REPO_ROOT/docs/bench-test.md" || die "docs/bench-test.md 沒有提到 $out.hex"
+	grep -qF "$out.bin" "$REPO_ROOT/docs/bench-test.md" || die "docs/bench-test.md 沒有提到 $out.bin"
 done
 for d in "${docs[@]}"; do cp -- "$REPO_ROOT/docs/$d" "$tmp/"; done
-(cd "$tmp" && sha256sum -- *.hex > SHA256SUMS)
+(cd "$tmp" && sha256sum -- *.bin *.hex > SHA256SUMS)
 chmod 755 "$tmp"; mv -- "$tmp" "$dest"
 log "完成: $dest"
 cat "$dest/BUILD-INFO.txt"

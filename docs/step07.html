@@ -96,13 +96,13 @@ SD_CLOCK_HZ=5000000 scripts/verify.sh 7      # 上限 5 MHz
 SD_CLOCK_HZ=2500000 scripts/verify.sh 7      # 上限 2.5 MHz</pre></figure>
 <figure class="out"><figcaption>實跑輸出 — 三個版本各自從韌體裡讀出來的時脈</figcaption><pre>$ scripts/verify.sh 7 | grep -E '儲存時脈|全部通過'
 儲存時脈: 上限 10 MHz，實際 6 MHz
-[13:27:08] 第 7 步的檢查全部通過
+[21:12:59] 第 7 步的檢查全部通過
 $ SD_CLOCK_HZ=5000000 scripts/verify.sh 7 | grep -E '儲存時脈|全部通過'
 儲存時脈: 上限 5 MHz，實際 3 MHz
-[13:30:19] 第 7 步的檢查全部通過
+[21:12:03] 第 7 步的檢查全部通過
 $ SD_CLOCK_HZ=2500000 scripts/verify.sh 7 | grep -E '儲存時脈|全部通過'
 儲存時脈: 上限 2.5 MHz，實際 1.5 MHz
-[13:33:00] 第 7 步的檢查全部通過</pre></figure>
+[21:11:07] 第 7 步的檢查全部通過</pre></figure>
 <p><b>原本以為</b>設 10 MHz 就會跑 10 MHz。SPI 的時脈是把 96 MHz 除以 2、4、8、16……得到的，超過上限的不能用，所以實際是 <b class="ok">6 MHz</b>。三個版本實際是 6、3、1.5 MHz。</p>
 <p>檢查工具怎麼知道？上限從機器碼裡「超過就改用上限」的那段讀，來源時脈從 SPI 的資料表讀，再照驅動的規則算。</p>
 

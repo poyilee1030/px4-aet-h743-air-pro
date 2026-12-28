@@ -179,8 +179,8 @@ $ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; ec
 <h3>差點認錯計時器：TIM4 看起來像 TIM2</h3>
 <p>PX4 用一個計時器當系統時鐘，叫 HRT。Kakute H7 的 <code>board_config.h</code> 寫的是 4，旁邊的註解卻寫 timer3，所以要看韌體說什麼：</p>
 <figure class="out"><figcaption>實跑輸出 — hrt_init() 裡的幾行指令</figcaption><pre>$ arm-none-eabi-objdump -d --no-show-raw-insn $elf | grep -A 18 '&lt;hrt_init&gt;:' | grep -E '0x40000000|\[r3, #20(48|60)\]'
- 8152670:	mov.w	r3, #1073741824	@ 0x40000000
- 815267c:	str.w	r2, [r3, #2048]	@ 0x800</pre></figure>
+ 815bb48:	mov.w	r3, #1073741824	@ 0x40000000
+ 815bb54:	str.w	r2, [r3, #2048]	@ 0x800</pre></figure>
 <p><b>原本以為</b>看暫存器裡的位址就知道是哪個計時器：<code>0x40000000</code> 是 TIM2。但真正寫入的位址要加上中括號裡的位移，<code>0x40000000 + 2048</code> 也就是 <code>0x40000800</code>，那是 <b class="ok">TIM4</b>。編譯器為了省指令，拿整個區段的開頭當共用起點。</p>
 <figure class="src" data-rev="5a666f7e3681899a6dc93153f839fb26c5e36cf9"><figcaption>scripts/fwpins.py:131–135 — 位址要用「基底加位移」算</figcaption><pre><span class="l" data-n="131"><em>        # 讀寫暫存器：真正的位址是「基底 + 位移」。編譯器常拿 0x40000000 當共用基底，</em></span><span class="l" data-n="132"><em>        # 只看基底的話，TIM4（0x40000800）會被誤認成 TIM2（0x40000000）。</em></span><span class="l" data-n="133">        m = re.search(r'\[(r\d+|ip|lr)(?:, #(\d+))?\]', args)</span><span class="l" data-n="134">        if m and base[:3] in ('ldr', 'str') and reg.get(m.group(1)) is not None:</span><span class="l hl" data-n="135">            touched.add(reg[m.group(1)] + int(m.group(2) or 0))</span></pre></figure>
 
@@ -204,7 +204,7 @@ $ python3 scripts/check_pins.py $elf --step 8 --spec tests/kakuteh7_pins.csv; ec
 <figure class="out"><figcaption>實跑輸出 — 36 條</figcaption><pre>$ python3 tests/test_check_pins.py
 ....................................
 ----------------------------------------------------------------------
-Ran 36 tests in 6.708s
+Ran 36 tests in 6.553s
 
 OK</pre></figure>
 <p>核對工具要是寫錯，永遠說「全部符合」，比沒有工具更危險。所以有兩道關卡：</p>

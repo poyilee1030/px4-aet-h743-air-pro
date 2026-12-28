@@ -105,36 +105,36 @@ details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7
 <p>修好之後再跑：</p>
 <figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 2 分鐘）</figcaption><pre>scripts/verify.sh 8</pre></figure>
 <figure class="out"><figcaption>實跑輸出 — TIM6 給 CAN 用，沒有和第 7 到 10 路的 TIM5 撞在一起</figcaption><pre>$ scripts/verify.sh 8
-[13:32:49] 開始 aeroeggtech_h743-air-pro_bootloader
-[13:33:35] 完成 aeroeggtech_h743-air-pro_bootloader（46 秒）
-     39616  e4476738c707177e  aeroeggtech_h743-air-pro_bootloader.bin
-     51951  e924e1664ce34543  aeroeggtech_h743-air-pro_bootloader.px4
-[13:33:36] 開始 aeroeggtech_h743-air-pro_default
-[13:38:00] 完成 aeroeggtech_h743-air-pro_default（264 秒）
-   1577696  39613d71426162f5  aeroeggtech_h743-air-pro_default.bin
-   1514692  4fb6b156c0f00835  aeroeggtech_h743-air-pro_default.px4
-[13:38:00] 核對 bootloader 的腳位
+[21:13:55] 開始 aeroeggtech_h743-air-pro_bootloader
+[21:14:12] 完成 aeroeggtech_h743-air-pro_bootloader（17 秒）
+     39324  54f70eefd453563f  aeroeggtech_h743-air-pro_bootloader.bin
+     50683  d22ab27ff55cdf1f  aeroeggtech_h743-air-pro_bootloader.px4
+[21:14:12] 開始 aeroeggtech_h743-air-pro_default
+[21:15:06] 完成 aeroeggtech_h743-air-pro_default（54 秒）
+   1548956  51f8f8eb9d226037  aeroeggtech_h743-air-pro_default.bin
+   1473716  0cd677fe932f50a1  aeroeggtech_h743-air-pro_default.px4
+[21:15:06] 核對 bootloader 的腳位
 規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
 計時器: 沒有用到
 結果: 全部符合
-[13:38:01] 核對韌體的腳位
+[21:15:07] 核對韌體的腳位
 規格要求 54 支腳，韌體動到 54 支，DMA 通道 6+4
 計時器: TIM2 蜂鳴器、TIM3 HRT、TIM4 輸出、TIM5 輸出、TIM6 CAN、TIM8 輸出
 儲存時脈: 上限 10 MHz，實際 6 MHz
 結果: 全部符合
-[13:38:08] 核對韌體的開機腳本
+[21:15:10] 核對韌體的開機腳本
 規格要求 15 項，腳本 3 個
 結果: 全部符合
-[13:38:08] 核對大小與位址
-bootloader 0x08000000 到 0x08009abf     39,616 bytes，用掉 30.2%
-韌體         0x08020000 到 0x081a12df  1,577,696 bytes，用掉 86.0%
+[21:15:10] 核對大小與位址
+bootloader 0x08000000 到 0x0800999b     39,324 bytes，用掉 30.0%
+韌體         0x08020000 到 0x0819a29b  1,548,956 bytes，用掉 84.4%
 參數區      0x081e0000 之後沒有寫入任何東西
-[13:38:09] 第 8 步的檢查全部通過</pre></figure>
+[21:15:10] 第 8 步的檢查全部通過</pre></figure>
 
 <h2 id="s3">8.3 defconfig 怎麼打開序列埠</h2>
 <h3>先看：每個序列埠的速率和緩衝區</h3>
 <figure class="src" data-rev="56ed7d537fa566cd050947fd19befa3859501ae8"><figcaption>boards/aeroeggtech/h743-air-pro/nuttx-config/nsh/defconfig:228–236 — 緩衝區大小照參考板設</figcaption><pre><span class="l" data-n="228">CONFIG_UART4_BAUD=57600</span><span class="l hl" data-n="229">CONFIG_UART4_RXBUFSIZE=600</span><span class="l" data-n="230">CONFIG_UART4_TXBUFSIZE=1500</span><span class="l" data-n="231">CONFIG_UART5_BAUD=57600</span><span class="l" data-n="232">CONFIG_UART5_RXBUFSIZE=600</span><span class="l" data-n="233">CONFIG_UART5_TXBUFSIZE=1500</span><span class="l" data-n="234">CONFIG_USART1_BAUD=57600</span><span class="l" data-n="235">CONFIG_USART1_RXBUFSIZE=1200</span><span class="l" data-n="236">CONFIG_USART1_TXBUFSIZE=1500</span></pre></figure>
-<p>韌體從 49% 長到 86%，大部分是飛行控制和 CAN 的程式。固定翼、垂直起降、車、船的程式都沒有編進去，因為這台是多旋翼。</p>
+<p>韌體從 48% 長到 84%，大部分是飛行控制和 CAN 的程式。固定翼、垂直起降、車、船的程式都沒有編進去，因為這台是多旋翼。</p>
 
 <h2 id="s4">8.4 rc.board_defaults 設了哪些預設值</h2>
 <figure class="src" data-rev="56ed7d537fa566cd050947fd19befa3859501ae8"><figcaption>boards/aeroeggtech/h743-air-pro/init/rc.board_defaults:22–31 — 都可以在 QGroundControl 裡改</figcaption><pre><span class="l" data-n="22"><em># 遙控：ELRS 用 CRSF 協定，接在 RC 這個序列埠（代號 300），並把飛行資料傳回遙控器。</em></span><span class="l" data-n="23"><em># 換成 SBUS 接收機時，把 RC_CRSF_PRT_CFG 改成 0、RC_SBUS_PRT_CFG 改成 300。</em></span><span class="l hl" data-n="24">param set-default RC_CRSF_PRT_CFG 300</span><span class="l hl" data-n="25">param set-default RC_CRSF_TEL_EN 1</span><span class="l" data-n="26"> </span><span class="l" data-n="27"><em># 類比字幕預設 NTSC。攝影機是 PAL 就改成 2，不用類比圖傳就改成 0。</em></span><span class="l hl" data-n="28">param set-default OSD_ATXXXX_CFG 1</span><span class="l" data-n="29"> </span><span class="l" data-n="30"><em># 數位圖傳（UART5，外殼標示的圖傳插座）：用 MSP 協定送出字幕資料。</em></span><span class="l hl" data-n="31">param set-default MSP_OSD_CONFIG 103</span></pre></figure>
