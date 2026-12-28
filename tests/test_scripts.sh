@@ -89,6 +89,12 @@ git -C "$s" submodule --quiet deinit -f pymavlink
 expect_rc "setup.sh 補回內層的 submodule" 0 "環境就緒" "$REPO_ROOT/scripts/setup.sh"
 [[ -e "$s/pymavlink/setup.py" ]] && ok "內層檔案回來了" || { bad "內層檔案沒有回來"; git -C "$s" submodule --quiet update --init --depth 1; }
 
+# 板級設定寫了、NuttX 卻沒採用，編譯不能算成功。用一份 repo 的副本，不動原本的。
+copy="$(mktemp -d)"; cp -r "$REPO_ROOT/scripts" "$REPO_ROOT/boards" "$copy/"
+echo 'CONFIG_16550_UART0=y' >> "$copy/boards/aeroeggtech/h743-air-pro/nuttx-config/bootloader/defconfig"
+expect_rc "設定被 NuttX 悄悄丟掉要報錯" 1 "CONFIG_16550_UART0=y" env WORK_DIR="$WORK_DIR" "$copy/scripts/build.sh" aeroeggtech_h743-air-pro_bootloader
+rm -rf -- "$copy"
+
 # PX4 不在釘住的 commit。
 expect_rc "PX4 commit 不對就停" 1 "釘住的 commit" bash -c "sed 's/^PX4_COMMIT=.*/PX4_COMMIT=0000/' '$REPO_ROOT/scripts/env.sh' > '$WORK_DIR/env.sh' && sed 's/^REPO_ROOT=.*/REPO_ROOT=x/' -i '$WORK_DIR/env.sh' && cp '$REPO_ROOT/scripts/build.sh' '$WORK_DIR/build.sh' && WORK_DIR='$WORK_DIR' bash '$WORK_DIR/build.sh' holybro_kakuteh7_bootloader"
 expect_rc "setup.sh 遇到別的版本，要說怎麼辦" 1 "再跑一次" bash -c "cp '$REPO_ROOT/scripts/setup.sh' '$WORK_DIR/setup.sh' && WORK_DIR='$WORK_DIR' bash '$WORK_DIR/setup.sh'"

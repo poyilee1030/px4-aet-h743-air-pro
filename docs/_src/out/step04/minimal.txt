@@ -1,0 +1,23 @@
+$ scripts/package_minimal.sh
+[23:39:15] 開始 aeroeggtech_h743-air-pro_bootloader
+[23:39:31] 完成 aeroeggtech_h743-air-pro_bootloader（16 秒）
+     39316  6c160544905b3685  aeroeggtech_h743-air-pro_bootloader.bin
+     50675  b807d47e645d25a1  aeroeggtech_h743-air-pro_bootloader.px4
+[23:39:31] 開始 aeroeggtech_h743-air-pro_default
+[23:40:06] 完成 aeroeggtech_h743-air-pro_default（35 秒）
+    707136  558a4ed4914e804c  aeroeggtech_h743-air-pro_default.bin
+    693511  b99601a021f6ecdc  aeroeggtech_h743-air-pro_default.px4
+[23:40:06] 核對 bootloader 的腳位
+規格要求 4 支腳，韌體動到 4 支，DMA 通道 0+0
+計時器: 沒有用到
+結果: 全部符合
+[23:40:06] 核對韌體的腳位
+規格要求 7 支腳，韌體動到 7 支，DMA 通道 0+0
+計時器: TIM3 HRT
+結果: 全部符合
+[23:40:08] 合併成 .hex
+bootloader 0x08000000 到 0x08009993     39,316 bytes，用掉 30.0%
+韌體         0x08020000 到 0x080cca3f    707,136 bytes，用掉 38.5%
+參數區      0x081e0000 之後沒有寫入任何東西
+[23:40:08] 完成: …/.work/out/release-step3
+[23:40:08] 最小韌體: …/.work/out/release-step3

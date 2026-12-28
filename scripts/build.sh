@@ -99,6 +99,12 @@ for target in "$@"; do
 		((rc == 124)) && exit 124
 		exit 1
 	fi
+	# NuttX 會悄悄丟掉前提不成立的設定，編譯照樣成功。只查這個 repo 自己的板子，PX4 官方的板子不歸我們管。
+	label="${target##*_}"; board="${target%_*}"
+	cfg="boards/${board/_//}/nuttx-config/$([[ "$label" == bootloader ]] && echo bootloader || echo nsh)/defconfig"
+	if [[ -f "$REPO_ROOT/$cfg" ]]; then
+		python3 "$REPO_ROOT/scripts/check_defconfig.py" "$PX4_DIR/$cfg" "$b/NuttX/nuttx/.config" >&2 || die "$target 有設定沒有被 NuttX 採用"
+	fi
 	n=0
 	for f in "$b/$target".{elf,bin,px4}; do
 		[[ -f "$f" ]] || continue

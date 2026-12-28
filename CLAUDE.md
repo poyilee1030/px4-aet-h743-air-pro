@@ -11,6 +11,9 @@
 | 和基線比對 | `scripts/baseline.sh` | 約 9 分鐘 |
 | 檢查腳本自己的行為 | `tests/test_scripts.sh` | 約 1.5 分鐘 |
 | 做出可以燒的檔案（三種儲存時脈） | `scripts/package.sh <做到第幾步>` | 約 6 分鐘 |
+| 做出第一次燒錄用的最小韌體 | `scripts/package_minimal.sh` | 約 1 分鐘 |
+| 核對 defconfig 每一項都有被採用 | `python3 scripts/check_defconfig.py <defconfig> <.config>`（`build.sh` 會自動跑） | 1 秒 |
+| 檢查上面那支工具 | `python3 tests/test_check_defconfig.py` | 1 秒 |
 | 編譯並跑完所有核對 | `scripts/verify.sh <做到第幾步>`（`package.sh` 也會先跑它） | 約 2 分鐘 |
 | 檢查合併檔工具 | `python3 tests/test_make_hex.py` | 1 秒 |
 | 核對韌體的腳位 | `python3 scripts/check_pins.py <elf> --step <做到第幾步>`，bootloader 用 `--bootloader` | 1 秒 |
@@ -43,6 +46,7 @@
 - 韌體多了功能或步數往前走，`docs/bench-test.md` 要跟著改（檔名也是），不然 `package.sh` 不打包。
 - IMU 的方向不准照抄 ArduPilot 的名稱，要用 `scripts/rotation.py` 換算。
 - 編好的韌體不進 repo（USB 用的是測試識別碼，見 ROADMAP D4）。
+- defconfig 的項目前提不成立時，NuttX 會直接丟掉，不報錯。`build.sh` 現在會擋；要加例外之前，先查它的 Kconfig 少了什麼。
 - `board.h` 的巨集改名不會報錯，NuttX 只會悄悄用預設值。改之前先在 NuttX 的程式裡搜尋有沒有人讀它。
 - 腳位資料來自 ArduPilot（GPLv3）：只取事實，不複製它的程式碼或文字。
 

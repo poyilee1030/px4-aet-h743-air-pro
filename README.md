@@ -2,7 +2,7 @@
 
 把 PX4 v1.17.0 移植到 AeroEggTech（飛蛋）AET-H743-AIR-PRO 飛控。這是個人移植，不是飛蛋或 PX4 官方的產品。
 
-> **不能飛。** 目前還沒有任何 Air Pro 韌體在實機上跑過。
+> **不能飛。** 只有最小韌體在實機上跑過，完整測試版還沒燒過。
 
 ## 目前進度
 
@@ -18,7 +18,8 @@
 | 遙控（ELRS）、GPS、數傳、CAN、圖傳字幕、外接羅盤 | 編譯過，54 支腳全部核對符合；還沒接過任何設備 |
 | 完整測試版（三種儲存時脈） | 編譯過；從空的資料夾重建，每個檔案都逐 byte 相同 |
 | 飛控程式本身 | PX4 內建模擬裡，四軸自己起飛、停留、降落。**模擬的不是 Air Pro，驗不到板子** |
-| 實機 | 還沒測 |
+| 實機：備份、燒錄、開機、連線、存參數、還原 ArduPilot | **實機通過**（最小韌體，2026-12-28，一塊板子；斷電重開 2 次） |
+| 實機：感測器、馬達、儲存、遙控、其他周邊 | 還沒測 |
 
 完整規劃在 [ROADMAP.md](ROADMAP.md)，每一步的教學頁從 [docs/index.html](docs/index.html) 開始（下載後用瀏覽器開）。
 
@@ -38,13 +39,7 @@ scripts/build.sh holybro_kakuteh7_bootloader      # 先編一個小的，確認�
 ## 做出可以燒的 Air Pro 韌體
 
 ```bash
-git checkout e103a5d        # 第一次燒錄用 Step 3 的最小韌體：這是它合併時的版本
-# 那時用的是 PX4 v1.18.0，這兩個檔案換成現在的，才會編出 v1.17.0
-git checkout main -- scripts/env.sh boards/aeroeggtech/h743-air-pro/src/hw_config.h
-scripts/package.sh 3        # 3 是「做到第 3 步」，約 2 分鐘
-git checkout main
-# 那時只做 .hex，轉成 dfu-util 用的 .bin，並更新校驗碼。附的 flash-win11.md 是舊的，不要照它做
-(cd .work/out/release-step3 && arm-none-eabi-objcopy -I ihex -O binary --gap-fill 0xff aet-h743-air-pro-step3.{hex,bin} && sha256sum *.bin *.hex *.px4 > SHA256SUMS)
+scripts/package_minimal.sh  # 第一次燒錄用的最小韌體，約 1 分鐘
 ```
 
 上面的版本燒過、也退回過 ArduPilot 之後，才輪到功能齊全的測試版：
