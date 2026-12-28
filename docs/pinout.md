@@ -152,9 +152,9 @@ PX4 裡的名稱：SPI 2，atxxxx
 
 | 腳位 | 晶片功能 | 用途 | 資料來源 | 備註 |
 |---|---|---|---|---|
-| PE2 | GPIO | 紅燈 | PR35612+Air | 低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認 |
-| PE3 | GPIO | 綠燈 | PR35612+Air | 低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認 |
-| PE4 | GPIO | 藍燈 | PR35612+Air | 低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認 |
+| PE2 | GPIO | 紅燈 | PR35612+Air | 低電位亮。Step 4 在板子上確認：高電位時是暗的 |
+| PE3 | GPIO | 綠燈 | PR35612+Air | 低電位亮。Step 4 在板子上確認：高電位時是暗的 |
+| PE4 | GPIO | 藍燈 | PR35612+Air | 低電位亮。Step 4 在板子上確認：高電位時是暗的 |
 | PA15 | TIM2_CH1 | 蜂鳴器 | PR35612+Air+照片 |  |
 | PD11 | GPIO | 相機 1/2 切換 | PR35612+Air |  |
 

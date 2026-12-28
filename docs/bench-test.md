@@ -183,6 +183,8 @@ top once
 | `PWM_MAIN_TIM1` | 4、5、6 |
 | `PWM_MAIN_TIM2` | 7、8、9、10 |
 
+**先看你的馬達接在哪幾個輸出。** 這份說明以輸出 1 到 4 為例。這塊板子原本的 ArduPlane 參數（`SERVO7` 到 `SERVO10`）顯示四顆馬達接在**輸出 7 到 10**。線不改的話，下面的 `PWM_MAIN_FUNC1` 到 `PWM_MAIN_FUNC4` 全部換成 `PWM_MAIN_FUNC7` 到 `PWM_MAIN_FUNC10`，`dshot status` 要看的是 Channel 6 到 9。
+
 一般的多旋翼電調先用 DShot300（數值 `-4`）：
 
 ```

@@ -1,0 +1,131 @@
+{"title": "Step 4：第一次上板，USB 認得到卻不說話", "summary": "備份出廠韌體、燒進最小韌體、再完整還原。中間 USB 認得到卻完全沒有回應，原因是一行設定被悄悄丟掉，所有核對都沒發現。", "rev": null}
+<span class="badge">Step 4</span>
+<h1>第一次上板，USB 認得到卻不說話</h1>
+<p class="lead">前面三章全部在電腦裡完成，每一項核對都通過。這一章把最小韌體燒進真的 Air Pro。它開得了機，電腦也認得到，但一個字都不回。原因是一行寫了卻沒有生效的設定。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s1">4.1</a></td><td><code>docs/flash-ubuntu.md</code></td><td>備份、燒錄、還原的步驟，這次照著做過一遍</td></tr>
+<tr><td><a href="#s4">4.4</a></td><td class="new"><code>scripts/check_defconfig.py</code></td><td>找出寫了卻沒被採用的設定</td></tr>
+<tr><td><a href="#s4">4.4</a></td><td><code>scripts/build.sh</code></td><td>每次編完都跑上面那支檢查</td></tr>
+<tr><td><a href="#s5">4.5</a></td><td class="new"><code>scripts/package_minimal.sh</code></td><td>做出修正後的最小韌體</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">核對全部通過，只代表你查過的都對。</b>這次的錯落在沒有人查的地方，要上了真板子才看得到。</p>
+<p>這一章做到的是<b class="ok">實機通過</b>：最小韌體能開機、連線、存參數，也退得回 ArduPlane。感測器、馬達、儲存晶片還沒有用 PX4 測過。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>USB 序列埠</b></td><td>用 USB 假裝成一條序列線，在 Linux 上叫 <code>/dev/ttyACM0</code></td><td>飛控和電腦就靠它講話</td></tr>
+<tr><td><b>控制通道、資料通道</b></td><td>一條 USB 線裡分開的兩條路。前者用來報名字、改設定，後者傳真正的內容</td><td>這次是前者通、後者不通</td></tr>
+<tr><td><b>MAVLink</b></td><td>飛控和地面站之間的訊息格式，也是 PX4 裡負責收發它的程式</td><td>看起來是它沒有反應</td></tr>
+<tr><td><b>defconfig</b></td><td>NuttX（PX4 底下的作業系統）的設定檔，一行一項</td><td>出錯的那一行就在裡面</td></tr>
+<tr><td><b>termios</b></td><td>設定序列埠速率、格式的標準功能</td><td>被丟掉的正是它</td></tr>
+</table>
+<p>DFU、VID、PID、參數在 <a href="step03.html">第 3 章</a>介紹過。</p></div>
+
+<h2 id="s1">4.1 清空之前，怎麼確定備份是好的</h2>
+<p>清空晶片之後，備份就是唯一的退路。讀兩次、兩份相同，只證明讀得穩，不證明內容對。這次在清空前查了這些：</p>
+<table>
+<tr><th>檢查</th><th>結果</th><th>排除了什麼</th></tr>
+<tr><td>大小</td><td>2,097,152 bytes</td><td>讀到一半就斷。燒錄工具這時仍會說成功</td></tr>
+<tr><td>讀兩次</td><td>逐 byte 相同</td><td>線材或連線不穩</td></tr>
+<tr><td>開頭兩個數字</td><td>堆疊在 RAM、進入點在 flash</td><td>讀到空白或被保護的晶片</td></tr>
+<tr><td>字串的位址有沒有人引用</td><td>約 93%；故意偏 1 KB 只剩 6%</td><td>區塊的順序或位置錯了</td></tr>
+<tr><td>裡面的名稱</td><td><code>ArduPlane V4.6.3</code></td><td>讀到別的東西</td></tr>
+</table>
+<p>真正的證明只有一個：寫回去，看它開不開得了機。那在 <a href="#s6">4.6</a>。</p>
+<p>指令都在 <a href="flash-ubuntu.md">docs/flash-ubuntu.md</a>，照順序做就好。<b>原本以為</b> USB 插哪裡都一樣，結果插在前面板時，原廠的 ArduPlane 完全連不上，換到主機背面就正常。</p>
+
+<h2 id="s2">4.2 燒進去之後看到什麼</h2>
+<table>
+<tr><th>看的地方</th><th>結果</th></tr>
+<tr><td>讀回來比對</td><td class="ok">和檔案完全相同</td></tr>
+<tr><td>燈</td><td class="ok">前 5 秒綠燈閃，之後一顆恆亮、一顆快閃</td></tr>
+<tr><td>電腦認到的名稱</td><td class="ok">先是 <code>PX4 BL AET-H743-AIR-PRO</code>，5 秒後變成 <code>PX4 AET-H743-AIR-PRO</code></td></tr>
+<tr><td>送訊息過去</td><td class="no">沒有任何回應，重開也一樣</td></tr>
+</table>
+<p>也就是說 PX4 有在跑，USB 也登記成功，就是不講話。</p>
+
+<h2 id="s3">4.3 怎麼從「沒反應」找到那一行設定</h2>
+<figure class="fig"><svg viewBox="0 45 900 240" role="img" aria-label="一筆資料從電腦走到 MAVLink 要經過的五站，斷在最後一站">
+<defs><marker id="u1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--mut)"/></marker></defs>
+<rect x="10" y="70" width="150" height="80" rx="8" class="s-box" style="stroke:var(--host)"/><text class="s-lbl" x="85" y="100" text-anchor="middle" font-weight="700">Linux 緩衝區</text><text class="s-sm" x="85" y="126" text-anchor="middle">先吃下幾 KB</text>
+<rect x="195" y="70" width="150" height="80" rx="8" class="s-box" style="stroke:var(--hw)"/><text class="s-lbl" x="270" y="100" text-anchor="middle" font-weight="700">USB 線</text><text class="s-sm" x="270" y="126" text-anchor="middle">控制通道正常</text>
+<rect x="380" y="70" width="150" height="80" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="455" y="100" text-anchor="middle" font-weight="700">USB 驅動</text><text class="s-sm" x="455" y="126" text-anchor="middle">收 5 包後就滿了</text>
+<rect x="565" y="70" width="150" height="80" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="640" y="100" text-anchor="middle" font-weight="700">設定速率</text><text class="s-sm" x="640" y="126" text-anchor="middle">功能不存在，失敗</text>
+<rect x="750" y="70" width="140" height="80" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="820" y="100" text-anchor="middle" font-weight="700">MAVLink</text><text class="s-sm" x="820" y="126" text-anchor="middle">打不開，退出</text>
+<g stroke="var(--mut)" stroke-width="2"><line x1="160" y1="110" x2="189" y2="110" marker-end="url(#u1)"/><line x1="345" y1="110" x2="374" y2="110" marker-end="url(#u1)"/><line x1="530" y1="110" x2="559" y2="110" marker-end="url(#u1)"/></g>
+<line x1="722" y1="98" x2="744" y2="122" stroke="var(--bad)" stroke-width="3"/><line x1="744" y1="98" x2="722" y2="122" stroke="var(--bad)" stroke-width="3"/>
+<text class="s-sm" x="640" y="185" text-anchor="middle" style="fill:var(--bad)">斷在這裡</text>
+<rect x="195" y="215" width="335" height="54" rx="8" class="s-box" style="stroke:var(--px4)"/><text class="s-lbl" x="362" y="238" text-anchor="middle">bootloader 用同一套驅動，問它會回答</text><text class="s-sm" x="362" y="258" text-anchor="middle">所以左邊三站都沒有壞</text>
+</svg><figcaption>圖 4.1 — 五站裡任何一站斷掉，從電腦看都是「沒反應」。要一站一站問，才知道斷在哪</figcaption></figure>
+<p>中間猜錯過好幾次，留著給你參考：</p>
+<table>
+<tr><th>原本以為</th><th>怎麼查的</th><th>結果</th></tr>
+<tr><td>MAVLink 重複上鎖，卡死了</td><td>讀 v1.17.0 的程式</td><td class="no">它沒有重複上鎖的地方</td></tr>
+<tr><td>板子沒有 USB 供電偵測腳，驅動不肯動</td><td>讀 USB 驅動</td><td class="no">驅動會自己當成有電</td></tr>
+<tr><td>板子收下了幾 KB 才停</td><td>看資料有沒有被收走，不是看送出去多少</td><td class="no">那是停在 Linux 這邊</td></tr>
+<tr><td>和正常的板子比過設定，沒有差別</td><td>重看被我濾掉的部分</td><td class="ok">差在 UART，就是原因</td></tr>
+</table>
+<h3>真正有用的兩個實驗</h3>
+<p><b>第一個：問 bootloader。</b>它和主程式用同一套 USB 驅動，而且有很簡單的問答。它會回答，硬體和驅動就沒有問題：</p>
+@@O step04/bootloader.txt 每一行是一問一答，結尾的 1210 是「收到，沒問題」@@
+<p><b>第二個：數主程式收了幾包。</b>剛開機時送得進 5 包，之後就塞住。這正是驅動預留的收件格滿了、又沒有人來拿的樣子。所以斷在驅動後面，也就是「打開序列埠」這一步。</p>
+
+<h2 id="s4">4.4 check_defconfig.py 怎麼抓到被丟掉的設定</h2>
+<h3>先看：拿出錯的那版設定重編一次</h3>
+@@O step04/dropped.txt 編譯本身是成功的，是新的檢查把它擋下來@@
+<p>第一行就是原因。NuttX 規定至少要開一個 UART，才能用 <code>SERIAL_TERMIOS</code>。最小韌體故意什麼周邊都不開，這一行就不算數，而 NuttX <b class="no">不會報錯，也不會警告</b>。</p>
+<table>
+<tr><th>少了它之後</th><th>發生什麼事</th></tr>
+<tr><td>USB 序列埠</td><td>還在，但不支援設定速率</td></tr>
+<tr><td>MAVLink</td><td>打開埠後第一步就是設定速率。失敗，試三次，退出</td></tr>
+<tr><td>文字主控台</td><td>一樣，退出</td></tr>
+<tr><td>電腦</td><td>看得到裝置，沒有任何回應</td></tr>
+</table>
+<h3>檢查的方法很單純</h3>
+<p>編譯時 NuttX 會產生一份最後真正採用的設定。拿它和我們寫的逐項比：</p>
+@@L scripts/check_defconfig.py 27 39 31,35-36 沒有出現在最後那份裡，就是被丟掉了@@
+@@L scripts/build.sh 102 107 106 只查這個 repo 自己的板子@@
+<p>它一接上去就又抓到一處：bootloader 的設定也有兩行沒有作用。那兩行它用不到，所以沒有出事，已經刪掉。</p>
+
+<h2 id="s5">4.5 package_minimal.sh 怎麼做出修正後的最小韌體</h2>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；約 1 分鐘）</figcaption><pre>scripts/package_minimal.sh</pre></figure>
+@@O step04/minimal.txt 韌體的校驗碼 558a4ed4… 就是在板子上測過的那一份@@
+<p>現在的板級設定已經做到後面的 step，編不出最小韌體。所以腳本從 git 取出第 3 章的版本，補上修正再編：</p>
+@@L scripts/package_minimal.sh 20 28 25,27 打開一個 UART，並讓規格承認它的兩支腳@@
+<p>開的是數傳用的 USART1，沒有程式會去用它。</p>
+<div class="note warn"><h3>第 3、5、6、7 章的韌體不要燒</h3>
+<p>它們都沒有開 UART，會有同樣的問題。第 8 章之後開了五個，不受影響。</p></div>
+
+<h2 id="s6">4.6 修正之後，板子上量到什麼</h2>
+<h3>連得上</h3>
+@@O step04/connected.txt 找不到感測器是正常的，這份韌體沒有編進去@@
+<h3>參數斷電後還在</h3>
+<p>把 <code>MAV_SYS_ID</code> 改成 7、存檔，然後真的拔掉 USB：</p>
+@@O step04/cycles.txt 用指令重開機不算，記憶體可能還留著上次的內容@@
+<p>原本規劃拔 5 次，這次只做 2 次，剩下的併到 Step 10。</p>
+<h3>退得回去</h3>
+@@O step04/restored.txt 每一列是參數名稱、原本的值、還原後的值@@
+<p>不同的 10 個，9 個是每次開機重新量的校正值、溫度和氣壓，1 個是累計時間。其他 1426 個全部相同，飛行紀錄也都在。</p>
+
+<h2 id="s7">4.7 常見錯誤</h2>
+<div class="err">
+<div><h3>說明裡按 BOOT，結果照常開機</h3><p>後果：進不了 DFU，燒錄工具找不到裝置。</p><p>正解：先按住板子上的小按鈕，再插 USB，兩秒後放開。</p></div>
+<div><h3>備份讀完就直接清空</h3><p>後果：備份如果只讀到一半，退路就沒了。</p><p>正解：先看大小、比對兩份，再複製一份到別的地方。</p></div>
+<div><h3>寫完看到「成功」就拔線</h3><p>後果：燒錄工具寫完不會自己檢查。</p><p>正解：讀回來比對，相同才算。</p></div>
+<div><h3>設定檔裡「沒作用」的行，順手刪掉</h3><p>後果：同一行在最小韌體沒作用，在完整版有作用。這次刪掉後韌體少了 80 bytes。</p><p>正解：刪完重編，比對校驗碼。</p></div>
+</div>
+
+<h2 id="s8">4.8 小結與下一步</h2>
+<p>現在有一份在真板子上跑過的最小韌體，也證明了退得回 ArduPlane。更新韌體可以走 bootloader，不用再按 BOOT。</p>
+<p>這一章的限制：只有一塊板子；斷電只做 2 次；是用程式連線，還沒用 QGroundControl 試過；電池沒有接。</p>
+<p>接下來 Step 5 到 9 是在電腦裡把功能補齊，再回到板子上測感測器（Step 10）。</p>
+<details><summary>電腦認得到 USB 裝置，為什麼還不能說它正常？</summary><p>認得到只證明控制通道通。真正的內容走另一條路，還要有程式把序列埠打開。</p></details>
+<details><summary>為什麼問 bootloader 有用？</summary><p>它和主程式共用硬體、線和驅動。它會回答，這三樣就一次排除，剩下的都在主程式。</p></details>
+<details><summary>編譯成功，設定就一定生效了嗎？</summary><p>不一定。NuttX 會丟掉前提不成立的項目，編譯照樣成功。要看它最後產生的那一份。</p></details>

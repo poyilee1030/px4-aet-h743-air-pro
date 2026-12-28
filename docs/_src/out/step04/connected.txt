@@ -1,0 +1,18 @@
+$ ver all        # 節錄
+HW arch: AEROEGGTECH_H743_AIR_PRO
+PX4 version: Release 1.17.0 (17891583)
+Build variant: default
+MCU: STM32H7[4|5]xxx, rev. V
+$ dmesg          # 節錄
+sercon: Registering CDC/ACM serial driver
+sercon: Successfully registered the CDC/ACM serial driver
+INFO  [cdcacm_autostart] Starting mavlink on /dev/ttyACM0 (SYS_USB_AUTO=2)
+INFO  [mavlink] mode: Onboard, data rate: 100000 B/s on /dev/ttyACM0 @ 2000000B
+WARN  [health_and_arming_checks] Preflight Fail: Accel Sensor 0 missing
+WARN  [health_and_arming_checks] Preflight Fail: barometer 0 missing
+WARN  [health_and_arming_checks] Preflight Fail: Missing FMU SD Card
+$ mavlink status # 節錄
+GCS heartbeat valid
+type:		USB CDC
+mode: Onboard
+transport protocol: serial (/dev/ttyACM0 @2000000)

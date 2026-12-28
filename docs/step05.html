@@ -41,7 +41,7 @@ figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:
 details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
 </style></head>
 <body>
-<nav class="bar top"><a href="step03.html">← Step 3：第一份 Air Pro 韌體，只有燈、USB 和參數</a><a href="index.html">↑ 目錄</a><a href="step06.html">Step 6：十路輸出和蜂鳴器 →</a></nav><main><span class="badge">Step 5</span>
+<nav class="bar top"><a href="step04.html">← Step 4：第一次上板，USB 認得到卻不說話</a><a href="index.html">↑ 目錄</a><a href="step06.html">Step 6：十路輸出和蜂鳴器 →</a></nav><main><span class="badge">Step 5</span>
 <h1>感測器的方向，照抄就會翻機</h1>
 <p class="lead">這一章讓韌體認得板子上的感測器：兩顆 IMU、一顆氣壓計、兩組電池的電壓和電流。最危險的不是「讀不到」，而是「讀到了，方向卻是錯的」：飛控會往錯的方向修正，一離地就翻。</p>
 
@@ -234,5 +234,5 @@ spa06 -I -b 2 -a 0x76 start</pre></figure>
 <details><summary>把 -R 10 改成 -R 2，檢查會說什麼？</summary><p>「icm45686: 應為 -s -b 1 -R 10 start，韌體是 -s -b 1 -R 2 start」。編譯不會有任何抱怨。</p></details>
 <details><summary>為什麼考題要挑兩邊都支援的板子？</summary><p>因為答案不是我們給的。自己推導的規則用自己推導的答案來驗，等於沒驗。</p></details>
 <details><summary>兩顆 IMU 的方向一樣，是不是可以只驗一顆？</summary><p>不行。它們是不同廠商的晶片，驅動也不同。要各自看過驅動怎麼處理座標，考題裡也各有一塊板子。</p></details>
-</main><nav class="bar bot"><a href="step03.html">← Step 3：第一份 Air Pro 韌體，只有燈、USB 和參數</a><a href="index.html">↑ 目錄</a><a href="step06.html">Step 6：十路輸出和蜂鳴器 →</a></nav>
+</main><nav class="bar bot"><a href="step04.html">← Step 4：第一次上板，USB 認得到卻不說話</a><a href="index.html">↑ 目錄</a><a href="step06.html">Step 6：十路輸出和蜂鳴器 →</a></nav>
 </body></html>

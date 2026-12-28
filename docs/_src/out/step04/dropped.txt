@@ -1,0 +1,7 @@
+$ scripts/build.sh aeroeggtech_h743-air-pro_default; echo 結束碼 $?
+[23:41:34] 開始 aeroeggtech_h743-air-pro_default
+不符  CONFIG_SERIAL_TERMIOS=y: 沒有被採用，可能少開了它需要的東西（查 NuttX 的 Kconfig）
+不符  CONFIG_STM32H7_SERIALBRK_BSDCOMPAT=y: 沒有被採用，可能少開了它需要的東西（查 NuttX 的 Kconfig）
+不符  CONFIG_STM32H7_SERIAL_DISABLE_REORDERING=y: 沒有被採用，可能少開了它需要的東西（查 NuttX 的 Kconfig）
+錯誤: aeroeggtech_h743-air-pro_default 有設定沒有被 NuttX 採用
+結束碼 1

@@ -1,9 +1,9 @@
 pin,func,mode,af,init,use,expect,step,boot,source,note
 PA11,OTGFS_DM,ALT,10,,USB D-,,3,1,PR35612+Air,
 PA12,OTGFS_DP,ALT,10,,USB D+,,3,1,PR35612+Air,
-PE2,GPIO,OUT,,1,紅燈,led,3,0,PR35612+Air,低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認
-PE3,GPIO,OUT,,1,綠燈,led,3,1,PR35612+Air,低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認
-PE4,GPIO,OUT,,1,藍燈,led,3,1,PR35612+Air,低電位亮。極性由 ArduPilot 的預設值推論，Step 4 看燈確認
+PE2,GPIO,OUT,,1,紅燈,led,3,0,PR35612+Air,低電位亮。Step 4 在板子上確認：高電位時是暗的
+PE3,GPIO,OUT,,1,綠燈,led,3,1,PR35612+Air,低電位亮。Step 4 在板子上確認：高電位時是暗的
+PE4,GPIO,OUT,,1,藍燈,led,3,1,PR35612+Air,低電位亮。Step 4 在板子上確認：高電位時是暗的
 PA5,SPI1_SCK,ALT,5,,IMU1,,5,0,PR35612+Air,
 PA6,SPI1_MISO,ALT,5,,IMU1,,5,0,PR35612+Air,
 PA7,SPI1_MOSI,ALT,5,,IMU1,,5,0,PR35612+Air,
