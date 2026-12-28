@@ -23,4 +23,4 @@ for k,(src,ls) in json.loads(r.stdout).items():
         if q:
             n+=1
             if q not in T: bad+=1; print(f'[{k}] 對不上：{q}')
-print(f'{n} 行，對不上 {bad} 行')
+print(f'{n} 行，對不上 {bad} 行'); sys.exit(1 if bad else 0)

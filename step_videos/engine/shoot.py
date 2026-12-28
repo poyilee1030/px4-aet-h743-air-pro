@@ -64,7 +64,7 @@ if __name__=="__main__":
     if mode=="audit":
         N=sys.argv[3:] or list(BY)
         with ProcessPoolExecutor(8) as ex: r=sum(ex.map(audit,[N[i::8] for i in range(8) if N[i::8]]),[])
-        print("\n".join(sorted(r)) or f"{len(N)} 段版面檢查全部通過")
+        print("\n".join(sorted(r)) or f"{len(N)} 段版面檢查全部通過"); sys.exit(1 if r else 0)
     elif mode=="sheet":
         N=sys.argv[3:] or list(BY); shutil.rmtree(f"{HERE}/build/stills",ignore_errors=True); os.makedirs(f"{HERE}/build/stills"); [os.remove(x) for x in glob.glob(f"{HERE}/build/sheet*.jpg")]
         with ProcessPoolExecutor(8) as ex: list(ex.map(still,[list(enumerate(N))[i::8] for i in range(8) if N[i::8]]))
