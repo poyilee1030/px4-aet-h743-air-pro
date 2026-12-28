@@ -1,7 +1,7 @@
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common_say import BASE
 STEP="Step 7"
-DOC="docs/step07.html"
+DOC="docs/step07.html@989dc52"
 OUT="step07_complete.mp4"
 SAY=[("SD NAND","S D nand"),("SD","S D"),("SPI3","S P I 三"),("SPI","S P I"),("FAT32","fat 三十二"),("ULog","U log"),("SDLOG_BACKEND","紀錄方式這個參數"),("SYS_DM_BACKEND","任務資料放哪裡，這個參數"),("defconfig","def config"),("verify.sh","verify 腳本"),("build.sh","build 腳本"),("QGroundControl","Q Ground Control"),("mkfatfs -F 16","make fat F S，選十六"),("MHz","mega 赫茲"),("rc.board_defaults","board defaults 腳本"),("logger","logger"),("if","if")]+BASE
 RAW=[

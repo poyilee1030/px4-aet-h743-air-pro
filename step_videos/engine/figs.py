@@ -1,8 +1,8 @@
 """取出教學章的 SVG 寫成 <章>/figs.js（FIG.f1、f2…照出現順序），整份章的 CSS 一起帶過來。
 用法 figs.py <章> [grid]；加 grid 時另外把每張圖加上座標格存成 build/grid_fN.png，拿來定 views 的 box / hl"""
 import html,json,os,re,sys
-from common import chapter, launch, uri
-D,m=chapter(sys.argv[1]); s=open(m.REPO+m.DOC,encoding='utf-8').read() if m.DOC.endswith('.html') else ''; out={}  # 來源不是 HTML 時沒有圖可取，FIG 是空的
+from common import chapter, launch, read_doc, uri
+D,m=chapter(sys.argv[1]); s=read_doc(m) if m.DOC.partition('@')[0].endswith('.html') else ''; out={}  # 來源不是 HTML 時沒有圖可取，FIG 是空的
 for i,x in enumerate(re.findall(r'<svg\b.*?</svg>',re.sub(r'<script\b.*?</script>','',s,flags=re.S),flags=re.S),1):
     vb=re.search(r'viewBox="([^"]+)"',x)
     if not vb: continue

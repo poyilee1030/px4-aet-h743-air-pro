@@ -1,7 +1,7 @@
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common_say import BASE
 STEP="Step 2"
-DOC="docs/step02.html"
+DOC="docs/step02.html@989dc52"
 OUT="step02_complete.mp4"
 SAY=[("PB10","P B 十"),("PB1","P B 一"),("PB0","P B 零"),("PA4","P A 四"),("PA0","P A 零"),("PE1","P E 一"),("PC5","P C 五"),("TIM4","TIM 四"),("TIM2","TIM 二"),("pins.csv","pins 這張表"),("board_config.h","board config"),("hrt_init","H R T init"),("HRT","H R T"),("AF7","A F 七"),("AF","A F"),("RSSI","R S S I"),("gdb","G D B"),("CS","C S"),("bootloader","bootloader"),("BSD","B S D"),("GPLv3","G P L"),("if","if")]+BASE
 RAW=[

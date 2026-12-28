@@ -1,7 +1,7 @@
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common_say import BASE
 STEP="Step 8"
-DOC="docs/step08.html"
+DOC="docs/step08.html@989dc52"
 OUT="step08_complete.mp4"
 SAY=[("default.px4board","P X 四 board"),("rc.board_defaults","board defaults 腳本"),("verify.sh","verify 腳本"),("/dev/ttyS2","T T Y S 二"),("ttyS4","S 四"),("ttyS3","S 三"),("USART3","U S ART 三"),("TELEM","telem"),("ELRS","E L R S"),("CRSF","C R S F"),("SBUS","S BUS"),("RSSI","R S S I"),("MSP","M S P"),("NTSC","N T S C"),("PAL","PAL"),("MAVLink","mav link"),("QGroundControl","Q Ground Control"),("GPS","G P S"),("SYS_HAS_MAG","有沒有羅盤，那個參數"),("UAVCAN_ENABLE","啟用 CAN 的參數"),("rc_input","R C input"),("crsf_rc","C R S F R C"),("TIM5","timer 五"),("TIM6","timer 六"),("TX","T X"),("RX","R X"),("RC","R C"),("defconfig","def config")]+BASE
 RAW=[

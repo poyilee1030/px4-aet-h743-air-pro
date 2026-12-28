@@ -1,10 +1,14 @@
 """共用：載入某一章的 narr.py、字幕 → 念法、大量運算的鎖（渲染與語音辨識一次只跑一個，免得幾章同時跑把機器塞滿）"""
-import contextlib, importlib.util, os, pathlib, re, sys, tempfile, time
+import contextlib, importlib.util, os, pathlib, re, subprocess, sys, tempfile, time
 try: import fcntl
 except ImportError: fcntl=None; import msvcrt  # Windows
 ENG=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(ENG); UP=os.path.dirname(ROOT); P="PAUSE"  # UP：工作目錄放在 repo 底下時就是 repo 根目錄，REPO 省略時用它
 def chapter(name):
     d=os.path.join(ROOT,name); sp=importlib.util.spec_from_file_location("narr",d+"/narr.py"); m=importlib.util.module_from_spec(sp); sys.dont_write_bytecode=True; sp.loader.exec_module(m); os.makedirs(d+"/build",exist_ok=True); m.REPO=os.path.join(os.path.expanduser(getattr(m,"REPO",UP if os.path.exists(UP+"/.git") else d)),""); m.DOC=getattr(m,"DOC",""); return d,m
+def read_doc(m):
+    """讀來源章。DOC 可以寫成 路徑@commit，影片就不會跟著之後的修改變"""
+    f,_,c=m.DOC.partition("@")
+    return subprocess.run(["git","-C",m.REPO,"show",f"{c}:{f}"],capture_output=True,encoding="utf-8",check=True).stdout if c else open(m.REPO+f,encoding="utf-8").read()
 COMMON=[("STM32F103","STM32 F103"),("ST-Link","ST Link"),("PlatformIO","Platform I O"),("OpenOCD","Open O C D"),("libgpiod","lib G P I O D"),("gpiochip","G P I O chip"),("GPIOC","G P I O C"),("GPIO","G P I O"),("I2C","I square C"),("SPI","S P I"),("SWD","S W D"),("SDA","S D A"),("SCL","S C L"),("GND","G N D"),("SoC","S o C"),("LED","L E D"),("userspace","user space"),("sysfs","sys F S"),("udev","U dev"),("evdev","E V dev"),("epoll","E poll"),("ioctl","I O control"),("MCU","M C U"),("DTB","D T B"),("dtbo","D T B O"),("MHz"," megahertz"),("firmware.bin","firmware 的 binary 檔")]
 def scenes(m):
     """[(場名, 部分, 標題, [(字幕, 念法, 提示) 或 (PAUSE, 秒)])]。旁白寫 (字幕, 提示[, 念法])；沒寫念法就照 SAY + COMMON 替換"""

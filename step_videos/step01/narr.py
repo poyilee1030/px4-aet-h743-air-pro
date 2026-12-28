@@ -1,7 +1,7 @@
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common_say import BASE
 STEP="Step 1"
-DOC="docs/step01.html"
+DOC="docs/step01.html@989dc52"
 OUT="step01_complete.mp4"
 SAY=[("heatshrink_decoder.c","heat shrink decoder 這個檔"),("requirements.lock","requirements lock 這個檔"),("reproducible.cmake","reproducible 這個 cmake 檔"),("ubuntu.sh","Ubuntu 專用的安裝腳本"),("--force","force"),("--recursive","recursive"),("__DATE__","日期"),("__FILE__","檔名"),("SOURCE_DATE_EPOCH","source date epoch 這個變數"),("CXXFLAGS","C X X FLAGS"),("pymavlink","py mavlink"),("build/","build 資料夾"),(".o 檔","object 檔"),(".o","object 檔")]+BASE
 RAW=[

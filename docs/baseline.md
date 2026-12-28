@@ -244,3 +244,8 @@ bootloader 比 Step 3 多 8 bytes：`board_config.h` 定義了 `BOARD_HAS_ON_RES
 - **原本以為** USB 上報的名稱就是型號。bootloader 自稱 `AET-H743-Basic`，那是飛蛋出廠時沿用的，主韌體報的才對。
 - **原本以為** 設定檔裡沒作用的行可以放心刪。同一行在最小韌體無效，在完整版有效，刪掉後韌體少了 80 bytes，是比對校驗碼才發現的。
 - 前面板的 USB 孔讓 ArduPlane 完全連不上，換到主機背面就好了。
+
+## 更正：做教學影片時發現的（2026-12-29）
+
+- **Step 9 寫「這一版沒有參數可以調」不對。** v1.17.0 有 `SDLOG_DIRS_MAX`（`src/modules/logger/module.yaml`），超過這個數目的紀錄資料夾會先刪最舊的。把 `check_free_space()` 抽出來在電腦上實測：假的 128 MB 磁碟、4 個 20 MB 的資料夾，設 0 時不刪也不記錄，設 2 時刪掉兩個、可以記錄。重做：`step_videos/step09/exp/log_cleanup.sh`。它只算個數，不看大小。還沒在板子上試過。
+- 其他三處是說得不清楚或標錯檔名，列在 `step_videos/errata.md`。數字都沒有變。

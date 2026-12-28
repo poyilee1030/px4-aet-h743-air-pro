@@ -1,7 +1,7 @@
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common_say import BASE
 STEP="Step 6"
-DOC="docs/step06.html"
+DOC="docs/step06.html@989dc52"
 OUT="step06_complete.mp4"
 SAY=[("board_on_reset","board on reset"),("timer_config.cpp","timer config"),("verify.sh","verify 腳本"),("BOARD_NUM_IO_TIMERS","那個數量"),("7-Nano","七 Nano"),("TIM8","timer 八"),("TIM4","timer 四"),("TIM5","timer 五"),("TIM2","timer 二"),("TIM3","timer 三"),("TIM6","timer 六"),("PC6","P C 六"),("PC7","P C 七"),("PC8","P C 八"),("PD12","P D 十二"),("PA15","P A 十五"),("PA0","P A 零"),("DShot","D shot"),("PWM","P W M"),("CUAV","C U A V"),("M10","M 十"),("M1","M 一"),("M2","M 二"),("M3","M 三"),("M4","M 四"),("M5","M 五"),("M7","M 七")]+BASE
 RAW=[

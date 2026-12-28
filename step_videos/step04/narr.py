@@ -1,7 +1,7 @@
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common_say import BASE
 STEP="Step 4"
-DOC="docs/step04.html"
+DOC="docs/step04.html@989dc52"
 OUT="step04_complete.mp4"
 SAY=[("package_minimal.sh","package minimal 腳本"),("check_defconfig.py","check def config 這支工具"),("defconfig","def config"),("SERIAL_TERMIOS","serial termios"),("termios","termios"),("MAV_SYS_ID","系統編號這個參數"),("USART1","U S ART 一"),("MAVLink","mav link"),("ArduPlane","Ardu Plane"),("QGroundControl","Q Ground Control"),("BOOT","boot"),("RAM","ram"),("Kconfig","K config")]+BASE
 RAW=[

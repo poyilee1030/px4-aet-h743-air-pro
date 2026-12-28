@@ -103,5 +103,5 @@
 <p>這一章的限制：<b class="no">沒有上過實機</b>。訊號的波形、電調認不認得、雙向 DShot 能不能收到轉速，都還不知道。</p>
 <p>下一章接上板載的儲存晶片，這是整個移植風險最高的一步。</p>
 <details><summary>為什麼 M4 和 M1 不在同一組？</summary><p>板子的線路決定的。M4 的腳是 PD12，它只能由 TIM4 產生，而 M1 的 PC6 接到 TIM8。</p></details>
-<details><summary>把 timer_config.cpp 的第一行和第二行對調，會發生什麼事？</summary><p>編譯會過。核對工具會說輸出 1 應為 PC6、韌體是 PC7。沒有核對就裝機的話，馬達 1 和 2 會互換。</p></details>
+<details><summary>把 timer_config.cpp 裡通道表（timer_io_channels）的第一行和第二行對調，會發生什麼事？</summary><p>編譯會過。核對工具會說輸出 1 應為 PC6、韌體是 PC7。沒有核對就裝機的話，馬達 1 和 2 會互換。</p></details>
 <details><summary>為什麼開機時「第一件事」這麼重要？</summary><p>前面每多做一件事，輸出腳就多一段時間沒有人管。</p></details>

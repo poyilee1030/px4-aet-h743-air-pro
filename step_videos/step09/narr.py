@@ -1,7 +1,7 @@
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common_say import BASE
 STEP="Step 9"
-DOC="docs/step09.html"
+DOC="docs/step09.html@989dc52"
 OUT="step09_complete.mp4"
 SAY=[("sim_flight.py","sim flight 這支程式"),("sim.sh","sim 腳本"),("package.sh","package 腳本"),("SITL","S I T L"),("SIH","S I H"),("GPS","G P S"),("SDLOG_DIRS_MAX","S D log dirs max"),("SYS_AUTOSTART","機架編號"),("QGroundControl","Q Ground Control"),("Betaflight","Beta flight"),("ArduPilot","Ardu Pilot"),("MiB","MB"),("pinout.py","pin out 這支工具"),("pins.csv","pins 這張表")]+BASE
 RAW=[
