@@ -64,7 +64,7 @@ limit(g,c){
   return t=>{fade(s,ez(t,c.a));[mem,cpu,sd].forEach((o,i)=>show(o.k,t,.1+i*.2));fade(n,ez(t,c.b+1));d.forEach((e,i)=>{const p=(t*.35+i/4)%1;const on=t>c.c;const x=p<.5?510+p*2*260:1150+(p-.5)*2*260;e.setAttribute('transform',`translate(${x} 445)`);e.setAttribute('opacity',on?1:0)});fade(l,ez(t,c.c+1));fade(k,ez(t,c.d))}
 },
 next(g,c){
-  const S=['遙控','GPS','數傳','CAN','圖傳'].map((s,i)=>node(g,130+i*336,300,312,180,s,null,C.hw,40));const k=big(g,640,'Step 8：對外的插座',C.fg,46),k2=big(g,730,'外殼上印的名字，也會騙人',C.bad,40);const ok=T(g,960,230,32,'儲存 ✓　退路 ✓',{...mid,style:'fill:'+C.ok});
+  const S=['遙控','GPS','數傳','CAN','圖傳'].map((s,i)=>node(g,130+i*336,300,312,180,s,null,C.hw,40));const k=big(g,640,'Step 8：對外的插座',C.fg,46),k2=big(g,730,'同一個插座，有四個名字',C.bad,40);const ok=T(g,960,230,32,'儲存 ✓　退路 ✓',{...mid,style:'fill:'+C.ok});
   return t=>{fade(ok,ez(t,c.a));S.forEach((s,i)=>show(s.k,t,c.b+1+i*.45));fade(k,ez(t,c.b));fade(k2,ez(t,c.c))}
 }
 });
