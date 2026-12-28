@@ -1,0 +1,7 @@
+SDLOG_DIRS_MAX=0，原本 4 個資料夾
+  PX4: [logger] Not logging; SD almost full: 48 MiB	
+  結果：不記錄，剩 4 個資料夾
+SDLOG_DIRS_MAX=2，原本 4 個資料夾
+  PX4: removing log directory d/sess100 to get more space (left=48 MiB)
+  PX4: removing log directory d/sess101 to get more space (left=68 MiB)
+  結果：可以記錄，剩 2 個資料夾
