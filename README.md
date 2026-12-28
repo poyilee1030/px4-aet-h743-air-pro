@@ -77,6 +77,18 @@ USB 識別碼用的是測試號碼，不該隨成品散布，所以這個 repo �
 | `docs/bench-test.md` | 測試版的拆槳測試步驟，指令都和韌體核對過 |
 | `docs/pinout.md` | 給人看的腳位對照表，由 `docs/pins.csv` 產生 |
 | `docs/baseline.md` | 每一步量到的數字與踩過的坑，只追加 |
+| `step_videos/` | 九章教學影片的原始檔：旁白、畫面、製作工具 |
+
+## 教學影片
+
+每章一支，7 到 13 分鐘，中文旁白加字幕。影片檔不放進 repo，要自己做：
+
+```bash
+bash step_videos/engine/setup.sh    # 第一次。缺什麼會列出來（ffmpeg、node、Chrome、中文字型）
+step_videos/make.sh step01          # 一章約 2 到 4 分鐘，做好在 step_videos/step01/step01_complete.mp4
+```
+
+旁白用 edge-tts 合成，文字會送到微軟的服務，要連網。
 
 ## 授權
 

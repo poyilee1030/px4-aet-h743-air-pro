@@ -346,7 +346,7 @@ reboot
 
 **先確認空間夠。** `df -h` 裡 `/fs/microsd` 的可用空間要有 100 MB 以上。不夠的話，先把要留的紀錄抓下來，再到 QGroundControl 的 **Onboard Logs** 按 **Erase All**。
 
-這個版本的 PX4 **剩不到 50 MiB 就不記錄**，會說 `Not logging, storage is almost full`；要剩不到整顆的 10% 才會自己刪舊的。所以存了大約 70 MB 之後，它既不刪也不記，要自己清。
+這個版本的 PX4 **剩不到 50 MiB 就不記錄**，會說 `Not logging, storage is almost full`；要剩不到整顆的 10% 才會自己刪舊的。所以存了大約 70 MB 之後，它既不刪也不記，要自己清。（也可以把參數 `SDLOG_DIRS_MAX` 設成最多要留幾個紀錄資料夾，重開機後，超過的會從最舊的開始刪。它只算個數，不看大小，所以還是要看可用空間。這個做法只讀過程式、在電腦上測過，沒有在板子上試過。）
 
 ```
 logger on
