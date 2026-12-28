@@ -44,6 +44,14 @@ class MakeHex(unittest.TestCase):
         self.assertIn('08000000', out)
         self.assertIn('08020000', out)
 
+    def test_bin_has_the_same_content_as_hex(self):
+        # .bin 沒有位址，整塊從 0x08000000 燒起，所以中間的空隙和結尾都要補好。拿 objcopy 從 .hex 轉出來的比。
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'b').write_bytes(BOOT); Path(d, 'p').write_text(px4(APP)); h, b, want = (Path(d, x) for x in ('o.hex', 'o.bin', 'w.bin'))
+            subprocess.run([sys.executable, ROOT / 'scripts/make_hex.py', Path(d, 'b'), Path(d, 'p'), h, b], check=True, capture_output=True)
+            subprocess.run(['arm-none-eabi-objcopy', '-I', 'ihex', '-O', 'binary', '--gap-fill', '0xFF', h, want], check=True)
+            self.assertEqual(b.read_bytes(), want.read_bytes())
+
     def rejected(self, word, boot=BOOT, app=APP, board=2508):
         bad = make_hex.merge(boot, px4(app, board))[0]
         self.assertTrue(any(word in b for b in bad), bad)
@@ -77,9 +85,9 @@ class MakeHex(unittest.TestCase):
 
     def test_nothing_written_when_rejected(self):
         with tempfile.TemporaryDirectory() as d:
-            Path(d, 'b').write_bytes(BOOT); Path(d, 'p').write_text(px4(APP, 1)); out = Path(d, 'o.hex')
-            r = subprocess.run([sys.executable, ROOT / 'scripts/make_hex.py', Path(d, 'b'), Path(d, 'p'), out], capture_output=True)
-            self.assertEqual((r.returncode, out.exists()), (1, False))
+            Path(d, 'b').write_bytes(BOOT); Path(d, 'p').write_text(px4(APP, 1)); out, raw = Path(d, 'o.hex'), Path(d, 'o.bin')
+            r = subprocess.run([sys.executable, ROOT / 'scripts/make_hex.py', Path(d, 'b'), Path(d, 'p'), out, raw], capture_output=True)
+            self.assertEqual((r.returncode, out.exists(), raw.exists()), (1, False, False))
 
 
 if __name__ == '__main__':

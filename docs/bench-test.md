@@ -7,53 +7,65 @@
 
 **兩件事沒做完，不要往下做：**
 
-1. 照 `flash-win11.md` 燒過最小韌體（`step3`），而且**真的還原過一次 ArduPilot**。
+1. 照 `flash-ubuntu.md` 燒過最小韌體（`step3`），而且**真的還原過一次 ArduPilot**。
 2. 晶片備份 `backup1.bin` 還在，而且另外存了一份。
 
 **全程的規則：**
 
 - **螺旋槳全部拆掉，放到別的房間。** 整份說明都不需要它們。
 - 第 1 到 3 節只插 USB，不接電池。第 4 節才接電池，第一次要用可以限流的電源，或在電池線串一個 smoke stopper（防短路限流器）。
-- 板上儲存晶片裡的 ArduPilot 飛行紀錄要留的話，先用 Mission Planner 下載。PX4 可能會把那顆晶片重新格式化。
+- 板上儲存晶片裡的 ArduPilot 飛行紀錄要留的話，先在 ArduPilot 下用 QGroundControl 的 **Onboard Logs** 下載。PX4 可能會把那顆晶片重新格式化。
 - 看到「停下來的條件」就停，不要跳到下一節。
-- `flash-win11.md` 裡寫的 `step3` 檔案，是上一次給你的那一組。留在 `C:\px4`，不要刪，也不要被這一組蓋掉。
+- `flash-ubuntu.md` 裡寫的 `step3` 檔案，是上一次的那一組。留在 `~/air-pro/step3`，不要刪。
 
 **打指令的地方：** QGroundControl 的 **Analyze Tools** → **MAVLink Console**。`param` 開頭的可以整段貼上；其他指令**一次只貼一行**，跑完再貼下一行。`listener` 印出來的內容很長，只看說明裡提到的欄位就好。
 
 ## 1. 燒錄
 
-**目前板子上是最小韌體（`step3`）：** 進 DFU 之後直接寫入，**不用清空**，參數會留著。做法和 `flash-win11.md` 第 1 節相同，把這次的檔案全部放進新的資料夾 `C:\px4\step9`，開 PowerShell：
+把這次的檔案複製到 `~/air-pro/step9`。在 repo 根目錄執行：
 
-```powershell
-cd C:\px4\step9
-$cli = "C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\STM32_Programmer_CLI.exe"
-(Get-FileHash aet-h743-air-pro-step9.hex).Hash
-Get-Content SHA256SUMS
-& $cli --list
+```bash
+cp -rT .work/out/release-step9 ~/air-pro/step9
 ```
 
-第一個 Hash 要和 `SHA256SUMS` 裡 `aet-h743-air-pro-step9.hex` 那一行相同（大小寫不同沒關係）。相同才寫入：
+照 `flash-ubuntu.md` 第 1 節進 DFU，然後核對檔案，每一行都要是 `OK` 或「成功」：
 
-```powershell
-& $cli -c port=usb1 -w aet-h743-air-pro-step9.hex -v
+```bash
+cd ~/air-pro
+dfu() { dfu-util -d 0483:df11 -a 0 "$@"; }
+f=step9/aet-h743-air-pro-step9.bin
+(cd step9 && sha256sum -c SHA256SUMS)
 ```
 
-**目前板子上是 ArduPilot：** 先做上面的 Hash 比對，再多做一次清空，然後寫入。ArduPilot 存參數的位置和 PX4 重疊，不清空的話 PX4 會讀到看不懂的東西。
+**目前板子上是最小韌體（`step3`）：** 直接寫入，**不用清空**，參數會留著。
 
-```powershell
-& $cli -c port=usb1 -e all
-& $cli -c port=usb1 -w aet-h743-air-pro-step9.hex -v
+```bash
+dfu -s 0x08000000 -D "$f"
 ```
 
-最後要看到 `verified successfully`。拔掉 USB，**不要按 BOOT**，再插上。
+**目前板子上是 ArduPilot：** 改用這一行，它會先清空再寫入。ArduPilot 存參數的位置和 PX4 重疊，不清空的話 PX4 會讀到看不懂的東西。
 
-**正常：** 綠燈閃大約 5 秒，之後藍燈快閃，COM 埠消失一下再出現。
+```bash
+dfu -s 0x08000000:mass-erase:force -D "$f"
+```
 
-**停下來的條件：** 紅燈亮著、完全沒有燈，或綠燈一直閃。照 `flash-win11.md` 最後的表處理。
+兩種都要讀回來比對，印出「寫入正確」才算好：
+
+```bash
+rm -f check.bin
+dfu -s "0x08000000:$(stat -c %s "$f")" -U check.bin
+cmp "$f" check.bin && echo 寫入正確
+```
+
+拔掉 USB，**不要按 BOOT**，再插上。
+
+**正常：** 綠燈閃大約 5 秒，之後藍燈快閃，`ttyACM` 消失一下再出現。
+
+**停下來的條件：** 紅燈亮著、完全沒有燈，或綠燈一直閃。照 `flash-ubuntu.md` 最後的表處理。
 
 ## 2. 開機和基本設定
 
-用 `flash-win11.md` 第 5 節的方法連上 QGroundControl，然後在 MAVLink Console：
+用 `flash-ubuntu.md` 第 5 節的方法連上 QGroundControl，然後在 MAVLink Console：
 
 ```
 ver all
@@ -299,13 +311,13 @@ mkfatfs -F 16 /dev/mmcsd0
 reboot
 ```
 
-還是找不到，或 `sd_bench` 出現錯誤，就換比較慢的版本。照第 1 節寫入，**不用清空**，先試第一個，不行再試第二個：
+還是找不到，或 `sd_bench` 出現錯誤，就換比較慢的版本。照第 1 節寫入，把 `f=` 換成下面的檔名，**不用清空**，先試 3 MHz，不行再試 1.5 MHz：
 
 | 檔案 | 儲存晶片實際的時脈 |
 |---|---|
-| `aet-h743-air-pro-step9.hex` | 6 MHz |
-| `aet-h743-air-pro-step9-sd5000000.hex` | 3 MHz |
-| `aet-h743-air-pro-step9-sd2500000.hex` | 1.5 MHz |
+| `aet-h743-air-pro-step9.bin` | 6 MHz |
+| `aet-h743-air-pro-step9-sd5000000.bin` | 3 MHz |
+| `aet-h743-air-pro-step9-sd2500000.bin` | 1.5 MHz |
 
 三個都不行，先停在這裡回報。PX4 沒有這顆晶片也能開機，但不會有飛行紀錄。
 
@@ -403,4 +415,4 @@ gpio write D11 0
 
 **全部都過，也還不代表可以飛。** 那只表示可以開始討論試飛前還要做什麼。
 
-退回 ArduPilot：`flash-win11.md` 第 7 節。
+退回 ArduPilot：`flash-ubuntu.md` 第 7 節。

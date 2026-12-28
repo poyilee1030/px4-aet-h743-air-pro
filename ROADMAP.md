@@ -7,7 +7,7 @@
 
 一條可以驗收的鏈路：
 
-**Win11 電腦刷入 → Air Pro 開機 → QGroundControl 連上 → 兩顆 IMU 和氣壓計讀值正確 → 拆槳狀態下 10 路輸出逐一動作 → 飛行紀錄寫進板載儲存晶片，而且讀得回來。**
+**電腦刷入 → Air Pro 開機 → QGroundControl 連上 → 兩顆 IMU 和氣壓計讀值正確 → 拆槳狀態下 10 路輸出逐一動作 → 飛行紀錄寫進板載儲存晶片，而且讀得回來。**
 
 - **範圍到桌上測試為止。** 完成全部 step 也不代表可以飛；試飛要另外規劃。
 - **隨時退得回 ArduPilot。** 還原演練排在第一次刷機的同一個 step，沒通過就不往下做。
@@ -39,8 +39,8 @@
 | PX4 | **v1.17.0**（`d6f12ad1c4f7`） | 正式發行版，有這塊板子要的全部驅動 |
 | PX4 後備 | v1.18.0（`935addf1d6be`） | 板級設定在它上面編過、核對過，見 D1 |
 | 編譯環境 | Ubuntu 24.04、gcc-arm-none-eabi 13.2.rel1 | 雲端主機：4 核心、15 GB RAM |
-| 刷機工具 | STM32CubeProgrammer 2.24 | Win11，走 USB DFU |
-| 地面站 | QGroundControl v5.1.5 | Win11 |
+| 刷機工具 | dfu-util 0.11 | Ubuntu 24.04，走 USB DFU（2026-12-28 從 Win11 改過來：編譯和板子在同一台電腦）|
+| 地面站 | QGroundControl v5.1.5 | Ubuntu 24.04，官方 AppImage |
 
 ## 3. 審查結果
 
@@ -167,8 +167,8 @@ Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點�
 - [x] 沒有 USB 偵測腳也能開 USB（G4）
 - [x] 參數存內部 flash（D2）
 - [x] 決定 USB 識別碼（D4）
-- [x] 產出 bootloader 和韌體合併的 `.hex`，以及 `.px4`
-- [x] Win11 說明：進 DFU、**整顆 flash 備份**、全清、刷入、還原
+- [x] 產出 bootloader 和韌體合併的 `.hex`、`.bin`，以及 `.px4`
+- [x] Ubuntu 說明：進 DFU、**整顆 flash 備份**、全清、刷入、還原
 
 **驗收：** 編譯通過；bootloader 小於 128 KB、韌體小於 1792 KB；檢查通過；合併檔的位址範圍沒有重疊，也沒有碰到參數區。
 
@@ -179,7 +179,7 @@ Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點�
 - [ ] 按住 BOOT 插 USB 進 DFU（按法來自姊妹板說明，Air Pro 要實際確認）
 - [ ] 先把儲存晶片裡要留的 ArduPilot 紀錄複製出來（G3）
 - [ ] 讀出整顆 2 MB flash 存成檔案，讀兩次比對一致
-- [ ] 刷入最小韌體，看 LED 和裝置管理員
+- [ ] 刷入最小韌體，看 LED 和序列埠
 - [ ] 還原備份，確認 ArduPilot 正常，再刷回 PX4
 
 **驗收：**
@@ -310,5 +310,5 @@ Step 4 和 Step 5–8 可以同時進行。先刷最小韌體，是為了早點�
 - Air Pro 腳位：<https://github.com/ArduPilot/ardupilot/pull/35612>（讀到的版本 `df5d87e4cdf0`）
 - 姊妹板 Air：<https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_HAL_ChibiOS/hwdef/AET_H743_Air/README.md>
 - QGroundControl v5.1.5：<https://github.com/mavlink/qgroundcontrol/releases/tag/v5.1.5>
-- STM32CubeProgrammer 2.24：<https://community.st.com/stm32cubeprogrammer-mcus-30/stm32cubeprogrammer-v2-24-released-169542>
+- dfu-util 0.11 的原始碼（覆寫、清空、讀取的行為）：<https://dfu-util.sourceforge.net/>
 - 規劃方法：<https://github.com/poyilee1030/mySkills/tree/main/project-bootstrap>

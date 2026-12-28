@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""把 bootloader 和韌體合併成一個 .hex，給 STM32CubeProgrammer 一次燒完。
+"""把 bootloader 和韌體合併成一個檔案，一次燒完。
 
-用法: python3 scripts/make_hex.py <bootloader.bin> <韌體.px4> <輸出.hex>
+用法: python3 scripts/make_hex.py <bootloader.bin> <韌體.px4> <輸出.hex> [輸出.bin]
 
 為什麼要合併：全新的板子上兩個都沒有，分兩次燒要自己填兩個位址，填錯就要從頭來。
-.hex 檔每一段都帶著自己的位址，燒錄軟體不用再問。
+.hex 檔每一段都帶著自己的位址，給 STM32CubeProgrammer 用。
+.bin 沒有位址，內容相同，中間補滿 0xFF，整塊從 0x08000000 燒起，給 dfu-util 用。
 合併之前先檢查，有一項不對就不產生檔案：
   - 兩段都放得下、不重疊，也沒有碰到最後 128 KB 的參數區
   - 兩段開頭都像是真的程式（堆疊在 RAM 裡，進入點在自己的範圍內）
@@ -59,10 +60,19 @@ def hex_lines(addr, data):
         yield rec(0, a & 0xFFFF, data[i:i + 16])
 
 
+def app_of(px4):
+    return zlib.decompress(base64.b64decode(json.loads(px4)['image']))
+
+
+def raw(boot, app):
+    """整塊的內容，從 BOOT[0] 開始。結尾同樣補滿 32 bytes，理由見 hex_lines。"""
+    return boot.ljust(APP[0] - BOOT[0], b'\xff') + app.ljust(-(-len(app) // 32) * 32, b'\xff')
+
+
 def merge(boot, px4):
-    """回傳 (問題清單, .hex 內容)。"""
+    """回傳 (問題清單, .hex 內容, 韌體大小)。"""
     meta = json.loads(px4)
-    app = zlib.decompress(base64.b64decode(meta['image']))
+    app = app_of(px4)
     bad = problems('bootloader', boot, *BOOT) + problems('韌體', app, *APP)
     if meta.get('board_id') != BOARD_ID:
         bad.append(f'韌體的板子代號是 {meta.get("board_id")}，不是 {BOARD_ID}')
@@ -71,8 +81,8 @@ def merge(boot, px4):
 
 
 def main():
-    if len(sys.argv) != 4:
-        print('用法: make_hex.py <bootloader.bin> <韌體.px4> <輸出.hex>', file=sys.stderr)
+    if len(sys.argv) not in (4, 5):
+        print('用法: make_hex.py <bootloader.bin> <韌體.px4> <輸出.hex> [輸出.bin]', file=sys.stderr)
         sys.exit(2)
     try:
         boot, px4 = Path(sys.argv[1]).read_bytes(), Path(sys.argv[2]).read_text()
@@ -85,6 +95,8 @@ def main():
     if bad:
         sys.exit(1)
     Path(sys.argv[3]).write_text(text)
+    if len(sys.argv) == 5:
+        Path(sys.argv[4]).write_bytes(raw(boot, app_of(px4)))
     for name, (lo, hi), size in (('bootloader', BOOT, len(boot)), ('韌體', APP, n)):
         print(f'{name:<10} {lo:#010x} 到 {lo + size - 1:#010x}  {size:>9,} bytes，用掉 {size / (hi - lo):.1%}')
     print(f'參數區      {APP[1]:#010x} 之後沒有寫入任何東西')
