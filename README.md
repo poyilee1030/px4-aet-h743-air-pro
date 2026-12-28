@@ -29,7 +29,7 @@
 ```bash
 git clone https://github.com/poyilee1030/px4-aet-h743-air-pro
 cd px4-aet-h743-air-pro
-scripts/setup.sh                                  # 裝套件、下載 PX4，可重複執行
+scripts/setup.sh                                  # 裝套件、下載 PX4，可重複執行。以前抓過別的 PX4 版本的話，先刪掉 .work/px4
 scripts/build.sh holybro_kakuteh7_bootloader      # 先編一個小的，確認環境可用
 ```
 

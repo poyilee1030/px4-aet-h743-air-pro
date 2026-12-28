@@ -91,5 +91,6 @@ expect_rc "setup.sh 補回內層的 submodule" 0 "環境就緒" "$REPO_ROOT/scri
 
 # PX4 不在釘住的 commit。
 expect_rc "PX4 commit 不對就停" 1 "釘住的 commit" bash -c "sed 's/^PX4_COMMIT=.*/PX4_COMMIT=0000/' '$REPO_ROOT/scripts/env.sh' > '$WORK_DIR/env.sh' && sed 's/^REPO_ROOT=.*/REPO_ROOT=x/' -i '$WORK_DIR/env.sh' && cp '$REPO_ROOT/scripts/build.sh' '$WORK_DIR/build.sh' && WORK_DIR='$WORK_DIR' bash '$WORK_DIR/build.sh' holybro_kakuteh7_bootloader"
-rm -f "$WORK_DIR/env.sh" "$WORK_DIR/build.sh"
+expect_rc "setup.sh 遇到別的版本，要說怎麼辦" 1 "再跑一次" bash -c "cp '$REPO_ROOT/scripts/setup.sh' '$WORK_DIR/setup.sh' && WORK_DIR='$WORK_DIR' bash '$WORK_DIR/setup.sh'"
+rm -f "$WORK_DIR/env.sh" "$WORK_DIR/build.sh" "$WORK_DIR/setup.sh"
 exit $fail

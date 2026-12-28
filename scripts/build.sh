@@ -11,7 +11,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
 (($# > 0)) || die "用法: $0 <目標>..."
 [[ -x "$VENV_DIR/bin/python" && -d "$PX4_DIR/.git" ]] || die "環境還沒建好，先跑 scripts/setup.sh"
-[[ "$(git -C "$PX4_DIR" rev-parse HEAD)" == "$PX4_COMMIT" ]] || die "PX4 不在釘住的 commit"
+[[ "$(git -C "$PX4_DIR" rev-parse HEAD)" == "$PX4_COMMIT" ]] || die "PX4 不在釘住的 commit（$PX4_TAG），先跑 scripts/setup.sh"
 
 [[ -z "${SD_CLOCK_HZ:-}" || "$SD_CLOCK_HZ" =~ ^[1-9][0-9]+$ ]] || die "SD_CLOCK_HZ 要是正整數（Hz）"
 

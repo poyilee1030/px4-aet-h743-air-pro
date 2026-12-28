@@ -40,7 +40,8 @@ if [[ ! -e "$PX4_DIR" ]]; then
 	git -c advice.detachedHead=false clone -q --depth 1 --branch "$PX4_TAG" "$PX4_URL" "$PX4_DIR"
 fi
 head="$(git -C "$PX4_DIR" rev-parse HEAD)"
-[[ "$head" == "$PX4_COMMIT" ]] || die "$PX4_DIR 是 $head，應該是 $PX4_COMMIT"
+# 不自己切換版本：換版本時 submodule 會增減，留下來的舊資料夾可能混進編譯。整個重抓最乾淨。
+[[ "$head" == "$PX4_COMMIT" ]] || die "$PX4_DIR 是 $head，應該是 $PX4_TAG（$PX4_COMMIT）。換過版本的話，刪掉 $PX4_DIR 再跑一次"
 
 mapfile -t subs < <(git -C "$PX4_DIR" config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}' | grep -vE "$SKIP_SUBMODULES")
 ((${#subs[@]} > 0)) || die "讀不到 submodule 清單"

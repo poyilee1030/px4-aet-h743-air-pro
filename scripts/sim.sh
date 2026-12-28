@@ -13,7 +13,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 for a in "$@"; do [[ "$a" =~ ^[A-Z0-9_]+=-?[0-9.]+$ ]] || die "看不懂「$a」。用法: $0 [參數=值 ...]"; done
 [[ -x "$VENV_DIR/bin/python" && -d "$PX4_DIR/.git" ]] || die "環境還沒建好，先跑 scripts/setup.sh"
-[[ "$(git -C "$PX4_DIR" rev-parse HEAD)" == "$PX4_COMMIT" ]] || die "PX4 不在釘住的 commit"
+[[ "$(git -C "$PX4_DIR" rev-parse HEAD)" == "$PX4_COMMIT" ]] || die "PX4 不在釘住的 commit（$PX4_TAG），先跑 scripts/setup.sh"
 take_lock
 
 # PX4 模擬版的編號。每個編號用不同的網路埠，用 9 比較不會撞到你自己開著的模擬器。
@@ -36,6 +36,8 @@ trap 'exit 130' INT TERM
 export PATH="$VENV_DIR/bin:$PATH" VIRTUAL_ENV="$VENV_DIR" GIT_SUBMODULES_ARE_EVIL=1
 unset PYTHON_EXECUTABLE
 log "編譯模擬版"
+# 這個目標也含 Gazebo 的橋接。電腦上剛好裝了 Gazebo 的話，它會跟著編，還要 OpenCV、還會上網抓東西。這裡用不到，關掉。
+export CMAKE_ARGS="-DCMAKE_DISABLE_FIND_PACKAGE_gz-transport=ON"
 setsid timeout "${BUILD_TIMEOUT:-1500}" make -C "$PX4_DIR" px4_sitl_default > "$dir/build.log" 2>&1 9>&- &
 pgid=$!
 rc=0; wait "$pgid" || rc=$?

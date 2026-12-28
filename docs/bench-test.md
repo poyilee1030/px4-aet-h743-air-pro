@@ -62,6 +62,8 @@ dmesg
 
 **正常：** `ver all` 有 **AEROEGGTECH_H743_AIR_PRO** 和 `v1.17.0`。`dmesg` 裡有幾行 `command not found`（例如 `rgbled`、`px4io`）沒關係，那是這塊板子沒有的東西。把 `dmesg` 整段存下來。
 
+**剛清空過晶片的話，** `dmesg` 還會有 `param import failed`，也會響錯誤音，因為還沒有存過參數。下面存檔、重開之後就不該再有，還有的話要回報。
+
 **先選機架。** 不選的話，多旋翼的控制程式不會啟動，開機時會響錯誤音，`dmesg` 裡有 `No airframe file found`。選好、重開之後就不該再有。四軸 X 型是 4001，其他機型在 QGroundControl 的 **Vehicle Configuration** → **Airframe** 選：
 
 ```
