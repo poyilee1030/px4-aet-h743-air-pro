@@ -6,7 +6,7 @@
 順序：平放 → 機頭朝下 → 平放 → 右邊朝下 → 平放 → 順時針轉 → 平放 → 舉高 1 公尺 → 放回。
 動作不用趕，擺好停住約 2 秒（舉高要 6 秒）就會自動換下一個（桌面會跳通知、響一聲）。
 --baro 只做最後三步。USB 線不夠長、舉不到 1 公尺的話，能舉多高算多高（至少 0.5），
-用捲尺量實際高度，再用 --height 告訴它。可以先錄，之後配 --replay 補上。
+用捲尺量實際高度，再用 --height 告訴它。沒給 --height 就當成目測的 1 公尺，0.5 到 1.5 都合格。可以先錄，之後配 --replay 補上。
 方向錯也算做完，會列在最後。看的是 PX4 換算後的值，也就是 QGroundControl 看到的那一份。
 結束碼：0 = 全部合格；1 = 有不合格；2 = 連不上，或某個動作等太久（預設 5 分鐘，--wait 可以改）。
 """
@@ -26,7 +26,7 @@ TABLE = 0.1          # 沒列的是放在桌上。實測桌上最多 0.074，剛
 TILT = 4.0           # 側面的加速度超過多少算「有傾斜」，約 24 度
 TURN = 60.0          # 轉超過幾度算「有轉」
 MOVED = 0.3          # 高度變化超過幾公尺算「有舉高」。比合格線低，不然一過線就判，永遠合格
-NEAR = 0.15          # 氣壓高度和實際舉的高度最多差幾公尺
+NEAR = 0.15          # 氣壓高度和實際舉的高度最多差幾公尺，有用捲尺量才用這個
 WAIT = 300.0         # 一個動作最多等幾秒
 STEPS = [
     ('flat', '平放在桌上'), ('nose', '機頭朝下約 45 度，停住'), ('flat', '放回平放'),
@@ -90,7 +90,7 @@ def ready(step, window, ref=0.0):
     return side < 1.5 if step == 'flat' else side > TILT
 
 
-def judge(step, window, ref=0.0, height_m=1.0):
+def judge(step, window, ref=0.0, height_m=None):
     """回傳不合格的清單，空的就是合格。ref 是舉高之前、放在桌上的高度。"""
     if not window:
         return ['沒有資料']
@@ -121,7 +121,8 @@ def judge(step, window, ref=0.0, height_m=1.0):
             want(f'{n} 的 z 累計角度', turned(window, f), 0.8 * TURN, 3600)
         want('航向的變化', unwrap([s.yaw for s in window]), 0.5 * TURN, 3600)
     elif step == 'lift':
-        want('高度變化', height(window) - ref, height_m - NEAR, height_m + NEAR)
+        low, high = (0.5, 1.5) if height_m is None else (height_m - NEAR, height_m + NEAR)
+        want('高度變化', height(window) - ref, low, high)
     elif step == 'down':
         want('和舉高前的高度差', height(window) - ref, -0.3, 0.3)
     return bad
@@ -168,7 +169,7 @@ def describe(step, window, ref):
     return f'{vec}，側傾 {window[-1].roll:.0f}、俯仰 {window[-1].pitch:.0f} 度'
 
 
-def run(stream, steps, say, record=lambda step, sample: None, wait=WAIT, height_m=1.0):
+def run(stream, steps, say, record=lambda step, sample: None, wait=WAIT, height_m=None):
     """照順序做完所有動作，回傳不合格的清單。等太久就 TimeoutError。"""
     failed, table, before = [], 0.0, 0.0
     for n, (step, text) in enumerate(steps, 1):
@@ -210,7 +211,7 @@ def main():
     ap.add_argument('--port')
     ap.add_argument('--baro', action='store_true')
     ap.add_argument('--wait', type=float, default=WAIT)
-    ap.add_argument('--height', type=float, default=1.0)
+    ap.add_argument('--height', type=float)
     ap.add_argument('--replay')
     a = ap.parse_args()
     steps = STEPS[-3:] if a.baro else STEPS

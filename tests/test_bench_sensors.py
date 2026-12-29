@@ -98,6 +98,10 @@ class Judge(unittest.TestCase):
     def test_lift(self): self.good('lift', still(FLAT, alt=11.0), ref=10.0)
     def test_lift_drops(self): self.bad('高度', 'lift', still(FLAT, alt=9.0), ref=10.0)
     def test_lift_too_much(self): self.bad('高度', 'lift', still(FLAT, alt=13.0), ref=10.0)
+    # 目測的 1 公尺不準，用說明書的 0.5 到 1.5。用捲尺量過才能要求 ±0.15。
+    def test_lift_by_eye(self): self.good('lift', still(FLAT, alt=10.83), ref=10.0)
+    def test_lift_by_eye_too_little(self): self.bad('高度', 'lift', still(FLAT, alt=10.45), ref=10.0)
+    def test_lift_by_tape_is_strict(self): self.bad('高度', 'lift', still(FLAT, alt=10.83), ref=10.0, height_m=1.0)
     def test_short_lift_with_measured_height(self): self.good('lift', still(FLAT, alt=10.57), ref=10.0, height_m=0.6)
     def test_measured_height_does_not_match(self): self.bad('高度', 'lift', still(FLAT, alt=10.57), ref=10.0, height_m=0.9)
     def test_reversed_with_measured_height(self): self.bad('高度', 'lift', still(FLAT, alt=9.4), ref=10.0, height_m=0.6)
