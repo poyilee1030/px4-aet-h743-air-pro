@@ -79,7 +79,7 @@ USB 識別碼用的是測試號碼，不該隨成品散布，所以這個 repo �
 | `docs/bench-test.md` | 測試版的拆槳測試步驟，指令都和韌體核對過 |
 | `docs/pinout.md` | 給人看的腳位對照表，由 `docs/pins.csv` 產生 |
 | `docs/baseline.md` | 每一步量到的數字與踩過的坑，只追加 |
-| `step_videos/` | 九章教學影片的原始檔：旁白、畫面、製作工具 |
+| `step_videos/` | 十章教學影片的原始檔：旁白、畫面、製作工具 |
 
 ## 教學影片
 
