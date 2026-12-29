@@ -1,0 +1,10 @@
+ERROR [init] param import failed
+ERROR [init] No airframe file found for SYS_AUTOSTART value
+INFO  [dataman] data manager file '/fs/microsd/dataman' size is 68528 bytes
+icm45686 #0 on SPI bus 1 rotation 10
+bmi270 #0 on SPI bus 4 rotation 10
+spa06 #0 on I2C bus 2 address 0x76
+qmc5883l #0 on I2C bus 1 address 0xD
+Starting Main GPS on /dev/ttyS1
+atxxxx #0 on SPI bus 2
+INFO  [uavcan] Node ID 1, bitrate 1000000

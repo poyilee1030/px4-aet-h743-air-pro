@@ -1,0 +1,8 @@
+22:56:35.8 USB disconnect, device number 48
+22:56:46.4 Product: PX4 BL AET-H743-AIR-PRO
+22:56:50.9 USB disconnect, device number 49
+22:56:52.2 Product: PX4 AET-H743-AIR-PRO
+22:58:01.2 USB disconnect, device number 50
+22:58:16.3 Product: PX4 BL AET-H743-AIR-PRO
+22:58:20.9 USB disconnect, device number 51
+22:58:22.2 Product: PX4 AET-H743-AIR-PRO
