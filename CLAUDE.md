@@ -54,7 +54,7 @@
 - defconfig 的項目前提不成立時，NuttX 會直接丟掉，不報錯。`build.sh` 現在會擋；要加例外之前，先查它的 Kconfig 少了什麼。
 - `board.h` 的巨集改名不會報錯，NuttX 只會悄悄用預設值。改之前先在 NuttX 的程式裡搜尋有沒有人讀它。
 - `step_videos/`：每章的旁白 `narr.py`、畫面 `spec.js` 和 `scenes.js`，`engine/` 是共用工具。`*.mp4`、`build/`、`venv/` 不進 repo。影片引用的章釘在 `narr.py` 的 `DOC=…@commit`；改章不用重做影片。做影片時發現章寫錯，記在 `step_videos/errata.md`，並在影片裡更正。
-- `step_videos/engine/` 的 `core.js`、`templates.js`、`film.html` 一改，九支影片的快取都會失效、要全部重畫。
+- `step_videos/engine/` 的 `core.js`、`templates.js`、`film.html` 一改，每一支影片的快取都會失效、要全部重畫。
 - 腳位資料來自 ArduPilot（GPLv3）：只取事實，不複製它的程式碼或文字。
 
 ## 正在執行中的腳本不要改
