@@ -24,6 +24,9 @@
 | 檢查模擬的判斷 | `python3 tests/test_sim_flight.py` | 1 秒 |
 | 核對測試說明裡的指令 | `python3 scripts/check_guide.py docs/bench-test.md <elf>`（`package.sh` 會跑） | 1 秒 |
 | 檢查上面那支工具 | `python3 tests/test_check_guide.py`（要先編過 Air Pro 的韌體） | 1 秒 |
+| 從電腦打飛控的指令（要先接上板子、關掉 QGroundControl） | `.work/venv/bin/python scripts/nsh.py 'ver all' 'dmesg'` | 幾秒 |
+| 實機檢查 IMU 方向和氣壓計 | `.work/venv/bin/python scripts/bench_sensors.py [--csv 檔]`，`--replay 檔` 不用板子 | 約 2 分鐘，要人動手 |
+| 檢查上面兩支工具 | `python3 tests/test_bench_sensors.py && python3 tests/test_nsh.py` | 約 4 秒 |
 | 重新產生腳位對照表 | `python3 scripts/pinout.py`，只檢查加 `--check` | 1 秒 |
 | 看韌體裡的開機腳本 | `python3 scripts/fwromfs.py <elf> [檔名]` | 1 秒 |
 | 產生教學頁 | `python3 scripts/build_book.py` | 1 秒 |
