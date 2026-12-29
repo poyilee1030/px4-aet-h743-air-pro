@@ -80,12 +80,20 @@ dmesg
 
 ```
 param set SYS_AUTOSTART 4001
+```
+
+**再看有沒有羅盤。** `dmesg` 裡有 `qmc5883l #0 on I2C bus 1` 這類的行，就是接著的 GPS 模組裡有羅盤，**跳過下面這一行**。沒有的話才打：
+
+```
 param set SYS_HAS_MAG 0
+```
+
+最後存檔、重開：
+
+```
 param save
 reboot
 ```
-
-**GPS 插座有接附羅盤的 GPS 模組的話，不要打 `SYS_HAS_MAG` 那一行。** `dmesg` 裡有 `qmc5883l #0 on I2C bus 1` 這類的行，就是有找到羅盤。
 
 `SYS_HAS_MAG 0` 是告訴 PX4「沒有羅盤」。Air Pro 板子上沒有羅盤，不改的話 PX4 會一直說找不到羅盤，也不讓解鎖。之後接了外接羅盤再改回 1。
 

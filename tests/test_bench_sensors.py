@@ -7,11 +7,15 @@ import math
 import contextlib
 import io
 import sys
+import tempfile
+import types
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts'))
-from bench_sensors import G, STEPS, Sample, judge, ready, replay, run, unwrap  # noqa: E402
+from bench_sensors import (G, STEPS, Sample, heading, judge, main, pair, ready, replay, run,  # noqa: E402
+                           unwrap)
 
 S45 = G * math.sin(math.radians(45))
 FLAT, NOSE, RIGHT = (0.1, -0.1, -9.7), (-S45, 0.1, -S45), (0.1, -S45, -S45)
@@ -121,6 +125,11 @@ class Run(unittest.TestCase):
     def go(self, parts, steps=STEPS):
         t, out = 0.0, []
         for part in parts:
+            if out and abs(part[0].alt - out[-1].alt) > 0.5:     # 手舉高要時間，不會瞬間到
+                a, b = out[-1].alt, part[0].alt
+                ramp = [s._replace(alt=a + (b - a) * i / 20) for i, s in enumerate(still(FLAT, n=20))]
+                out += [s._replace(t=t + s.t) for s in ramp]
+                t += 1.0
             out += [s._replace(t=t + s.t) for s in part]
             t += part[-1].t + 0.05
         return run(iter(out), steps, lambda *_: None)
@@ -158,6 +167,85 @@ class Recorded(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             bad = run(flip, STEPS[:6], lambda *_: None)
         self.assertTrue(bad and all('IMU2' in b for b in bad), bad)
+
+
+class Jumps(unittest.TestCase):
+    """這塊板子靜止時，航向真的會跳一百多度，GPS 定位時氣壓高度也會跳幾十公尺。"""
+
+    def jumped(self, w, by, at=30):
+        return [s._replace(yaw=(s.yaw + by + 180) % 360 - 180) if i >= at else s for i, s in enumerate(w)]
+
+    def test_yaw_jump_does_not_fail_a_good_turn(self): self.assertEqual(judge('turn', self.jumped(spin(), -169)), [])
+    def test_yaw_jump_does_not_hide_a_bad_turn(self):
+        self.assertTrue(any('航向' in b for b in judge('turn', self.jumped(spin(yaw=-1), 150))))
+    def test_heading_counts_the_real_part(self): self.assertAlmostEqual(heading(spin())[0], 169, delta=2)
+    def test_heading_counts_jumps(self): self.assertEqual(heading(self.jumped(spin(), 150))[1], 1)
+
+    def recalibrated(self, at_step):
+        """舉高 1 公尺再放回，中途 PX4 把氣壓高度平移 71 公尺。"""
+        t, out = 0.0, []
+        ramp = [i / 20 for i in range(20)]
+        for k, alts in enumerate(([10.0] * 100, [10 + r for r in ramp] + [11.0] * 200, [11 - r for r in ramp] + [10.0] * 200)):
+            for n, alt in enumerate(alts):
+                moved = k > at_step or (k == at_step and n >= 60)
+                out.append(still(FLAT, n=1)[0]._replace(t=t, alt=alt + 71 * moved))
+                t += 0.05
+        with contextlib.redirect_stdout(io.StringIO()) as text:
+            bad = run(iter(out), STEPS[-3:], lambda *_: None)
+        self.assertIn('重新校正', text.getvalue())
+        return bad
+
+    def test_baro_recalibrated_on_the_table(self): self.assertEqual(self.recalibrated(0), [])
+    def test_baro_recalibrated_in_the_air(self): self.assertEqual(self.recalibrated(1), [])
+
+
+class Pair(unittest.TestCase):
+    """四種訊息湊成一筆。少一種，或其中一種停了，都要說出來，不能拿舊的充數。"""
+
+    def msgs(self, seconds, dead=None, dies_at=0.0):
+        for i in range(int(seconds * 20)):
+            for k in ('SCALED_IMU', 'SCALED_IMU2', 'HIGHRES_IMU', 'ATTITUDE'):
+                if k == dead and i * 0.05 >= dies_at:
+                    continue
+                f = dict.fromkeys('xacc yacc zacc xgyro ygyro zgyro roll pitch yaw pressure_alt'.split(), 0)
+                yield i * 0.05, types.SimpleNamespace(get_type=lambda k=k: k, time_boot_ms=i * 50, **f)
+
+    def test_all_there(self): self.assertGreater(len(list(pair(self.msgs(3)))), 50)
+    def test_never_arrives(self):
+        with self.assertRaisesRegex(TimeoutError, 'SCALED_IMU2'):
+            list(pair(self.msgs(20, 'SCALED_IMU2')))
+    def test_stops_later(self):
+        with self.assertRaisesRegex(TimeoutError, 'SCALED_IMU2'):
+            list(pair(self.msgs(20, 'SCALED_IMU2', 5)))
+    def test_old_data_keeps_coming(self):
+        # PX4 的 SCALED_IMU 也會因為羅盤有新資料而送出，這時 IMU 的內容是舊的。
+        def frozen():
+            for t, m in self.msgs(20):
+                if m.get_type() == 'SCALED_IMU2':
+                    m.time_boot_ms = min(m.time_boot_ms, 5000)
+                yield t, m
+        with self.assertRaisesRegex(TimeoutError, 'SCALED_IMU2'):
+            list(pair(frozen()))
+
+    def test_attitude_stops(self):
+        with self.assertRaisesRegex(TimeoutError, 'ATTITUDE'):
+            list(pair(self.msgs(20, 'ATTITUDE', 5)))
+    def test_nothing_at_all(self):
+        with self.assertRaises(TimeoutError):
+            list(pair((i, None) for i in range(20)))
+
+
+class Csv(unittest.TestCase):
+    def test_keeps_an_earlier_recording(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / 'a.csv'
+            f.write_text((Path(__file__).parent / 'data/step10-baro.csv').read_text())
+            before = f.read_text()
+            for extra in (['--replay', str(f)], ['--port', '/dev/does-not-exist']):
+                with mock.patch.object(sys, 'argv', ['x', '--baro', '--csv', str(f)] + extra), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(main(), 2)
+                self.assertEqual(f.read_text(), before)
 
 
 class Unwrap(unittest.TestCase):

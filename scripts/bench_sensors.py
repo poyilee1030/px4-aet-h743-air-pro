@@ -13,6 +13,7 @@
 import argparse
 import csv
 import math
+import os
 import statistics
 import subprocess
 import sys
@@ -27,6 +28,9 @@ TILT = 4.0           # 側面的加速度超過多少算「有傾斜」，約 24
 TURN = 60.0          # 轉超過幾度算「有轉」
 MOVED = 0.3          # 高度變化超過幾公尺算「有舉高」。比合格線低，不然一過線就判，永遠合格
 NEAR = 0.15          # 氣壓高度和實際舉的高度最多差幾公尺，有用捲尺量才用這個
+JUMP = 30.0          # 0.05 秒內航向變化和陀螺儀差超過幾度，算航向自己跳，不是真的轉
+RECAL = 0.5          # 0.05 秒內高度變超過幾公尺，算 PX4 重新校正氣壓計，不是真的舉高
+STALE = 1.0          # 資料最多可以舊幾秒
 WAIT = 300.0         # 一個動作最多等幾秒
 STEPS = [
     ('flat', '平放在桌上'), ('nose', '機頭朝下約 45 度，停住'), ('flat', '放回平放'),
@@ -57,6 +61,18 @@ def mean(window, field, axis):
 def unwrap(yaws):
     """一串航向總共轉了幾度，跨過 ±180 也算得對。"""
     return sum((b - a + 180) % 360 - 180 for a, b in zip(yaws, yaws[1:]))
+
+
+def heading(window):
+    """航向實際轉了幾度，和略過了幾次跳動。羅盤沒校正時，航向靜止也會一次跳一百多度。"""
+    total, jumps = 0.0, 0
+    for a, b in zip(window, window[1:]):
+        step = unwrap([a.yaw, b.yaw])
+        if abs(step - math.degrees((b.t - a.t) * b.g1[2])) > JUMP:
+            jumps += 1
+        else:
+            total += step
+    return total, jumps
 
 
 def turned(window, field):
@@ -119,7 +135,7 @@ def judge(step, window, ref=0.0, height_m=None):
     elif step == 'turn':
         for n, f in (('IMU1', 'g1'), ('IMU2', 'g2')):
             want(f'{n} 的 z 累計角度', turned(window, f), 0.8 * TURN, 3600)
-        want('航向的變化', unwrap([s.yaw for s in window]), 0.5 * TURN, 3600)
+        want('航向的變化', heading(window)[0], 0.5 * TURN, 3600)
     elif step == 'lift':
         low, high = (0.5, 1.5) if height_m is None else (height_m - NEAR, height_m + NEAR)
         want('高度變化', height(window) - ref, low, high)
@@ -137,32 +153,54 @@ def tell(text, sound='complete'):
             pass     # 沒有桌面環境也能跑，提示照樣印在畫面上
 
 
+NEEDED = {'SCALED_IMU': 26, 'SCALED_IMU2': 116, 'ATTITUDE': 30, 'HIGHRES_IMU': 105}
+
+
+def pair(messages):
+    """把 (收到的時間, 訊息) 湊成 Sample。少一種、停了、或內容太舊，都丟 TimeoutError，不拿舊的充數。
+
+    沒有訊息時 messages 要給 (時間, None)，這樣什麼都沒收到也會逾時。
+    """
+    last, seen, start = {}, {}, None
+    for now, m in messages:
+        start = now if start is None else start
+        if m is not None:
+            last[m.get_type()], seen[m.get_type()] = m, now
+        for kind in NEEDED:
+            if now - seen.get(kind, start) > (STALE if kind in seen else 5.0):
+                raise TimeoutError(f'{kind} {"停了" if kind in seen else "一直沒有來"}，對應的感測器可能沒有在跑')
+        if m is None or m.get_type() != 'ATTITUDE' or len(last) < len(NEEDED):
+            continue
+        imus = [last['SCALED_IMU'], last['SCALED_IMU2']]
+        for kind, i in zip(('SCALED_IMU', 'SCALED_IMU2'), imus):
+            if m.time_boot_ms - i.time_boot_ms > STALE * 1000:
+                raise TimeoutError(f'{kind} 還在送，但內容是 {(m.time_boot_ms - i.time_boot_ms) / 1000:.1f} 秒前的，IMU 停了')
+        acc = [tuple(v * G / 1000 for v in (i.xacc, i.yacc, i.zacc)) for i in imus]
+        gyr = [tuple(v / 1000 for v in (i.xgyro, i.ygyro, i.zgyro)) for i in imus]
+        yield Sample(m.time_boot_ms / 1000, *acc, *gyr, math.degrees(m.roll), math.degrees(m.pitch),
+                     math.degrees(m.yaw), last['HIGHRES_IMU'].pressure_alt)
+
+
 def samples(port):
     from pymavlink import mavutil
     m = mavutil.mavlink_connection(port, baud=115200)
     if m.wait_heartbeat(timeout=20) is None:
         raise TimeoutError('沒有收到 heartbeat')
-    ids = {'SCALED_IMU': 26, 'SCALED_IMU2': 116, 'ATTITUDE': 30, 'HIGHRES_IMU': 105}
-    for i in ids.values():
+    for i in NEEDED.values():
         m.mav.command_long_send(m.target_system, 1, mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0, i, 50000, 0, 0, 0, 0, 0)
-    last = {}
-    while True:
-        r = m.recv_match(type=list(ids), blocking=True, timeout=5)
-        if r is None:
-            raise TimeoutError('5 秒沒有收到感測器資料')
-        last[r.get_type()] = r
-        if r.get_type() == 'ATTITUDE' and len(last) == len(ids):
-            i1, i2, h = last['SCALED_IMU'], last['SCALED_IMU2'], last['HIGHRES_IMU']
-            acc = [tuple(v * G / 1000 for v in (i.xacc, i.yacc, i.zacc)) for i in (i1, i2)]
-            gyr = [tuple(v / 1000 for v in (i.xgyro, i.ygyro, i.zgyro)) for i in (i1, i2)]
-            yield Sample(r.time_boot_ms / 1000, *acc, *gyr, math.degrees(r.roll), math.degrees(r.pitch),
-                         math.degrees(r.yaw), h.pressure_alt)
+
+    def messages():
+        while True:
+            r = m.recv_match(type=list(NEEDED), blocking=True, timeout=0.5)
+            yield time.monotonic(), r
+
+    yield from pair(messages())
 
 
 def describe(step, window, ref):
     if step == 'turn':
         return (f'陀螺儀 {turned(window, "g1"):.0f} / {turned(window, "g2"):.0f} 度，'
-                f'航向 {unwrap([s.yaw for s in window]):.0f} 度')
+                f'航向 {heading(window)[0]:.0f} 度' + (f'（略過 {heading(window)[1]} 次跳動）' if heading(window)[1] else ''))
     if step in ('lift', 'down'):
         return f'和舉高前差 {height(window) - ref:+.2f} 公尺'
     vec = ' / '.join('(' + ', '.join(f'{mean(window, f, i):.2f}' for i in range(3)) + ')' for f in ('a1', 'a2'))
@@ -181,6 +219,11 @@ def run(stream, steps, say, record=lambda step, sample: None, wait=WAIT, height_
             if s is None or s.t - start > wait:
                 raise TimeoutError(f'沒等到「{text}」')
             record(step, s)
+            if step in ('lift', 'down') and window and abs(s.alt - window[-1].alt) > RECAL:
+                by = s.alt - window[-1].alt
+                print(f'  氣壓高度瞬間變了 {by:+.1f} 公尺，是 PX4 重新校正，基準跟著移', flush=True)
+                table, before = table + by, before + by
+                window.clear()
             window.append(s)
             while window[-1].t - window[0].t > WINDOW.get(step, 1.5):
                 window.pop(0)
@@ -215,12 +258,17 @@ def main():
     ap.add_argument('--replay')
     a = ap.parse_args()
     steps = STEPS[-3:] if a.baro else STEPS
-    out = open(a.csv, 'w', newline='') if a.csv else None
-    log = csv.writer(out) if out else None
-    if log:
-        log.writerow(COLUMNS)
+    if a.csv and os.path.exists(a.csv):
+        print(f'{a.csv} 已經存在，換一個檔名，才不會蓋掉上次的紀錄')
+        return 2
+    out = log = None
 
     def record(step, s):
+        nonlocal out, log
+        if a.csv and out is None:      # 真的有資料才建檔，連不上時不留下空檔
+            out = open(a.csv, 'x', newline='')
+            log = csv.writer(out)
+            log.writerow(COLUMNS)
         if log:
             log.writerow([step, f'{s.t:.3f}'] + [f'{v:.4f}' for v in
                          (*s.a1, *s.a2, *s.g1, *s.g2, s.roll, s.pitch, s.yaw, s.alt)])

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """從電腦打飛控的 MAVLink Console 指令，把輸出印出來。
 
-用法：python3 scripts/nsh.py [--port /dev/ttyACM0] [--wait 秒] '指令' ['指令' ...]
+用法：python3 scripts/nsh.py [--port /dev/ttyACM0] [--wait 秒] [--timeout 秒] '指令' ['指令' ...]
 不給 --port 就自己找 PX4（跳過 bootloader）。--wait 是最多等板子出現幾秒，預設 20。
-一個指令 15 秒沒有結束就停下來，結束碼 1。只做傳話，不判斷結果對不對。
+一個指令超過 --timeout（預設 15 秒）沒有結束就停下來，結束碼 1。只做傳話，不判斷結果對不對。
 """
 import argparse
 import glob
@@ -42,7 +42,11 @@ class Console:
         if hb.autopilot != mavutil.mavlink.MAV_AUTOPILOT_PX4:
             raise RuntimeError(f"這不是 PX4（autopilot={hb.autopilot}）")
         self.write("\n")
-        self.read(5)
+        try:
+            self.read(5)
+        except TimeoutError:
+            self.close()
+            raise
 
     def write(self, text):
         mav = self.mavutil.mavlink
@@ -72,6 +76,14 @@ class Console:
         return text[:-len(PROMPT)].rstrip("\n")
 
 
+    def close(self):
+        """告訴 PX4 這個主控台不用了（不帶 RESPOND）。不關的話，逾時的指令會留給下一次執行。"""
+        mav = self.mavutil.mavlink
+        self.m.mav.serial_control_send(mav.SERIAL_CONTROL_DEV_SHELL, 0, 0, 0, 0, [0] * 70)
+        time.sleep(0.2)     # 等它送出去
+        self.m.close()
+
+
 def wait_port(seconds):
     end = time.time() + seconds
     while True:
@@ -85,17 +97,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port")
     ap.add_argument("--wait", type=float, default=20)
+    ap.add_argument("--timeout", type=float, default=15)
     ap.add_argument("commands", nargs="+")
     a = ap.parse_args()
     port = a.port or wait_port(a.wait)
     if not port:
         sys.exit("找不到 PX4 的序列埠")
+    c = None
     try:
         c = Console(port)
         for cmd in a.commands:
-            print(f"$ {cmd}\n{c.run(cmd)}", flush=True)
+            print(f"$ {cmd}\n{c.run(cmd, a.timeout)}", flush=True)
     except (TimeoutError, RuntimeError, OSError) as e:
         sys.exit(f"失敗：{e}")
+    finally:
+        if c:
+            c.close()
 
 
 if __name__ == "__main__":
