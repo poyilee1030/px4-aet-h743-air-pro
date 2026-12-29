@@ -1,7 +1,7 @@
 # 在 Ubuntu 上燒錄最小韌體
 
 > **這份韌體不能飛，也沒有馬達輸出。** 它只用來確認三件事：燒得進去、開得了機、退得回 ArduPilot。
-> 備份、燒錄、開機、還原在 2026-12-28 於一塊 Air Pro 上做過一次，都成功。用 QGroundControl 連線（第 5 節）還沒試過，那天是用程式連的。
+> 備份、燒錄、開機、還原在 2026-12-28 於一塊 Air Pro 上做過一次，都成功。用 QGroundControl 連線（第 5 節）在 2026-12-29 用完整測試版試過，連得上。
 
 ## 開始之前
 
@@ -22,8 +22,8 @@ chmod +x QGroundControl-x86_64.AppImage
 ```
 
 - 趁板子還是 ArduPilot，用 QGroundControl 連上，做兩件事：
-  - **Vehicle Configuration** → **Parameters** → **Tools** → **Save to file...**，另存一份參數檔，多一層保險。
-  - 板上儲存的飛行紀錄要留的話，在 **Analyze Tools** → **Onboard Logs** 下載。這份韌體不會碰它，但之後的版本可能會格式化。
+  - **Configure** → **Parameters** → **Tools** → **Save to file...**，另存一份參數檔，多一層保險。
+  - 板上儲存的飛行紀錄要留的話，在 **Analyze** → **Onboard Logs** 下載。這份韌體不會碰它，但之後的版本可能會格式化。
 
 ## 準備檔案
 
@@ -149,13 +149,13 @@ watch -n 0.5 'ls -l /dev/serial/by-id/ 2>/dev/null'
 
 這塊板子沒有專屬的 USB 識別碼，QGroundControl **不會自動連上**，要手動加一次：
 
-1. 左上角圖示 → **Application Settings** → **Comm Links** → **Add**。
+1. 左上角圖示 → **Settings** → **Comm Links**，在 **Add New Link** 旁按 **Add**。
 2. Type 選 **Serial**，Serial Port 選藍燈開始快閃之後看到的那個 `ttyACM`，Baud Rate 選 115200。
 3. 儲存後按 **Connect**。
 
 連上後會有很多「感測器不見了」的警告，這是正常的。主控台裡很多行 `param 65535 invalid` 也是：最小韌體沒有編進那些參數所屬的功能。
 
-到 **Analyze Tools** → **MAVLink Console**，輸入下面兩行，把結果存下來：
+到 **Analyze** → **MAVLink Console**，輸入下面兩行，把結果存下來：
 
 ```
 ver all

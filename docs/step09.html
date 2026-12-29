@@ -41,7 +41,7 @@ figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:
 details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
 </style></head>
 <body>
-<nav class="bar top"><a href="step08.html">← Step 8：遙控、GPS、數傳、CAN、圖傳</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 9</span>
+<nav class="bar top"><a href="step08.html">← Step 8：遙控、GPS、數傳、CAN、圖傳</a><a href="index.html">↑ 目錄</a><a href="step10.html">Step 10：板子說往右，真的是往右嗎 →</a></nav><main><span class="badge">Step 9</span>
 <h1>交給你之前，在電腦上能查的都查完</h1>
 <p class="lead">韌體的功能已經齊了。這一章做三件交貨前的事：讓飛控程式在電腦裡真的飛一次、寫出你在桌上要做的測試、把檔案打包好，並證明別人照著做會得到同一份檔案。</p>
 
@@ -177,5 +177,5 @@ for f in .work/out/release-step9/*.hex; do cmp "$f" ".work/clean/out/release-ste
 <details><summary>為什麼不直接用完整版做 Step 4？</summary><p>功能越多，開機失敗時越難知道是哪裡錯。最小韌體只有燈、USB 和參數，它開得起來，就代表時脈、記憶體、燒錄位址都對。</p></details>
 <details><summary>模擬會飛，那 Air Pro 的姿態控制還需要調嗎？</summary><p>要。模擬的飛機重量、馬達推力都是理想值。你的飛機要另外調參數，那是試飛階段的事。</p></details>
 <details><summary>兩次編出來完全相同，為什麼重要？</summary><p>這樣任何人都能確認，你手上的檔案就是這份公開的原始碼編出來的，中間沒有多加東西。</p></details>
-</main><nav class="bar bot"><a href="step08.html">← Step 8：遙控、GPS、數傳、CAN、圖傳</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</main><nav class="bar bot"><a href="step08.html">← Step 8：遙控、GPS、數傳、CAN、圖傳</a><a href="index.html">↑ 目錄</a><a href="step10.html">Step 10：板子說往右，真的是往右嗎 →</a></nav>
 </body></html>

@@ -4,12 +4,14 @@
 用法: python3 tests/test_bench_sensors.py
 """
 import math
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts'))
-from bench_sensors import G, Sample, judge, ready, run, unwrap  # noqa: E402
+from bench_sensors import G, STEPS, Sample, judge, ready, replay, run, unwrap  # noqa: E402
 
 S45 = G * math.sin(math.radians(45))
 FLAT, NOSE, RIGHT = (0.1, -0.1, -9.7), (-S45, 0.1, -S45), (0.1, -S45, -S45)
@@ -137,6 +139,25 @@ class Run(unittest.TestCase):
 
     def test_baro_reversed(self):
         self.assertTrue(self.go([still(FLAT), still(FLAT, alt=9.0, n=150), still(FLAT, alt=10.0, n=150)]))
+
+
+class Recorded(unittest.TestCase):
+    """2026-12-29 在真的板子上錄的。改門檻之後，結論不能跟著變。"""
+
+    DATA = Path(__file__).resolve().parent / 'data'
+
+    def go(self, name, steps):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return run(replay(self.DATA / name), steps, lambda *_: None)
+
+    def test_directions(self): self.assertEqual(self.go('step10-orientation.csv', STEPS[:6]), [])
+    def test_baro(self): self.assertEqual(self.go('step10-baro.csv', STEPS[-3:]), [])
+
+    def test_second_imu_reversed(self):
+        flip = (s._replace(a2=tuple(-v for v in s.a2)) for s in replay(self.DATA / 'step10-orientation.csv'))
+        with contextlib.redirect_stdout(io.StringIO()):
+            bad = run(flip, STEPS[:6], lambda *_: None)
+        self.assertTrue(bad and all('IMU2' in b for b in bad), bad)
 
 
 class Unwrap(unittest.TestCase):

@@ -8,7 +8,7 @@
 <li>所有指令都在 repo 根目錄執行，也就是 <code>git clone</code> 完、<code>cd px4-aet-h743-air-pro</code> 之後的位置。</li>
 <li>左邊有藍條的是要你貼上執行的指令，沒有藍條的黑底區塊是跑出來的結果或原始碼。</li>
 <li>每一章停在它那個 step 完成時的樣子。要重現舊章，先 <code>git checkout</code> 到那一章的版本。</li>
-<li>第 1 到 8 章（第 4 章除外）寫的時候用 PX4 v1.18.0，後來換成 v1.17.0，數字和輸出都重跑過。切回舊章之後，再拿三個現在的檔案過去，才會和頁面上的結果相同：<code>git checkout main -- scripts/env.sh scripts/fwpins.py boards/aeroeggtech/h743-air-pro/src/hw_config.h</code>。第 9 章直接用 <code>main</code>。<b class="no">第 3、5、6、7 章的韌體 USB 不能通訊，不要燒</b>，原因在第 4 章。</li>
+<li>第 1 到 8 章（第 4 章除外）寫的時候用 PX4 v1.18.0，後來換成 v1.17.0，數字和輸出都重跑過。切回舊章之後，再拿三個現在的檔案過去，才會和頁面上的結果相同：<code>git checkout main -- scripts/env.sh scripts/fwpins.py boards/aeroeggtech/h743-air-pro/src/hw_config.h</code>。第 9 章之後直接用 <code>main</code>。<b class="no">第 3、5、6、7 章的韌體 USB 不能通訊，不要燒</b>，原因在第 4 章。</li>
 </ul>
 <p>顏色在每一章都代表同一個角色：</p>
 <div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>

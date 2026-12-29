@@ -100,7 +100,7 @@ def judge(step, window, ref=0.0, height_m=None):
 
     def want(name, value, low, high):
         if not low <= value <= high:
-            bad.append(f'{name} 是 {value:.2f}，應該在 {low:g} 到 {high:g}')
+            bad.append(f'{name} 是 {value:.3f}，應該在 {low:g} 到 {high:g}')
 
     if step == 'flat':
         for n, f in (('IMU1', 'a1'), ('IMU2', 'a2')):
@@ -190,7 +190,7 @@ def run(stream, steps, say, record=lambda step, sample: None, wait=WAIT, height_
                 if ready('flat', rest) and settled(rest) and abs(height(rest) - before) < 0.1:
                     table = before = height(rest)
         bad = judge(step, window, table, height_m)
-        print(f'  {"不合格" if bad else "合格"}：{describe(step, window, table)}', *(f'\n  - {b}' for b in bad), flush=True)
+        print(f'  {"不合格" if bad else "合格"}：{describe(step, window, table)}', *(f'\n  - {b}' for b in bad), sep='', flush=True)
         failed += [f'{text}：{b}' for b in bad]
         before = height(window)
         if step == 'flat':

@@ -1,6 +1,6 @@
 # 拆槳測試說明（完整測試版韌體）
 
-> **這份韌體還不能飛。** 它只編譯和核對過，沒有在真的 Air Pro 上跑過。這份說明是拿來找問題的，不是試飛前檢查。
+> **這份韌體還不能飛。** 第 1 到 3 節（燒錄、開機、感測器）在 2026-12-29 於一塊 Air Pro 上做過，都通過；第 4 節之後還沒做過。這份說明是拿來找問題的，不是試飛前檢查。
 > 畫面和文字可能和你看到的不同，不同的地方請記下來。
 
 ## 開始之前
@@ -18,7 +18,7 @@
 - 看到「停下來的條件」就停，不要跳到下一節。
 - `flash-ubuntu.md` 裡寫的 `step3` 檔案，是上一次的那一組。留在 `~/air-pro/step3`，不要刪。
 
-**打指令的地方：** QGroundControl 的 **Analyze Tools** → **MAVLink Console**。`param` 開頭的可以整段貼上；其他指令**一次只貼一行**，跑完再貼下一行。`listener` 印出來的內容很長，只看說明裡提到的欄位就好。
+**打指令的地方：** QGroundControl 的 **Analyze** → **MAVLink Console**。`param` 開頭的可以整段貼上；其他指令**一次只貼一行**，跑完再貼下一行。`listener` 印出來的內容很長，只看說明裡提到的欄位就好。
 
 ## 1. 燒錄
 
@@ -76,7 +76,7 @@ dmesg
 
 **剛清空過晶片的話，** `dmesg` 還會有 `param import failed`，也會響錯誤音，因為還沒有存過參數。下面存檔、重開之後就不該再有，還有的話要回報。
 
-**先選機架。** 不選的話，多旋翼的控制程式不會啟動，開機時會響錯誤音，`dmesg` 裡有 `No airframe file found`。選好、重開之後就不該再有。四軸 X 型是 4001，其他機型在 QGroundControl 的 **Vehicle Configuration** → **Airframe** 選：
+**先選機架。** 不選的話，多旋翼的控制程式不會啟動，開機時會響錯誤音，`dmesg` 裡有 `No airframe file found`。選好、重開之後就不該再有。四軸 X 型是 4001，其他機型在 QGroundControl 的 **Configure** → **Airframe** 選：
 
 ```
 param set SYS_AUTOSTART 4001
@@ -92,6 +92,8 @@ reboot
 這時候所有馬達輸出都還是「不使用」，這是預設值。
 
 **停下來的條件：** 重開後 `param show SYS_AUTOSTART` 不是 4001，代表參數沒有存起來。
+
+**再斷電重插 3 次。** 每次先在 QGroundControl 按 Disconnect，拔 USB，插回後等 10 秒再按 Connect（太早按，它還沒準備好，要多試幾次）。每次都要連得上，`SYS_AUTOSTART` 都要是 4001。
 
 ## 3. 感測器
 
@@ -152,7 +154,7 @@ listener sensor_gyro -i 1 -n 20 -r 2
 
 **正常：** 轉的時候，`z` 是正的；停住時接近 0。兩顆都要這樣。
 
-最後看 QGroundControl 首頁的姿態儀：機頭朝下、往右傾，畫面要跟著往同一個方向動。
+最後看 QGroundControl 主畫面（**Fly**）右下角的姿態儀。預設是羅盤外圈的兩段弧線，不好認；在上面按右鍵，改選 **Horizontal Compass & Attitude**，左邊那顆球就是。機頭朝下，地平線往上移；往右傾，地平線變成右邊高、左邊低。它畫的是從飛機裡往外看的樣子，所以方向和板子相反才對。
 
 **停下來的條件：** 兩顆 IMU 彼此不一樣，或怎麼換機頭、換面都對不起來，**就不要做第 4 節**，把 `x`、`y`、`z` 記下來回報。方向錯的話，馬達會往錯的方向修正。
 
@@ -164,7 +166,7 @@ listener vehicle_air_data
 
 記下 `baro_alt_meter`，把板子舉高 1 公尺，等 5 秒再打一次。
 
-**正常：** 數字增加大約 1（0.5 到 1.5 都可以），放回桌上後大致回到原值。
+**正常：** 數字增加大約 1（0.5 到 1.5 都可以），放回桌上後大致回到原值。氣壓高度放著不動也會慢慢漂，實測 12 分鐘漂了 0.7 公尺，所以要一口氣做完。整個數字突然跳幾十公尺是 GPS 定位後 PX4 自動校正，不是壞掉。
 
 ### 3.5 放 10 分鐘
 
@@ -376,7 +378,7 @@ PX4 不會限制檔案大小，寫滿為止。`avg` 超過 130 KiB/s 的話，10
 
 **抓下來、清掉之後，再開始下一次記錄。**
 
-用 QGroundControl 的 **Analyze Tools** → **Onboard Logs** 抓下來，用 [PlotJuggler](https://plotjuggler.io/) 打開，看得到資料、長度大約 10 分鐘就算過。（上傳到 logs.px4.io 也可以看，但別人可能看得到，裡面會有 GPS 位置。）
+用 QGroundControl 的 **Analyze** → **Onboard Logs** 抓下來，用 [PlotJuggler](https://plotjuggler.io/) 打開，看得到資料、長度大約 10 分鐘就算過。（上傳到 logs.px4.io 也可以看，但別人可能看得到，裡面會有 GPS 位置。）
 
 最後重新上電 5 次（USB 和電池都拔掉才算），每次都打 `df -h`，每次都要看得到 `/fs/microsd`。
 
@@ -393,7 +395,7 @@ listener input_rc
 
 **正常：** `Valid known packet CRCs` 一直增加，`Invalid CRCs` 幾乎不動。`rc_lost` 是 False，`values` 會跟著搖桿變。
 
-到 QGroundControl 的 **Vehicle Configuration** → **Radio** 做校正，每個通道的方向和行程都要對。
+到 QGroundControl 的 **Configure** → **Radio** 做校正，每個通道的方向和行程都要對。
 
 **接著關掉遙控器**，等 2 秒，再打一次 `listener input_rc`。
 
@@ -409,7 +411,7 @@ SBUS 接收機要改兩個參數再重開：`RC_CRSF_PRT_CFG` 改成 0，`RC_SBU
 listener battery_status
 ```
 
-看 `voltage_v`。和電表差超過 2% 的話，到 QGroundControl 的 **Vehicle Configuration** → **Power** 輸入電表的數字，讓它算新的 `BAT1_V_DIV`。電流也要用電流表校正，預設值只是起點。順便設好電池的節數 `BAT1_N_CELLS`。
+看 `voltage_v`。和電表差超過 2% 的話，到 QGroundControl 的 **Configure** → **Power** 輸入電表的數字，讓它算新的 `BAT1_V_DIV`。電流也要用電流表校正，預設值只是起點。順便設好電池的節數 `BAT1_N_CELLS`。
 
 ### 6.3 蜂鳴器、相機切換
 

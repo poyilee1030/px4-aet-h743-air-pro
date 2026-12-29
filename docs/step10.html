@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Step 10：板子說往右，真的是往右嗎</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>:root{color-scheme:dark;--bg:#121512;--panel:#1a1f1b;--line:#323a33;--ink:#e6e9e1;--mut:#9ea99d;
+--host:#86b9f5;--px4:#c6a8f7;--board:#7fd592;--hw:#e8bd5a;--bad:#ff8d7e;--good:#7fd592;--key:#f0d58a}
+*{box-sizing:border-box}html{scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main,nav.bar{max-width:67.5rem;margin:0 auto;padding:0 1.25rem}
+nav.bar{display:flex;justify-content:space-between;gap:1rem;padding-top:1rem;padding-bottom:1rem;font-size:15px}
+nav.bar.top{border-bottom:1px solid var(--line)}nav.bar.bot{border-top:1px solid var(--line);margin-top:4rem}
+a{color:var(--host);text-underline-offset:3px}.off{color:var(--mut)}
+h1{font-size:2.5rem;line-height:1.2;margin:.6rem 0 1rem;letter-spacing:.01em}
+h2{font-size:1.65rem;line-height:1.3;margin:3.6rem 0 1rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:2.2rem 0 .6rem}
+.badge{display:inline-block;background:var(--board);color:#0d140e;font-weight:700;border-radius:4px;padding:.05rem .6rem;margin-top:2.2rem}
+.lead{font-size:1.12rem}b.ok{color:var(--good)}b.no{color:var(--bad)}b.key{color:var(--key)}
+code,pre,.s-mono,.s-key{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-variant-ligatures:none}
+code{font-size:.88em;background:#232a24;border-radius:4px;padding:.08em .34em}
+table{border-collapse:collapse;width:100%;margin:1.1rem 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}td.new::after{content:"新增";color:var(--board);font-size:12.5px;margin-left:.5em}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;font-size:15px;color:var(--mut);margin:1rem 0}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.45em}
+.c-host{background:var(--host)}.c-px4{background:var(--px4)}.c-board{background:var(--board)}.c-hw{background:var(--hw)}
+.card,.note{background:var(--panel);border-radius:8px;padding:1rem 1.25rem;margin:1.3rem 0}
+.card h3,.note h3{margin-top:.2rem}.note.warn{outline:1px solid var(--bad)}
+.src,.cmd,.out{margin:1.2rem 0;border-radius:8px;overflow:hidden;background:#0c0f0c}
+.src figcaption,.cmd figcaption,.out figcaption{font-size:14px;padding:.4rem .9rem;color:var(--mut);background:var(--panel)}
+.cmd{border-left:4px solid var(--host)}.cmd figcaption{color:var(--host)}
+pre{margin:0;padding:.8rem .9rem;font-size:14px;line-height:1.6;overflow-x:auto}
+.src pre span.l{display:block;padding-left:3.6rem;position:relative}
+.src pre span.l::before{content:attr(data-n);position:absolute;left:0;width:2.8rem;text-align:right;color:#667066;user-select:none}
+.src pre span.hl{background:#24331f;box-shadow:inset 3px 0 var(--board)}.src pre em{font-style:normal;color:#93a58f}
+.out b.n,ol.n li::marker{color:var(--key)}
+figure.fig{margin:1.6rem 0;background:var(--panel);border-radius:8px;padding:1rem}
+figure.fig svg{width:100%;height:auto;display:block}figure.fig figcaption{color:var(--mut);font-size:15px;margin-top:.6rem}
+.s-box{fill:#20271f;stroke:var(--line)}.s-lbl{font-size:13px;fill:var(--ink)}.s-sm{font-size:11.5px;fill:var(--mut)}
+.s-mono{font-size:11.5px;fill:var(--ink)}.s-key{font-size:12.5px;fill:var(--key)}
+.err{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.err>div{background:var(--panel);border-radius:8px;padding:.9rem 1.1rem}
+.err h3{margin:.1rem 0 .4rem;color:var(--bad)}.err p{margin:.35rem 0}
+details{background:var(--panel);border-radius:8px;padding:.7rem 1.1rem;margin:.7rem 0}summary{cursor:pointer;font-weight:600}
+</style></head>
+<body>
+<nav class="bar top"><a href="step09.html">← Step 9：模擬起降、拆槳測試說明、完整測試版</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav><main><span class="badge">Step 10</span>
+<h1>板子說往右，真的是往右嗎</h1>
+<p class="lead">方向錯的飛控，起飛那一刻就會往錯的方向修正。前面用算的確認過方向，這一章把功能齊全的測試版燒進板子，拿在手上轉，看它說的和手上做的是不是同一件事。</p>
+
+<table>
+<tr><th>小節</th><th>檔案</th><th>做什麼</th></tr>
+<tr><td><a href="#s1">10.1</a></td><td><code>docs/bench-test.md</code></td><td>燒錄和測試的步驟，這次第一次照著做到第 3 節</td></tr>
+<tr><td><a href="#s2">10.2</a></td><td class="new"><code>scripts/bench_sensors.py</code></td><td>提示你擺板子，每擺好一個動作就判斷一次</td></tr>
+<tr><td>—</td><td class="new"><code>scripts/nsh.py</code></td><td>從電腦打飛控的指令，不用開 QGroundControl</td></tr>
+<tr><td><a href="#s2">10.2</a></td><td class="new"><code>tests/data/step10-*.csv</code></td><td>這次在真板子上錄的感測器資料，沒有板子也能重放</td></tr>
+</table>
+
+<div class="card"><h3>這一章的一句話</h3>
+<p><b class="key">工具說不合格，先看原始紀錄，再決定是誰錯。</b>這次的三個不合格都不是板子的問題。</p>
+<p>這一章做到的是<b class="ok">實機通過</b>：兩顆 IMU 的讀值和方向、氣壓計、QGroundControl 連線、參數斷電後還在。馬達和飛行紀錄還沒測，<b class="no">不能飛</b>。</p></div>
+
+<div class="legend"><span><i class="c-host"></i>你的電腦與腳本</span><span><i class="c-px4"></i>PX4 官方程式</span><span><i class="c-board"></i>這個 repo 寫的板級設定</span><span><i class="c-hw"></i>實體硬體</span></div>
+
+<div class="note"><h3>先認識幾個詞</h3>
+<table>
+<tr><th>詞</th><th>意思</th><th>這一章為什麼碰到它</th></tr>
+<tr><td><b>IMU</b></td><td>量加速度和旋轉速度的晶片。這塊板子有兩顆：IMU1 是 ICM-45686，IMU2 是 BMI270</td><td>兩顆裝的方向不一定相同，要各自確認</td></tr>
+<tr><td><b>x、y、z</b></td><td>PX4 規定 x 朝機頭、y 朝右、z 朝下</td><td>判斷方向就是看這三個數字的正負</td></tr>
+<tr><td><b>側傾、俯仰、航向</b></td><td>往左右倒、機頭上下、機頭朝哪裡，單位是度。合起來叫姿態</td><td>PX4 用 IMU 算出來，QGroundControl 顯示的就是它</td></tr>
+<tr><td><b>氣壓高度</b></td><td>空氣越高越稀薄，所以量氣壓可以換算高度</td><td>舉高板子，數字要跟著上升</td></tr>
+</table>
+<p>方向換算的規則在<a href="step05.html">第 5 章</a>，DFU 和清空在<a href="step03.html">第 3 章</a>。</p></div>
+
+<h2 id="s1">10.1 燒進去之前和第一次開機</h2>
+<p>板子上是還原回來的 ArduPlane。清空晶片不會動到另一顆儲存晶片，但沒有人知道 PX4 開機後會不會把它格式化，所以先把裡面 33 個檔複製出來，每一個都和板子自己算的校驗碼核對。</p>
+<p>燒錄照 <a href="bench-test.md">docs/bench-test.md</a> 第 1 節。開機後，飛控自己的開機紀錄裡有這幾行：</p>
+<figure class="out"><figcaption>實跑輸出 — 節錄：只留和周邊有關的行。前兩行是剛清空、還沒選機架，正常</figcaption><pre>ERROR [init] param import failed
+ERROR [init] No airframe file found for SYS_AUTOSTART value
+INFO  [dataman] data manager file '/fs/microsd/dataman' size is 68528 bytes
+icm45686 #0 on SPI bus 1 rotation 10
+bmi270 #0 on SPI bus 4 rotation 10
+spa06 #0 on I2C bus 2 address 0x76
+qmc5883l #0 on I2C bus 1 address 0xD
+Starting Main GPS on /dev/ttyS1
+atxxxx #0 on SPI bus 2
+INFO  [uavcan] Node ID 1, bitrate 1000000</pre></figure>
+<table>
+<tr><th>原本以為</th><th>實際上</th></tr>
+<tr><td>PX4 可能會重新格式化儲存晶片</td><td class="ok">沒有。它直接用 ArduPilot 的檔案系統，舊檔都還在</td></tr>
+<tr><td>飛行紀錄有 4 個</td><td>清單有 4 個編號，只有 1 個有內容</td></tr>
+<tr><td>板子上沒有羅盤，要把 <code>SYS_HAS_MAG</code> 設成 0</td><td>插著的 GPS 模組裡就有一顆羅盤（<code>qmc5883l</code>），所以維持 1</td></tr>
+</table>
+
+<h2 id="s2">10.2 bench_sensors.py 怎麼判斷方向對不對</h2>
+<h3>先跑一次：重放這次的錄影，不需要板子</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；1 秒）</figcaption><pre>python3 scripts/bench_sensors.py --replay tests/data/step10-orientation.csv</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 括號裡是 IMU1 / IMU2 的 x、y、z，單位 m/s²。結束碼是 2，因為最後一步沒錄到</figcaption><pre>1/9 平放在桌上
+  合格：(-0.11, -0.02, -9.80) / (0.08, -0.17, -9.58)，側傾 0、俯仰 -0 度
+2/9 機頭朝下約 45 度，停住
+  合格：(-5.93, 0.01, -7.70) / (-5.81, -0.15, -7.77)，側傾 -0、俯仰 -40 度
+3/9 放回平放
+  合格：(-0.06, -0.02, -9.80) / (0.14, -0.16, -9.81)，側傾 0、俯仰 -1 度
+4/9 右邊朝下約 45 度，停住
+  合格：(0.32, -5.65, -7.99) / (0.56, -5.84, -7.93)，側傾 39、俯仰 2 度
+5/9 放回平放
+  合格：(-0.09, -0.02, -9.80) / (0.11, -0.16, -9.81)，側傾 0、俯仰 -1 度
+6/9 平放著，從上面看順時針轉 90 度以上
+  合格：陀螺儀 102 / 101 度，航向 105 度
+7/9 平放，不要動
+  不合格：(-0.07, 0.83, -9.77) / (0.12, 0.68, -9.79)，側傾 -4、俯仰 -1 度
+  - IMU1 的 y 是 0.833，應該在 -0.5 到 0.5
+  - IMU2 的 y 是 0.684，應該在 -0.5 到 0.5
+8/9 保持水平，舉高 1 公尺，停住 10 秒
+  不合格：和舉高前差 +0.50 公尺
+  - 高度變化 是 0.496，應該在 0.5 到 1.5
+9/9 放回桌上，不要動
+失敗：沒等到「放回桌上，不要動」</pre></figure>
+<p>前六步就是方向測試，<b class="ok">全部合格</b>。第 7 步之後的不合格是真的：轉完之後板子沒有放平，也沒有舉到 1 公尺。氣壓計後來另外重做，在 <a href="#s4">10.4</a>。</p>
+
+<h3>停住不動的時候，加速度計量到的是「往上撐的力」</h3>
+<figure class="fig"><svg viewBox="0 0 900 250" role="img" aria-label="平放、機頭朝下、右邊朝下、順時針轉四個動作，各自應該看到的讀值正負">
+<defs><marker id="v1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--key)"/></marker></defs>
+<g><rect x="35" y="95" width="130" height="16" rx="4" class="s-box" style="stroke:var(--hw)"/><circle cx="160" cy="103" r="6" fill="var(--hw)"/><line x1="100" y1="92" x2="100" y2="45" stroke="var(--key)" stroke-width="3" marker-end="url(#v1)"/></g>
+<g transform="rotate(40 325 103)"><rect x="260" y="95" width="130" height="16" rx="4" class="s-box" style="stroke:var(--hw)"/><circle cx="385" cy="103" r="6" fill="var(--hw)"/></g><line x1="325" y1="90" x2="325" y2="45" stroke="var(--key)" stroke-width="3" marker-end="url(#v1)"/>
+<g transform="rotate(39 550 103)"><rect x="485" y="95" width="130" height="16" rx="4" class="s-box" style="stroke:var(--hw)"/></g><line x1="550" y1="90" x2="550" y2="45" stroke="var(--key)" stroke-width="3" marker-end="url(#v1)"/><text class="s-sm" x="617" y="160" text-anchor="middle">右</text><text class="s-sm" x="487" y="58" text-anchor="middle">左</text>
+<rect x="725" y="65" width="100" height="70" rx="6" class="s-box" style="stroke:var(--hw)"/><circle cx="775" cy="73" r="6" fill="var(--hw)"/><path d="M 735 45 Q 775 20 818 45" fill="none" stroke="var(--key)" stroke-width="3" marker-end="url(#v1)"/>
+<text class="s-lbl" x="100" y="190" text-anchor="middle" font-weight="700">平放</text><text class="s-lbl" x="325" y="190" text-anchor="middle" font-weight="700">機頭朝下</text><text class="s-lbl" x="550" y="190" text-anchor="middle" font-weight="700">右邊朝下（從後面看）</text><text class="s-lbl" x="775" y="190" text-anchor="middle" font-weight="700">順時針轉（從上面看）</text>
+<text class="s-key" x="100" y="214" text-anchor="middle">z = -9.8</text><text class="s-key" x="325" y="214" text-anchor="middle">x 變負</text><text class="s-key" x="550" y="214" text-anchor="middle">y 變負</text><text class="s-key" x="775" y="214" text-anchor="middle">角速度 z 為正</text>
+<text class="s-sm" x="100" y="236" text-anchor="middle">-9.80 / -9.58</text><text class="s-sm" x="325" y="236" text-anchor="middle">-5.93 / -5.81</text><text class="s-sm" x="550" y="236" text-anchor="middle">-5.65 / -5.84</text><text class="s-sm" x="775" y="236" text-anchor="middle">+102 / +101 度</text>
+</svg><figcaption>圖 10.1 — 圓點是機頭，黃色箭頭是桌面或手往上撐的力。最下面一列是這次 IMU1 / IMU2 量到的</figcaption></figure>
+<p>桌面往上撐，而 z 朝下，所以平放時 z 是負的。機頭朝下時，往上的方向有一部分指向機尾，所以 x 變負。</p>
+<p>每個動作都檢查三樣東西，缺一不可：</p>
+<table>
+<tr><th>看什麼</th><th>抓得到什麼錯</th></tr>
+<tr><td>IMU1 的正負</td><td>這一顆的方向設錯</td></tr>
+<tr><td>IMU2 的正負</td><td>只有另一顆設錯。飛行中換用它的時候才會出事</td></tr>
+<tr><td>PX4 算出來的姿態</td><td>感測器對，但後面的計算或設定錯</td></tr>
+</table>
+<p>姿態另外也在 QGroundControl 的姿態儀上用眼睛看過。往右傾時，地平線會變成右邊高，因為它畫的是從飛機裡往外看的樣子。</p>
+
+<h2 id="s3">10.3 判斷程式第一次為什麼報錯三個</h2>
+<p>第一次在板子上跑，結果是「3 項不合格」：</p>
+<figure class="out"><figcaption>實跑輸出 — 節錄：第一版程式在板子上的第 5、7、8 步</figcaption><pre>21:22:28 5/9 放回平放
+  不合格：(-0.07, -0.38, -9.77) / (0.13, -0.55, -9.78)，側傾 0、俯仰 -1 度 
+  - IMU2 的 y 是 -0.55，應該在 -0.5 到 0.5
+21:22:52 7/9 平放，不要動
+  不合格：(1.14, 0.32, -9.70) / (1.29, 0.18, -9.70)，側傾 3、俯仰 4 度 
+  - IMU1 的 x 是 1.14，應該在 -0.5 到 0.5 
+  - IMU2 的 x 是 1.29，應該在 -0.5 到 0.5
+21:22:53 8/9 保持水平，舉高 1 公尺，停住 10 秒
+  合格：高度 +0.50 公尺</pre></figure>
+<p>看原始紀錄才知道，第 5 步判斷時板子才剛要放下，第 7 步<b>還拿在手上</b>。第 8 步更糟：它說合格，但那個合格沒有意義。</p>
+<table>
+<tr><th>第一版的寫法</th><th>結果</th><th>現在</th></tr>
+<tr><td>抖動小於 0.6 m/s² 就算「放好了」</td><td class="no">拿在手上移動約 0.25，也算放好</td><td>桌上實測最多 0.074，改成 0.1</td></tr>
+<tr><td>轉超過 60 度就判斷</td><td class="no">還在轉，就進到下一步</td><td>轉完、停住才判斷</td></tr>
+<tr><td>高度變化超過 0.5 公尺就判斷，合格線也是 0.5</td><td class="no">一過線就判，<b>永遠合格</b></td><td>等高度停住，而且 0.3 就算有動作</td></tr>
+</table>
+<p>最後一列最值得記住。「什麼時候開始判斷」和「怎樣算合格」用了同一個數字，等於自己量自己。現在兩件事分成兩個函式：<code>ready()</code> 只看動作做完了沒，方向錯也算做完；<code>judge()</code> 才看對不對。</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/bench_sensors.py:76–90 — 結尾那幾行：只問停住沒、有沒有傾斜，不問方向</figcaption><pre><span class="l" data-n="76">def ready(step, window, ref=0.0):</span><span class="l" data-n="77">    """動作做完了沒。只看有沒有做，不看方向對不對。ref 是做這個動作之前的高度。"""</span><span class="l" data-n="78">    span = window[-1].t - window[0].t if window else 0</span><span class="l" data-n="79">    if len(window) &lt; 10 or span &lt; (1.0 if step == 'turn' else 0.9 * WINDOW.get(step, 1.5)):</span><span class="l" data-n="80">        return False</span><span class="l hl" data-n="81">    if step == 'turn':</span><span class="l hl" data-n="82">        end = [s for s in window if s.t &gt; window[-1].t - 0.8]</span><span class="l hl" data-n="83">        return (max(abs(turned(window, f)) for f in ('g1', 'g2')) &gt; TURN and</span><span class="l hl" data-n="84">                max(abs(s.g1[2]) for s in end) &lt; 0.1)</span><span class="l" data-n="85">    if max(statistics.pstdev(s.a1[i] for s in window) for i in range(3)) &gt; STILL.get(step, TABLE):</span><span class="l" data-n="86">        return False</span><span class="l" data-n="87">    side = math.hypot(mean(window, 'a1', 0), mean(window, 'a1', 1))</span><span class="l" data-n="88">    if step in ('lift', 'down'):</span><span class="l hl" data-n="89">        return settled(window) and abs(height(window) - ref) &gt; MOVED</span><span class="l" data-n="90">    return side &lt; 1.5 if step == 'flat' else side &gt; TILT</span></pre></figure>
+
+<h2 id="s4">10.4 氣壓計：數字自己會漂，怎麼量舉高了多少</h2>
+<h3>先跑一次：重放舉高的錄影</h3>
+<figure class="cmd"><figcaption>貼上執行（在 repo 根目錄；1 秒）</figcaption><pre>python3 scripts/bench_sensors.py --baro --replay tests/data/step10-baro.csv</pre></figure>
+<figure class="out"><figcaption>實跑輸出 — 舉的高度是目測的，所以 0.5 到 1.5 公尺都算合格</figcaption><pre>1/3 平放，不要動
+  合格：(-0.02, -0.01, -9.82) / (0.18, -0.16, -9.84)，側傾 0、俯仰 -0 度
+2/3 保持水平，舉高 1 公尺，停住 10 秒
+  合格：和舉高前差 +0.85 公尺
+3/3 放回桌上，不要動
+  合格：和舉高前差 +0.21 公尺
+做完了，全部合格</pre></figure>
+<figure class="fig"><svg viewBox="0 0 900 270" role="img" aria-label="67 秒內的氣壓高度：桌上緩慢上漂，舉高後跳升約 0.85 公尺並停住，放回後比原來高 0.21 公尺">
+<g stroke="var(--line)" stroke-width="1"><line x1="70" y1="230" x2="850" y2="230"/><line x1="70" y1="155" x2="850" y2="155"/><line x1="70" y1="80" x2="850" y2="80"/></g>
+<text class="s-sm" x="62" y="234" text-anchor="end">117.0</text><text class="s-sm" x="62" y="159" text-anchor="end">117.5</text><text class="s-sm" x="62" y="84" text-anchor="end">118.0</text>
+<polyline points="76,217 99,216 122,215 145,213 168,209 191,208 214,208 237,205 260,203 283,201 306,200 317,198 329,182 340,155 352,131 363,106 375,85 386,71 398,68 421,69 444,67 467,65 490,62 513,60 536,59 559,58 582,58 605,55 628,54 639,51 662,52 685,53 697,53 708,59 720,76 731,102 743,124 754,152 766,168 789,170 812,168 842,167" fill="none" stroke="var(--key)" stroke-width="3"/>
+<line x1="76" y1="217" x2="842" y2="167" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text class="s-lbl" x="190" y="190" text-anchor="middle">放在桌上</text><text class="s-lbl" x="540" y="38" text-anchor="middle">舉高，停住</text><text class="s-lbl" x="805" y="150" text-anchor="middle">放回</text><text class="s-sm" x="520" y="208" text-anchor="middle">虛線：桌面的高度自己也在往上漂</text>
+<text class="s-sm" x="70" y="256" text-anchor="middle">0 秒</text><text class="s-sm" x="415" y="256" text-anchor="middle">30 秒</text><text class="s-sm" x="760" y="256" text-anchor="middle">60 秒</text>
+</svg><figcaption>圖 10.2 — 真的錄下來的氣壓高度（公尺，每秒平均）。放回後多出來的 0.21 公尺，大多是漂移</figcaption></figure>
+<p>放著不動約 12 分鐘，氣壓高度漂了 0.7 公尺。如果基準是幾分鐘前量的，誤差就和要量的東西差不多大。所以程式在板子還放在桌上時一直更新基準，直到你拿起來的那一刻：</p>
+<figure class="src" data-rev="worktree"><figcaption>scripts/bench_sensors.py:187–191 — settled 是必要的：少了它，基準會跟著手一起爬上去</figcaption><pre><span class="l" data-n="187">            if step == 'lift':</span><span class="l" data-n="188"><em>                # 氣壓會慢慢漂，還放在桌上時就一直更新基準</em></span><span class="l" data-n="189">                rest = [x for x in window[-40:] if x.t &gt; s.t - 1.5]</span><span class="l hl" data-n="190">                if ready('flat', rest) and settled(rest) and abs(height(rest) - before) &lt; 0.1:</span><span class="l" data-n="191">                    table = before = height(rest)</span></pre></figure>
+<div class="note"><h3>這次證明了什麼，沒證明什麼</h3>
+<table>
+<tr><th>證明了</th><th>沒有證明</th></tr>
+<tr><td>舉高會上升、放下會下降、停住時很穩</td><td>準不準。高度是目測的，沒有標準答案可以比</td></tr>
+</table>
+<p>要驗證準確度，就用捲尺量實際高度，加上 <code>--height 1.0</code>，那時的範圍會縮到 ±0.15 公尺。</p></div>
+<p>中途還嚇了一跳：重新上電後，高度從 46 公尺變成 117 公尺。感測器的原始氣壓沒有變，是 PX4 在 GPS 短暫定位時，拿 GPS 的高度自動校正了一次。</p>
+
+<h2 id="s5">10.5 放 10 分鐘，再斷電三次</h2>
+<figure class="out"><figcaption>實跑輸出 — 節錄頭、中、尾三次。err 是兩顆 IMU 的錯誤計數，T 是溫度</figcaption><pre>+    1s err=['0', '1'] x=[-0.09704, 0.12809] y=[-0.01069, -0.13766] z=[-9.79311, -9.63786] T=[32.20864, 30.00977]
++  304s err=['0', '1'] x=[-0.08544, 0.1227] y=[-0.02065, -0.17238] z=[-9.81077, -9.60733] T=[33.4692, 31.41406]
++  601s err=['0', '1'] x=[-0.06778, 0.06344] y=[0.00815, -0.08499] z=[-9.80672, -9.63666] T=[34.31461, 32.16797]</pre></figure>
+<p>IMU2 的 1 次錯誤在開機時就有，10 分鐘後還是 1，<b class="ok">沒有增加</b>。氣壓計同一段時間讀了 18,660 次，0 次錯誤。CPU 閒置 58%。</p>
+<p>斷電重插做了 3 次，QGroundControl 每次都連上，參數都還在。這是電腦端看到的後兩次：</p>
+<figure class="out"><figcaption>實跑輸出 — BL 是 bootloader。從插上到主程式出現大約 6 秒</figcaption><pre>22:56:35.8 USB disconnect, device number 48
+22:56:46.4 Product: PX4 BL AET-H743-AIR-PRO
+22:56:50.9 USB disconnect, device number 49
+22:56:52.2 Product: PX4 AET-H743-AIR-PRO
+22:58:01.2 USB disconnect, device number 50
+22:58:16.3 Product: PX4 BL AET-H743-AIR-PRO
+22:58:20.9 USB disconnect, device number 51
+22:58:22.2 Product: PX4 AET-H743-AIR-PRO</pre></figure>
+<p>有一次按 Connect 按得太快，試了幾次才連上。插回去之後等 10 秒再連，就不會碰到。</p>
+
+<h2 id="s6">10.6 常見錯誤</h2>
+<div class="err">
+<div><h3>只看一顆 IMU 就說方向對</h3><p>後果：另一顆錯了不會發現，等 PX4 換用它的時候才翻。</p><p>正解：每個動作兩顆都要看。</p></div>
+<div><h3>看到不合格，就放寬標準</h3><p>後果：真的錯也會通過。</p><p>正解：先看原始紀錄，說得出為什麼不合格，再決定改哪裡。</p></div>
+<div><h3>姿態儀往反方向倒，以為方向錯</h3><p>後果：去改本來就對的設定。</p><p>正解：往右傾，地平線右邊高才對。拿不準就看側傾角，往右是正的。</p></div>
+<div><h3>兩個程式同時開序列埠</h3><p>後果：資料被分走，兩邊都怪怪的。</p><p>正解：跑腳本之前先關掉 QGroundControl。</p></div>
+</div>
+
+<h2 id="s7">10.7 小結與下一步</h2>
+<p>方向是試飛前最不能錯的一件事，現在在真的板子上看過了。</p>
+<p>這一章的限制：只有一塊板子；只插 USB，沒接電池；IMU 還沒有做校正；氣壓計的準確度沒有驗證。還有一件事沒有查：板子不動時，航向會慢慢漂，偶爾跳一大段，陀螺儀的讀值卻是 0。羅盤還沒校正，留到 Step 13。</p>
+<p>下一步是 Step 11：接電池，拆掉螺旋槳，一路一路測馬達輸出。</p>
+<details><summary>為什麼板子放在桌上不動，加速度計卻不是 0？</summary><p>它量的是撐住它的力。桌面一直往上撐，所以永遠有 9.8 m/s²。這也是可以用重力確認方向的原因。</p></details>
+<details><summary>為什麼 ready() 不能順便檢查方向？</summary><p>方向錯的時候它會一直等，看起來像你沒做動作。要讓錯的方向也算「做完」，再交給 judge() 說哪裡錯。</p></details>
+<details><summary>把 IMU2 的方向改錯，QGroundControl 的姿態儀看得出來嗎？</summary><p>不一定。PX4 平常只用其中一顆的結果，另一顆錯了，畫面可能還是正常的。所以要分開看兩顆。</p></details>
+</main><nav class="bar bot"><a href="step09.html">← Step 9：模擬起降、拆槳測試說明、完整測試版</a><a href="index.html">↑ 目錄</a><span class="off">下一章還沒寫 →</span></nav>
+</body></html>
